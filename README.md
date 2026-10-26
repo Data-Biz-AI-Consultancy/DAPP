@@ -62,3 +62,7 @@ Jager-compatible triggers (also under auth):
 pip install -r requirements.txt
 pytest
 ```
+
+## License
+
+Proprietary — all rights reserved. See [`LICENSE`](LICENSE). This repository is **not** open source.
