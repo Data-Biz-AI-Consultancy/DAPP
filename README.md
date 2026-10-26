@@ -1,6 +1,6 @@
 # DAPP
 
-Headless data control plane for the Jager ecosystem.
+Headless data control plane for the Jager ecosystem (VectorDB, MotherDuck OLAP, and API). MCP is deferred.
 
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
 
@@ -10,7 +10,7 @@ Headless data control plane for the Jager ecosystem.
 2. **MotherDuck control plane** — dlt / dbt / ML ownership of OLAP
 3. **API** — the only way other apps (Jager n8n, CDB, etc.) interact with (1) and (2)
 
-Callers use authenticated HTTP only. MCP is deferred. Memory data is **not** migrated from Jager — re-ingest into the empty VectorDB.
+Callers use authenticated HTTP only. Memory data is **not** migrated from Jager — re-ingest into the empty VectorDB.
 
 ## Local stack
 
