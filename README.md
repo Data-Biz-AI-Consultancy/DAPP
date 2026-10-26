@@ -1,6 +1,6 @@
 # DAPP
 
-Headless data control plane for the Jager ecosystem (VectorDB, MotherDuck OLAP, and API). MCP is deferred.
+Headless data control plane for the Jager ecosystem (VectorDB, MotherDuck OLAP/ML, and API). MCP is deferred.
 
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
 
@@ -37,6 +37,7 @@ Copied from Jager `src/dapp` (Jager left unchanged for now):
 
 - [`src/olap/`](src/olap/) — dlt ingest + reverse ETL
 - [`src/dbt/`](src/dbt/) — MotherDuck transforms
+- [`src/ml/`](src/ml/) — LinkedIn timeslot + stock prediction endpoints
 - [`src/common/`](src/common/), [`src/shared/`](src/shared/) — shared DB/MotherDuck helpers
 
 Jager-compatible triggers (also under auth):
@@ -46,13 +47,18 @@ Jager-compatible triggers (also under auth):
 - `POST /run/ingest/{pipeline}` — generic form
 - `GET /run/pipelines` — list known jobs
 
-`SOURCE_DATABASE_URL` points at the Jager ops Postgres for sync/reverse-ETL during the extract. `DATABASE_URL` is DAPP’s own VectorDB.
+ML (also under auth):
+
+- `POST /predict`, `/evaluate`, `/backtest` — stock (ops Postgres via `SOURCE_DATABASE_URL`)
+- `POST /linkedin-timeslot/train-validate`, `/linkedin-timeslot/predict` — MotherDuck
+
+`SOURCE_DATABASE_URL` points at the Jager ops Postgres for sync/reverse-ETL and stock ML during the extract. `DATABASE_URL` is DAPP’s own VectorDB.
 
 ## Layout
 
 - `src/api/` — FastAPI control plane
 - `src/olap/`, `src/dbt/` — MotherDuck pipelines (first extract batch)
-- `src/ml/` — placeholder (next batch)
+- `src/ml/` — ML routes + pipelines (second extract batch); see [`src/ml/README.md`](src/ml/README.md)
 - `sql/init/` — empty memory schemas (`m_staging`, `m_embeddings`, `m_fact`, `m_episodic`)
 - [`.agents/skills/dapp-data-plane/SKILL.md`](.agents/skills/dapp-data-plane/SKILL.md) — agent runbook
 

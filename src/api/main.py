@@ -5,6 +5,7 @@ from fastapi import Depends, FastAPI, Request
 
 from src.api.auth import require_api_key
 from src.api.routes import memory, olap
+from src.ml.main import app as ml_app
 
 logging.basicConfig(
     level=logging.INFO,
@@ -14,7 +15,7 @@ logger = logging.getLogger("dapp")
 
 app = FastAPI(
     title="DAPP",
-    description="Headless data control plane: PG Vector memories + MotherDuck OLAP",
+    description="Headless data control plane: PG Vector memories + MotherDuck OLAP/ML",
     version="0.1.0",
 )
 
@@ -56,3 +57,9 @@ app.include_router(
     tags=["olap"],
     dependencies=[Depends(require_api_key)],
 )
+app.include_router(
+    ml_app.router,
+    tags=["ml"],
+    dependencies=[Depends(require_api_key)],
+)
+logger.info("Mounted ML routes with X-API-Key auth")

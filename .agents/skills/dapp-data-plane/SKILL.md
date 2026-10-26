@@ -2,7 +2,7 @@
 name: dapp-data-plane
 description: >-
   Use this skill when developing or operating the DAPP headless data control plane:
-  dedicated pgvector VectorDB (memories), MotherDuck OLAP jobs, and authenticated
+  dedicated pgvector VectorDB (memories), MotherDuck OLAP/ML jobs, and authenticated
   HTTP APIs consumed by Jager n8n and other apps.
 ---
 
@@ -11,11 +11,11 @@ description: >-
 ## Responsibilities
 
 1. **PG Vector** — `dapp-db` (pgvector). Schemas: `m_staging`, `m_embeddings`, `m_fact`, `m_episodic`.
-2. **MotherDuck control plane** — dlt / dbt under `src/olap` and `src/dbt` (ML batch still pending).
+2. **MotherDuck control plane** — dlt / dbt under `src/olap` and `src/dbt`; ML under `src/ml`.
 3. **API** — FastAPI in `src/api`. Callers authenticate with `X-API-Key: $DAPP_API_KEY`.
 
 Jager owns n8n orchestration only. CDB stays a separate CRM stack. MCP is deferred.
-Do **not** modify the Jager repo until an explicit cutover; DAPP currently holds a copy of the MotherDuck batch.
+Do **not** modify the Jager repo until an explicit cutover; DAPP holds a copy of the MotherDuck + ML batch.
 
 ## Ports (local)
 
@@ -29,8 +29,8 @@ Production later joins `jager_network` via Jager-Deployment (same pattern as CDB
 ## Env contract
 
 - `DATABASE_URL` — DAPP pgvector Postgres (memories)
-- `SOURCE_DATABASE_URL` — Jager ops Postgres for OLAP sync / reverse ETL (transition)
-- `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` — only on DAPP
+- `SOURCE_DATABASE_URL` — Jager ops Postgres for OLAP sync / reverse ETL / stock ML (transition)
+- `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` — only on DAPP (OLAP + LinkedIn timeslot ML)
 - `CDB_SERVICE_URL` / `CDB_API_KEY` — for `ingest_cdb`
 - `DAPP_API_KEY` — shared with callers (Jager n8n); never commit real values
 
@@ -47,3 +47,6 @@ Do **not** migrate Jager `m_*` data. Re-ingest from Notion and other sources int
   - `POST /run/ingest/{pipeline}` and Jager aliases (`/run/ingest_cdb`, `/run/ingest_buffer`, …)
   - `POST /run/dbt_build` / `/run/dbt_transform`
   - `POST /run/reverse_etl`
+- ML (mounted from `src/ml/main.py`, all require `X-API-Key`):
+  - `POST /predict`, `/evaluate`, `/backtest` — stock (ops Postgres)
+  - `POST /linkedin-timeslot/train-validate`, `/linkedin-timeslot/predict` — MotherDuck

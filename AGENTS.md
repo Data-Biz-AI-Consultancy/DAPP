@@ -7,7 +7,7 @@
 - Use relative Markdown paths for file links, never absolute `file:///` URIs.
 
 ### 2. Architectural Boundary (Mandatory)
-- **DAPP owns**: dedicated pgvector Postgres, MotherDuck control plane, and the public HTTP API for both.
+- **DAPP owns**: dedicated pgvector Postgres, MotherDuck control plane (OLAP + ML), and the public HTTP API for both.
 - **DAPP does not own**: n8n orchestration, CDB CRM, or Jager application workflows.
 - Other apps interact **only via authenticated API** (`X-API-Key`). No shared DB credentials with Jager or CDB.
 - MCP servers are deferred; do not add them without an explicit decision.
@@ -24,4 +24,4 @@
 
 ## Skills Index
 
-- **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: VectorDB + MotherDuck control plane responsibilities, ports, env contract, and caller integration.
+- **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: VectorDB + MotherDuck OLAP/ML control plane, ports, env contract, and caller integration.
