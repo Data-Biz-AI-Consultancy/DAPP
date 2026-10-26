@@ -3,25 +3,40 @@
 ## Vibe Coding Instructions & Core Rules
 
 ### 1. Documentation & Skill Integrity (Mandatory)
-- Keep root [`README.md`](README.md) and [`.agents/skills/`](.agents/skills/) runbooks up to date with every architectural or API change.
-- Use relative Markdown paths for file links, never absolute `file:///` URIs.
+- **All documentation and skill runbooks (`SKILL.md`) must always be kept up to date per code change.**
+- Whenever modifying, adding, or removing APIs, VectorDB schemas, MotherDuck pipelines, dbt models, ML routes, or env contracts:
+  - Inspect relevant documentation under root and colocated `README.md` files (e.g. [Root README](README.md), [OLAP](src/olap/README.md), [ML](src/ml/README.md)).
+  - Inspect and update all matching **`.agents/skills/<skill_name>/SKILL.md`** files.
+  - In project markdown files, always use relative paths for file links (e.g. `[API](src/api/main.py)`), never absolute `file:///` URIs.
+  - Synchronize code, documentation, and skill definitions within the same change/PR.
 
 ### 2. Architectural Boundary (Mandatory)
-- **DAPP owns**: dedicated pgvector Postgres, MotherDuck control plane (OLAP + ML), and the public HTTP API for both.
-- **DAPP does not own**: n8n orchestration, CDB CRM, or Jager application workflows.
-- Other apps interact **only via authenticated API** (`X-API-Key`). No shared DB credentials with Jager or CDB.
+- **DAPP owns**: dedicated pgvector Postgres (memories), MotherDuck control plane (OLAP + ML), and the public HTTP API for both.
+- **DAPP does not own**: n8n orchestration, CDB CRM UI/API product surface, or Jager application workflows.
+- Other apps (Jager n8n, CDB, etc.) interact **only via authenticated HTTP** (`X-API-Key`). No shared DB credentials with Jager or CDB.
+- Do **not** modify the Jager or Jager-Deployment repos from DAPP work unless the user explicitly asks.
 - MCP servers are deferred; do not add them without an explicit decision.
+- Fresh VectorDB only — do **not** migrate Jager `m_*` data; re-ingest into schemas from [`sql/init/`](sql/init/).
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
-- `.env` is for local development only and must never be committed.
-- Never log plain-text API keys or MotherDuck tokens.
+- The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.
+- Never log plain-text API keys, MotherDuck tokens, or DB credentials.
 - In production, secrets are injected by Jager-Deployment / the host.
 
 ### 4. Code Quality
-- Prefer exact dependency pins in `pyproject.toml` / `requirements.txt`.
-- Files should stay under ~400–500 lines; split modules when approaching that limit.
-- Ensure files end with exactly one trailing newline.
+- Prefer exact dependency pins in `requirements.txt` / `pyproject.toml`.
+- Code files should stay under ~400–500 lines; split modules when approaching that limit.
+- Ensure all files end with **exactly one single trailing newline**.
+- Run `pytest` (or the project’s documented test command) before finalizing substantive changes.
 
-## Skills Index
+---
 
-- **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: VectorDB + MotherDuck OLAP/ML control plane, ports, env contract, and caller integration.
+## Repository Skills Index (`.agents/skills/`)
+
+Operational procedures and deep runbooks live as progressive skills:
+
+- **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: Overall architecture, ownership boundary, ports (`8002`/`5434`), env contract overview, and pointers to sibling skills.
+- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: pgvector VectorDB, `m_*` schemas in `sql/init/`, memory API stubs, fresh re-ingest policy.
+- **[dapp-motherduck-olap](.agents/skills/dapp-motherduck-olap/SKILL.md)**: dlt OLAP pipelines, dbt, `SOURCE_DATABASE_URL` vs `DATABASE_URL`, `/run` endpoints.
+- **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` auth, `/healthz` vs protected routes, caller contract for n8n/CDB.
+- **[dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md)**: ML routes under `src/ml/`, LinkedIn timeslot (MotherDuck) and stock prediction (ops Postgres), FastAPI mount + tests.

@@ -60,7 +60,7 @@ ML (also under auth):
 - `src/olap/`, `src/dbt/` — MotherDuck pipelines (first extract batch)
 - `src/ml/` — ML routes + pipelines (second extract batch); see [`src/ml/README.md`](src/ml/README.md)
 - `sql/init/` — empty memory schemas (`m_staging`, `m_embeddings`, `m_fact`, `m_episodic`)
-- [`.agents/skills/dapp-data-plane/SKILL.md`](.agents/skills/dapp-data-plane/SKILL.md) — agent runbook
+- [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/) (`dapp-data-plane`, `dapp-vector-memory`, `dapp-motherduck-olap`, `dapp-api-auth`, `dapp-ml-pipeline`)
 
 ## Tests
 

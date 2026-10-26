@@ -1,52 +1,66 @@
 ---
 name: dapp-data-plane
 description: >-
-  Use this skill when developing or operating the DAPP headless data control plane:
-  dedicated pgvector VectorDB (memories), MotherDuck OLAP/ML jobs, and authenticated
-  HTTP APIs consumed by Jager n8n and other apps.
+  Use this skill when orienting on DAPP architecture: ownership boundary (VectorDB,
+  MotherDuck OLAP/ML, authenticated API), local ports, env contract overview, and
+  which sibling skill to open for vector memory, MotherDuck, API auth, or ML work.
 ---
 
-# DAPP Data Plane
+# DAPP Data Plane (Overview)
 
-## Responsibilities
+Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
 
-1. **PG Vector** — `dapp-db` (pgvector). Schemas: `m_staging`, `m_embeddings`, `m_fact`, `m_episodic`.
-2. **MotherDuck control plane** — dlt / dbt under `src/olap` and `src/dbt`; ML under `src/ml`.
-3. **API** — FastAPI in `src/api`. Callers authenticate with `X-API-Key: $DAPP_API_KEY`.
+## What DAPP owns
 
-Jager owns n8n orchestration only. CDB stays a separate CRM stack. MCP is deferred.
-Do **not** modify the Jager repo until an explicit cutover; DAPP holds a copy of the MotherDuck + ML batch.
+1. **PG Vector memories** — dedicated `dapp-db` (pgvector). See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
+2. **MotherDuck control plane** — dlt under [`src/olap/`](../../../src/olap/), dbt under [`src/dbt/`](../../../src/dbt/). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
+3. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
+4. **ML batch** — [`src/ml/`](../../../src/ml/) mounted on the same API. See [dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md).
 
-## Ports (local)
+## What DAPP does not own
 
-| Service | Host | Internal |
-|---------|------|----------|
+- n8n orchestration / Jager app workflows
+- CDB CRM product (call CDB via its REST API; DAPP only syncs CDB → MotherDuck via `ingest_cdb`)
+- Shared DB credentials with Jager or CDB
+- MCP servers (deferred)
+
+Callers must use **HTTP + `X-API-Key` only**. Do not give Jager or CDB direct Postgres/MotherDuck credentials for DAPP-owned planes.
+
+## Ports (local `docker compose`)
+
+| Service | Host | Container |
+|---------|------|-----------|
 | `dapp-api` | `8002` | `8000` |
 | `dapp-db` | `5434` | `5432` |
 
-Production later joins `jager_network` via Jager-Deployment (same pattern as CDB).
+Compose file: [`docker-compose.yml`](../../../docker-compose.yml). Production later joins `jager_network` via Jager-Deployment (same pattern as CDB).
 
-## Env contract
+## Env contract (overview)
 
-- `DATABASE_URL` — DAPP pgvector Postgres (memories)
-- `SOURCE_DATABASE_URL` — Jager ops Postgres for OLAP sync / reverse ETL / stock ML (transition)
-- `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` — only on DAPP (OLAP + LinkedIn timeslot ML)
-- `CDB_SERVICE_URL` / `CDB_API_KEY` — for `ingest_cdb`
-- `DAPP_API_KEY` — shared with callers (Jager n8n); never commit real values
+| Variable | Role |
+|----------|------|
+| `DATABASE_URL` | DAPP pgvector Postgres (memories / VectorDB) |
+| `SOURCE_DATABASE_URL` | Ops Postgres for OLAP sync / reverse ETL / stock ML (Jager DB during extract) |
+| `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination (OLAP + LinkedIn timeslot ML) |
+| `DAPP_API_KEY` | Shared secret for callers; never commit real values |
+| `CDB_SERVICE_URL` / `CDB_API_KEY` | CDB REST for `ingest_cdb` |
 
-## Fresh VectorDB policy
+Full local template: [`.env.example`](../../../.env.example). Details: [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md).
 
-Do **not** migrate Jager `m_*` data. Re-ingest from Notion and other sources into the empty store created by `sql/init/`.
+## Layout map
 
-## API surface
+```
+src/api/          FastAPI control plane (auth, memory stubs, /run, ML mount)
+src/olap/         dlt ingest + reverse ETL → MotherDuck
+src/dbt/          MotherDuck transforms
+src/ml/           ML routers + pipelines
+src/common/       re-exports shared helpers
+src/shared/       DB / MotherDuck helpers (SOURCE_DATABASE_URL preference)
+sql/init/         empty m_* schemas for fresh VectorDB
+```
 
-- `GET /healthz` — no auth
-- Memory stubs: `POST /memory/ingest/{source}`, `/memory/embed`, `/memory/distill`, `/memory/episodic`, `/memory/search`
-- OLAP (live subprocess runners):
-  - `GET /run/pipelines`
-  - `POST /run/ingest/{pipeline}` and Jager aliases (`/run/ingest_cdb`, `/run/ingest_buffer`, …)
-  - `POST /run/dbt_build` / `/run/dbt_transform`
-  - `POST /run/reverse_etl`
-- ML (mounted from `src/ml/main.py`, all require `X-API-Key`):
-  - `POST /predict`, `/evaluate`, `/backtest` — stock (ops Postgres)
-  - `POST /linkedin-timeslot/train-validate`, `/linkedin-timeslot/predict` — MotherDuck
+## Hard rules
+
+- Do **not** modify Jager or Jager-Deployment from DAPP extract work unless explicitly requested.
+- Do **not** migrate Jager `m_*` rows — re-ingest into the empty store from [`sql/init/`](../../../sql/init/).
+- Prefer additive edits when another agent is copying ML or related trees concurrently.
