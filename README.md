@@ -16,9 +16,10 @@ Callers use authenticated HTTP only. Memory data is **not** migrated from Jager 
 
 ```bash
 cp .env.example .env
+# Optional while dual-running with Jager: set SOURCE_DATABASE_URL to Jager Postgres
 docker compose up -d --build
 curl http://localhost:8002/healthz
-curl -X POST http://localhost:8002/memory/embed -H "X-API-Key: $DAPP_API_KEY"
+curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/pipelines
 ```
 
 | Service | Host port | Notes |
@@ -30,10 +31,28 @@ curl -X POST http://localhost:8002/memory/embed -H "X-API-Key: $DAPP_API_KEY"
 
 All non-health routes require `X-API-Key: $DAPP_API_KEY`.
 
+## MotherDuck batch (in repo now)
+
+Copied from Jager `src/dapp` (Jager left unchanged for now):
+
+- [`src/olap/`](src/olap/) — dlt ingest + reverse ETL
+- [`src/dbt/`](src/dbt/) — MotherDuck transforms
+- [`src/common/`](src/common/), [`src/shared/`](src/shared/) — shared DB/MotherDuck helpers
+
+Jager-compatible triggers (also under auth):
+
+- `POST /run/ingest_buffer`, `/run/ingest_cdb`, `/run/ingest_linkedin`, …
+- `POST /run/dbt_build` (alias `/run/dbt_transform`)
+- `POST /run/ingest/{pipeline}` — generic form
+- `GET /run/pipelines` — list known jobs
+
+`SOURCE_DATABASE_URL` points at the Jager ops Postgres for sync/reverse-ETL during the extract. `DATABASE_URL` is DAPP’s own VectorDB.
+
 ## Layout
 
 - `src/api/` — FastAPI control plane
-- `src/olap/`, `src/dbt/`, `src/ml/` — MotherDuck pipelines (to be moved from Jager `src/dapp`)
+- `src/olap/`, `src/dbt/` — MotherDuck pipelines (first extract batch)
+- `src/ml/` — placeholder (next batch)
 - `sql/init/` — empty memory schemas (`m_staging`, `m_embeddings`, `m_fact`, `m_episodic`)
 - [`.agents/skills/dapp-data-plane/SKILL.md`](.agents/skills/dapp-data-plane/SKILL.md) — agent runbook
 

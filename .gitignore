@@ -10,5 +10,8 @@ __pycache__/
 dbt_packages/
 logs/
 target/
+src/dbt/target/
+src/dbt/logs/
+src/dbt/dbt_packages/
 *.duckdb
 .user.yml

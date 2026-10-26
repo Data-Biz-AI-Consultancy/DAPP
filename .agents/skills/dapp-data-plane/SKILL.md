@@ -11,10 +11,11 @@ description: >-
 ## Responsibilities
 
 1. **PG Vector** — `dapp-db` (pgvector). Schemas: `m_staging`, `m_embeddings`, `m_fact`, `m_episodic`.
-2. **MotherDuck control plane** — dlt / dbt / ML (pipelines live under `src/olap`, `src/dbt`, `src/ml`).
+2. **MotherDuck control plane** — dlt / dbt under `src/olap` and `src/dbt` (ML batch still pending).
 3. **API** — FastAPI in `src/api`. Callers authenticate with `X-API-Key: $DAPP_API_KEY`.
 
 Jager owns n8n orchestration only. CDB stays a separate CRM stack. MCP is deferred.
+Do **not** modify the Jager repo until an explicit cutover; DAPP currently holds a copy of the MotherDuck batch.
 
 ## Ports (local)
 
@@ -27,18 +28,22 @@ Production later joins `jager_network` via Jager-Deployment (same pattern as CDB
 
 ## Env contract
 
-- `DATABASE_URL` — only DAPP's pgvector Postgres
+- `DATABASE_URL` — DAPP pgvector Postgres (memories)
+- `SOURCE_DATABASE_URL` — Jager ops Postgres for OLAP sync / reverse ETL (transition)
 - `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` — only on DAPP
+- `CDB_SERVICE_URL` / `CDB_API_KEY` — for `ingest_cdb`
 - `DAPP_API_KEY` — shared with callers (Jager n8n); never commit real values
 
 ## Fresh VectorDB policy
 
 Do **not** migrate Jager `m_*` data. Re-ingest from Notion and other sources into the empty store created by `sql/init/`.
 
-## API surface (bootstrap)
+## API surface
 
 - `GET /healthz` — no auth
-- `POST /memory/ingest/{source}`, `/memory/embed`, `/memory/distill`, `/memory/episodic`, `/memory/search`
-- `POST /run/ingest/{pipeline}`, `/run/dbt_build`
-
-Stubs return `not_implemented` until pipelines are moved from Jager `src/dapp`.
+- Memory stubs: `POST /memory/ingest/{source}`, `/memory/embed`, `/memory/distill`, `/memory/episodic`, `/memory/search`
+- OLAP (live subprocess runners):
+  - `GET /run/pipelines`
+  - `POST /run/ingest/{pipeline}` and Jager aliases (`/run/ingest_cdb`, `/run/ingest_buffer`, …)
+  - `POST /run/dbt_build` / `/run/dbt_transform`
+  - `POST /run/reverse_etl`

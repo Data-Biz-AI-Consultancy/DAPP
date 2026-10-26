@@ -1,23 +1,67 @@
 from fastapi import APIRouter
-from pydantic import BaseModel
+
+from src.api.pipeline_runner import OLAP_PIPELINES, run_dbt_build, run_olap_pipeline
 
 router = APIRouter()
 
 
-class StubJobResponse(BaseModel):
-    status: str = "not_implemented"
-    detail: str
+@router.get("/pipelines")
+async def list_pipelines():
+    return {
+        "olap": sorted(OLAP_PIPELINES.keys()),
+        "transforms": ["dbt_build", "dbt_transform"],
+    }
 
 
-@router.post("/ingest/{pipeline}", response_model=StubJobResponse)
-async def run_ingest(pipeline: str) -> StubJobResponse:
-    """Trigger a MotherDuck dlt ingest pipeline (moved from Jager src/dapp/olap later)."""
-    return StubJobResponse(
-        detail=f"OLAP ingest '{pipeline}' is stubbed; MotherDuck code lands in a later phase."
-    )
+@router.post("/ingest/{pipeline}")
+async def run_ingest(pipeline: str):
+    """Trigger a MotherDuck dlt ingest / reverse-ETL pipeline."""
+    return run_olap_pipeline(pipeline)
 
 
-@router.post("/dbt_build", response_model=StubJobResponse)
-async def run_dbt_build() -> StubJobResponse:
-    """Trigger dbt build against MotherDuck."""
-    return StubJobResponse(detail="dbt_build is stubbed.")
+# Jager-compatible aliases (n8n can point at DAPP without path rewrites yet)
+@router.post("/ingest_buffer")
+async def run_ingest_buffer():
+    return run_olap_pipeline("ingest_buffer")
+
+
+@router.post("/ingest_zernio")
+async def run_ingest_zernio():
+    return run_olap_pipeline("ingest_zernio")
+
+
+@router.post("/ingest_linkedin")
+async def run_ingest_linkedin():
+    return run_olap_pipeline("ingest_linkedin")
+
+
+@router.post("/ingest_substack")
+async def run_ingest_substack():
+    return run_olap_pipeline("ingest_substack")
+
+
+@router.post("/ingest_nager")
+async def run_ingest_nager():
+    return run_olap_pipeline("ingest_nager")
+
+
+@router.post("/ingest_cdb")
+async def run_ingest_cdb():
+    return run_olap_pipeline("ingest_cdb")
+
+
+@router.post("/ingest_cdp")
+async def run_ingest_cdp():
+    return run_olap_pipeline("ingest_cdb")
+
+
+@router.post("/reverse_etl")
+async def run_reverse_etl():
+    return run_olap_pipeline("reverse_etl")
+
+
+@router.post("/dbt_build")
+@router.post("/dbt_transform")
+async def run_dbt_transform():
+    """Trigger dbt build against MotherDuck (alias: dbt_transform for Jager parity)."""
+    return run_dbt_build()
