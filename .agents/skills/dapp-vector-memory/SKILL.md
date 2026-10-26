@@ -14,7 +14,7 @@ Dedicated VectorDB for Notion and other sources: staging → embeddings → dist
 
 - Bootstrap from [`sql/init/`](../../../sql/init/) via Docker volume mount (`./sql/init` → `/docker-entrypoint-initdb.d`).
 - **Do not migrate** Jager `m_*` data. Re-ingest from Notion and other sources into the empty store.
-- Host port: `5434` → container `5432` (`dapp-db` in [`docker-compose.yml`](../../../docker-compose.yml)).
+- Host port: `5434` → container `5432` (`dapp-db` in [`docker/docker-compose.yml`](../../../docker/docker-compose.yml)).
 - Connection: `DATABASE_URL` (e.g. `postgresql://dapp:dapp@dapp-db:5432/dapp` inside the compose network).
 
 ## Schemas (`sql/init/`)

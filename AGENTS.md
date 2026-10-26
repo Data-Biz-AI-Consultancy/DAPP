@@ -28,6 +28,7 @@
 - Code files should stay under ~400–500 lines; split modules when approaching that limit.
 - Ensure all files end with **exactly one single trailing newline**.
 - Run `pytest` (or the project’s documented test command) before finalizing substantive changes.
+- Keep Docker definitions under [`docker/`](docker/); update [`.github/workflows/ci.yml`](.github/workflows/ci.yml) when compose/Dockerfile contracts change.
 
 ---
 

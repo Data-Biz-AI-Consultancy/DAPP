@@ -5,7 +5,6 @@ from fastapi import Depends, FastAPI, Request
 
 from src.api.auth import require_api_key
 from src.api.routes import memory, olap
-from src.ml.main import app as ml_app
 
 logging.basicConfig(
     level=logging.INFO,
@@ -57,9 +56,15 @@ app.include_router(
     tags=["olap"],
     dependencies=[Depends(require_api_key)],
 )
-app.include_router(
-    ml_app.router,
-    tags=["ml"],
-    dependencies=[Depends(require_api_key)],
-)
-logger.info("Mounted ML routes with X-API-Key auth")
+
+try:
+    from src.ml.main import app as ml_app
+
+    app.include_router(
+        ml_app.router,
+        tags=["ml"],
+        dependencies=[Depends(require_api_key)],
+    )
+    logger.info("Mounted ML routes with X-API-Key auth")
+except Exception as exc:
+    logger.warning("ML routes not mounted: %s", exc)

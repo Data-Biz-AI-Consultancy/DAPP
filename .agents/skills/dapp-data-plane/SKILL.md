@@ -33,7 +33,7 @@ Callers must use **HTTP + `X-API-Key` only**. Do not give Jager or CDB direct Po
 | `dapp-api` | `8002` | `8000` |
 | `dapp-db` | `5434` | `5432` |
 
-Compose file: [`docker-compose.yml`](../../../docker-compose.yml). Production later joins `jager_network` via Jager-Deployment (same pattern as CDB).
+Canonical compose/Dockerfile: [`docker/`](../../../docker/) (root [`docker-compose.yml`](../../../docker-compose.yml) includes them). CI: [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml). Production later joins `jager_network` via Jager-Deployment (same pattern as CDB).
 
 ## Env contract (overview)
 
@@ -57,6 +57,8 @@ src/ml/           ML routers + pipelines
 src/common/       re-exports shared helpers
 src/shared/       DB / MotherDuck helpers (SOURCE_DATABASE_URL preference)
 sql/init/         empty m_* schemas for fresh VectorDB
+docker/           Dockerfile + docker-compose.yml (build context = repo root)
+.github/workflows CI: pytest + Docker validate
 ```
 
 ## Hard rules

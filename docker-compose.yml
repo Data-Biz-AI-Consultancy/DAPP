@@ -1,38 +1,4 @@
-services:
-  dapp-db:
-    image: pgvector/pgvector:pg15
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-dapp}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dapp}
-      POSTGRES_DB: ${POSTGRES_DB:-dapp}
-    ports:
-      - "5434:5432"
-    volumes:
-      - dapp_pgdata:/var/lib/postgresql/data
-      - ./sql/init:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dapp} -d ${POSTGRES_DB:-dapp}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  dapp-api:
-    build: .
-    ports:
-      - "8002:8000"
-    environment:
-      # DAPP VectorDB (memories) — owned by this stack
-      DATABASE_URL: ${DATABASE_URL:-postgresql://dapp:dapp@dapp-db:5432/dapp}
-      # Source Postgres for OLAP sync / reverse ETL (Jager ops DB during extract)
-      SOURCE_DATABASE_URL: ${SOURCE_DATABASE_URL:-}
-      MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN:-}
-      MOTHERDUCK_DATABASE: ${MOTHERDUCK_DATABASE:-staging}
-      DAPP_API_KEY: ${DAPP_API_KEY:-change-me-local-only}
-      CDB_SERVICE_URL: ${CDB_SERVICE_URL:-http://cdb-api:8000}
-      CDB_API_KEY: ${CDB_API_KEY:-}
-    depends_on:
-      dapp-db:
-        condition: service_healthy
-
-volumes:
-  dapp_pgdata:
+# Thin wrapper so `docker compose up` works from the repo root.
+# Canonical files live under docker/.
+include:
+  - path: docker/docker-compose.yml

@@ -14,6 +14,8 @@ Callers use authenticated HTTP only. Memory data is **not** migrated from Jager 
 
 ## Local stack
 
+Docker files live under [`docker/`](docker/) (see [`docker/README.md`](docker/README.md)). A root [`docker-compose.yml`](docker-compose.yml) includes that stack so `docker compose up` still works from the repo root.
+
 ```bash
 cp .env.example .env
 # Optional while dual-running with Jager: set SOURCE_DATABASE_URL to Jager Postgres
@@ -60,14 +62,20 @@ ML (also under auth):
 - `src/olap/`, `src/dbt/` — MotherDuck pipelines (first extract batch)
 - `src/ml/` — ML routes + pipelines (second extract batch); see [`src/ml/README.md`](src/ml/README.md)
 - `sql/init/` — empty memory schemas (`m_staging`, `m_embeddings`, `m_fact`, `m_episodic`)
+- `docker/` — Dockerfile + compose ([`docker/README.md`](docker/README.md))
 - [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/) (`dapp-data-plane`, `dapp-vector-memory`, `dapp-motherduck-olap`, `dapp-api-auth`, `dapp-ml-pipeline`)
 
-## Tests
+## Tests & CI
 
 ```bash
 pip install -r requirements.txt
 pytest
 ```
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+
+1. **Pytest** — install `requirements.txt`, run `pytest`
+2. **Docker validate** — `docker compose config`, image build from [`docker/Dockerfile`](docker/Dockerfile), compose smoke + `/healthz`
 
 ## License
 
