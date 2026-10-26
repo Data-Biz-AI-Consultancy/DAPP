@@ -105,7 +105,7 @@ def _pipeline_env() -> Dict[str, str]:
     import os
 
     env = os.environ.copy()
-    # Ensure olap scripts resolve `common` / `shared` via sys.path parent inserts.
+    # Ensure olap scripts resolve `common` / `utils` via sys.path parent inserts.
     pythonpath = env.get("PYTHONPATH", "")
     parts = [str(SRC_ROOT)] + ([pythonpath] if pythonpath else [])
     env["PYTHONPATH"] = ":".join(parts)

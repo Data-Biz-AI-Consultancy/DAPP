@@ -19,7 +19,7 @@ DAPP owns the MotherDuck control plane: ingest (dlt), transforms (dbt), and reve
 | `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination (`staging` default) |
 | `CDB_SERVICE_URL` / `CDB_API_KEY` | REST source for [`ingest_cdb.py`](../../../src/olap/ingest_cdb.py) |
 
-Helpers: [`src/shared/db.py`](../../../src/shared/db.py) (`get_db_engine`, `create_motherduck_pipeline`, `create_postgres_pipeline`). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
+Helpers: [`src/utils/db.py`](../../../src/utils/db.py) (`get_db_engine`, `create_motherduck_pipeline`, `create_postgres_pipeline`). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
 
 Colocated notes: [`src/olap/README.md`](../../../src/olap/README.md).
 

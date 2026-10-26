@@ -67,6 +67,6 @@ All currently return `status: not_implemented` stubs; schemas are ready for impl
 
 ## Implementation notes
 
-- Use `DATABASE_URL` for VectorDB access — **not** `SOURCE_DATABASE_URL` (that is ops Postgres for OLAP/ML stock). See [`src/shared/db.py`](../../../src/shared/db.py) comments: memory code should not reuse `get_db_engine()`’s default source preference.
+- Use `DATABASE_URL` for VectorDB access — **not** `SOURCE_DATABASE_URL` (that is ops Postgres for OLAP/ML stock). See [`src/utils/db.py`](../../../src/utils/db.py) comments: memory code should not reuse `get_db_engine()`’s default source preference.
 - Keep schema changes in `sql/init/` and document them here + root [`AGENTS.md`](../../../AGENTS.md).
 - Auth details: [dapp-api-auth](../dapp-api-auth/SKILL.md). Architecture overview: [dapp-data-plane](../dapp-data-plane/SKILL.md).

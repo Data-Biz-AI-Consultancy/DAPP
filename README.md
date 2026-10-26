@@ -40,7 +40,7 @@ Copied from Jager `src/dapp` (Jager left unchanged for now):
 - [`src/olap/`](src/olap/) — dlt ingest + reverse ETL
 - [`src/dbt/`](src/dbt/) — MotherDuck transforms
 - [`src/ml/`](src/ml/) — LinkedIn timeslot + stock prediction endpoints
-- [`src/common/`](src/common/), [`src/shared/`](src/shared/) — shared DB/MotherDuck helpers
+- [`src/common/`](src/common/), [`src/utils/`](src/utils/) — DB/MotherDuck helpers (`common` re-exports `utils`)
 
 Jager-compatible triggers (also under auth):
 

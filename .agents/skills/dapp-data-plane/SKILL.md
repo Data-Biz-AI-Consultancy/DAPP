@@ -60,8 +60,8 @@ src/api/          FastAPI control plane (auth, memory stubs, /run, ML mount)
 src/olap/         dlt ingest + reverse ETL → MotherDuck
 src/dbt/          MotherDuck transforms
 src/ml/           ML routers + pipelines
-src/common/       re-exports shared helpers
-src/shared/       DB / MotherDuck helpers (SOURCE_DATABASE_URL preference)
+src/common/       re-exports utils helpers (olap import path)
+src/utils/        DB / MotherDuck helpers (SOURCE_DATABASE_URL preference)
 sql/init/         empty m_* schemas for fresh VectorDB
 docker/           Dockerfile + docker-compose.yml (build context = repo root)
 .github/workflows CI: pytest + Docker validate
