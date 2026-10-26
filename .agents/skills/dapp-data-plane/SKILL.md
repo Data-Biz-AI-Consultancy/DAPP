@@ -33,7 +33,13 @@ Callers must use **HTTP + `X-API-Key` only**. Do not give Jager or CDB direct Po
 | `dapp-api` | `8002` | `8000` |
 | `dapp-db` | `5434` | `5432` |
 
-Canonical compose/Dockerfile: [`docker/`](../../../docker/) (root [`docker-compose.yml`](../../../docker-compose.yml) includes them). CI: [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml). Production later joins `jager_network` via Jager-Deployment (same pattern as CDB).
+Canonical compose/Dockerfile: [`docker/`](../../../docker/) (root [`docker-compose.yml`](../../../docker-compose.yml) includes them).
+
+### Release / GHCR
+
+- **Staging** (merge to `main`): [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) → `ghcr.io/.../dapp:staging` (+ `sha-*`).
+- **Production** (manual only): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → semantic-release + `:production` / `:latest` / `:vX.Y.Z`. Config: [`.releaserc.json`](../../../.releaserc.json).
+- Optional `DEPLOYMENT_PAT` dispatches Jager-Deployment after a published release (wire DAPP stack there separately).
 
 ## Env contract (overview)
 

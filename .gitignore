@@ -15,3 +15,4 @@ src/dbt/logs/
 src/dbt/dbt_packages/
 *.duckdb
 .user.yml
+.semantic-release-version

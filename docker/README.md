@@ -26,3 +26,17 @@ docker compose -f docker/docker-compose.yml up -d --build
 | `dapp-db` | `5434` |
 
 CI validates compose config and builds the image — see [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+
+## GHCR tags
+
+| Tag | When |
+|-----|------|
+| `staging`, `sha-<short>`, `sha-<full>` | After CI passes on push to `main` |
+| `production`, `latest`, `vX.Y.Z` | After manual [Release](../.github/workflows/release.yml) publishes a semantic version |
+
+Pull example:
+
+```bash
+docker pull ghcr.io/data-biz-ai-consultancy/dapp:staging
+docker pull ghcr.io/data-biz-ai-consultancy/dapp:production
+```

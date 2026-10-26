@@ -29,6 +29,7 @@
 - Ensure all files end with **exactly one single trailing newline**.
 - Run `pytest` (or the project’s documented test command) before finalizing substantive changes.
 - Keep Docker definitions under [`docker/`](docker/); update [`.github/workflows/ci.yml`](.github/workflows/ci.yml) when compose/Dockerfile contracts change.
+- Staging GHCR images publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release). Do not auto-release on push.
 
 ---
 
