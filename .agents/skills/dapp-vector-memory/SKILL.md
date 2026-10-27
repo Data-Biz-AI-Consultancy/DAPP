@@ -21,8 +21,10 @@ Dedicated VectorDB for Notion and other sources: staging → embeddings → dist
 
 | File | Purpose |
 |------|---------|
-| [`01_extensions_and_schemas.sql`](../../../sql/init/01_extensions_and_schemas.sql) | `pgcrypto`, `vector`; schemas `m_staging`, `m_embeddings`, `m_fact`, `m_episodic` |
+| [`01_extensions_and_schemas.sql`](../../../sql/init/01_extensions_and_schemas.sql) | `pgcrypto`/`vector` in schema `extensions`; memory schemas; **drops default `public`** |
 | [`02_memory_tables.sql`](../../../sql/init/02_memory_tables.sql) | Staging / embedding / fact / episodic tables |
+
+Init scripts run only on first volume create. To apply a fresh schema locally: `docker compose down -v` then `up` (destroys VectorDB data).
 
 ### Staging (`m_staging`)
 
@@ -34,7 +36,7 @@ Content ready for embedding (hash-keyed):
 
 768-dim vectors (HuggingFace-compatible):
 
-- Parallel tables per source with `embedding vector(768)`, `metadata` JSONB, generated `source_id`
+- Parallel tables per source with `embedding extensions.vector(768)`, `metadata` JSONB, generated `source_id`
 
 ### Fact & episodic
 

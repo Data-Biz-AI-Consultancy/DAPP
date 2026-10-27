@@ -44,27 +44,28 @@ CREATE TABLE IF NOT EXISTS m_staging.linkedin_posts (
 );
 
 -- m_embeddings: vector embeddings for RAG (768-dim, HuggingFace-compatible)
+-- Types/functions live in schema `extensions` (see 01_extensions_and_schemas.sql).
 CREATE TABLE IF NOT EXISTS m_embeddings.notion_pages (
-	id VARCHAR(255) PRIMARY KEY DEFAULT gen_random_uuid()::text,
+	id VARCHAR(255) PRIMARY KEY DEFAULT extensions.gen_random_uuid()::text,
 	content TEXT,
 	metadata JSONB,
-	embedding vector(768),
+	embedding extensions.vector(768),
 	source_id VARCHAR(255) GENERATED ALWAYS AS (metadata->>'id') STORED
 );
 
 CREATE TABLE IF NOT EXISTS m_embeddings.substack_posts (
-	id VARCHAR(255) PRIMARY KEY DEFAULT gen_random_uuid()::text,
+	id VARCHAR(255) PRIMARY KEY DEFAULT extensions.gen_random_uuid()::text,
 	content TEXT,
 	metadata JSONB,
-	embedding vector(768),
+	embedding extensions.vector(768),
 	source_id VARCHAR(255) GENERATED ALWAYS AS (metadata->>'id') STORED
 );
 
 CREATE TABLE IF NOT EXISTS m_embeddings.linkedin_posts (
-	id VARCHAR(255) PRIMARY KEY DEFAULT gen_random_uuid()::text,
+	id VARCHAR(255) PRIMARY KEY DEFAULT extensions.gen_random_uuid()::text,
 	content TEXT,
 	metadata JSONB,
-	embedding vector(768),
+	embedding extensions.vector(768),
 	source_id VARCHAR(255) GENERATED ALWAYS AS (metadata->>'id') STORED
 );
 
