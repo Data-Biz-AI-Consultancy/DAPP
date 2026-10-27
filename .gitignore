@@ -16,3 +16,4 @@ src/dbt/dbt_packages/
 *.duckdb
 .user.yml
 .semantic-release-version
+DAPP.session.sql
