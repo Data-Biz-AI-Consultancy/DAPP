@@ -76,12 +76,21 @@ GitHub Actions:
 
 | Workflow | Trigger | What it does |
 |----------|---------|----------------|
-| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest; Docker validate; **on merge to `main`** push `ghcr.io/<org>/dapp:staging` (+ `sha-*`) |
-| [Release](.github/workflows/release.yml) | **Manual** `workflow_dispatch` only | Semantic release → GitHub Release/tag → push `:production` / `:latest` / `:vX.Y.Z` to GHCR |
+| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest; Docker validate (incl. production compose); **on merge** push `:staging` (+ `sha-*`) |
+| [Release](.github/workflows/release.yml) | **Manual** only | Pytest gate → semantic release → GHCR `:production` / `:latest` / `:vX.Y.Z` |
 
-Image: `ghcr.io/data-biz-ai-consultancy/dapp` (lowercase of this repo).
+Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
-Production release uses Conventional Commits (`feat` → minor, `fix` → patch, `BREAKING CHANGE` → major). Run **Actions → Release (production) → Run workflow** when you intentionally cut a production version. Optional `DEPLOYMENT_PAT` secret can dispatch `Jager-Deployment` after a successful release.
+### Production checklist (before cutting a release)
+
+1. CI green on `main` (pytest + Docker validate + staging publish).
+2. Secrets ready on Den/VPS: `DAPP_API_KEY` (strong), `POSTGRES_PASSWORD`, `MOTHERDUCK_TOKEN` — see [`.env.production.example`](.env.production.example).
+3. GHCR package readable by Den runner PAT (org package permissions).
+4. Run **Actions → Release (production) → Run workflow** (Conventional Commits since last tag).
+5. Den pulls `docker/docker-compose.production.yml` with `DAPP_IMAGE_TAG=vX.Y.Z` (or `production`) on `jager_network`.
+6. Smoke: `/healthz` + `/readyz` on the API.
+
+Optional `DEPLOYMENT_PAT` dispatches `Jager-Deployment` (future **Den**) after a successful release.
 
 ## License
 

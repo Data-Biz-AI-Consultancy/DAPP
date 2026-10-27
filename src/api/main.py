@@ -1,7 +1,9 @@
 import logging
+import os
 import time
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from src.api.auth import require_api_key
 from src.api.routes import memory, olap
@@ -15,7 +17,7 @@ logger = logging.getLogger("dapp")
 app = FastAPI(
     title="DAPP",
     description="Headless data control plane: PG Vector memories + MotherDuck OLAP/ML",
-    version="0.1.0",
+    version=os.getenv("DAPP_VERSION", "0.1.0"),
 )
 
 
@@ -41,7 +43,36 @@ async def log_requests(request: Request, call_next):
 
 @app.get("/healthz")
 async def healthz():
-    return {"status": "ok", "service": "dapp"}
+    """Liveness — process is up (no dependency checks)."""
+    return {
+        "status": "ok",
+        "service": "dapp",
+        "version": os.getenv("DAPP_VERSION", "0.1.0"),
+    }
+
+
+@app.get("/readyz")
+async def readyz():
+    """Readiness — VectorDB reachable when DATABASE_URL is set."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "reason": "DATABASE_URL not set"},
+        )
+    try:
+        from sqlalchemy import create_engine, text
+
+        engine = create_engine(database_url, pool_pre_ping=True)
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"status": "ok", "service": "dapp", "database": "up"}
+    except Exception as exc:
+        logger.warning("readyz database check failed: %s", exc)
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "reason": "database unreachable"},
+        )
 
 
 app.include_router(

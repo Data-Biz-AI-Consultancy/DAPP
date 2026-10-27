@@ -9,8 +9,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Pre-release verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            requirements.txt
+            pyproject.toml
+          python-version: "3.11"
+
+      - name: Install + pytest
+        env:
+          PYTHONPATH: .
+          DAPP_API_KEY: test-ci-key
+        run: |
+          uv venv
+          uv pip install -r requirements.txt
+          uv run pytest -q
+
   release:
     name: Semantic Release
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -26,7 +52,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          # Needed so semantic-release can push the release commit/tag
           persist-credentials: true
 
       - name: Semantic Release
@@ -88,13 +113,25 @@ jobs:
           file: docker/Dockerfile
           push: true
           platforms: linux/amd64
+          build-args: |
+            DAPP_VERSION=${{ needs.release.outputs.new_release_version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Print pull hints
+        run: |
+          IMAGE="${{ steps.repo.outputs.IMAGE }}"
+          VER="${{ needs.release.outputs.new_release_version }}"
+          echo "==> Den can pull:"
+          echo "    docker pull ${IMAGE}:production"
+          echo "    docker pull ${IMAGE}:v${VER}"
+          echo "==> Compose:"
+          echo "    DAPP_IMAGE_TAG=v${VER} docker compose -f docker/docker-compose.production.yml -p dapp up -d"
+
   trigger-deployment:
-    name: Trigger Jager-Deployment (optional)
+    name: Trigger Den / Jager-Deployment (optional)
     needs: [release, publish-ghcr]
     if: needs.release.outputs.new_release_published == 'true'
     runs-on: ubuntu-latest
@@ -106,6 +143,7 @@ jobs:
         run: |
           TAG_NAME="${{ needs.release.outputs.new_release_git_tag }}"
           VERSION="${{ needs.release.outputs.new_release_version }}"
+          # Target stays Jager-Deployment until renamed to Den.
           curl -L --fail-with-body \
             -X POST \
             -H "Accept: application/vnd.github+json" \
