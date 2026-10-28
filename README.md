@@ -61,7 +61,7 @@ ML (also under auth):
 - `src/api/` — FastAPI control plane
 - `src/olap/`, `src/dbt/` — MotherDuck pipelines (first extract batch)
 - `src/ml/` — ML routes + pipelines (second extract batch); see [`src/ml/README.md`](src/ml/README.md)
-- `sql/init/` — empty memory schemas (`m_staging`, `m_embeddings`, `m_fact`, `m_episodic`)
+- `sql/init/` — VectorDB bootstrap + [memory schema lineage](sql/init/README.md) (`m_staging` → embeddings / fact / episodic)
 - `docker/` — Dockerfile + compose ([`docker/README.md`](docker/README.md))
 - [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/) (`dapp-data-plane`, `dapp-vector-memory`, `dapp-motherduck-olap`, `dapp-api-auth`, `dapp-ml-pipeline`)
 
