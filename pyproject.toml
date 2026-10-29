@@ -1,6 +1,6 @@
 [project]
 name = "dapp"
-version = "0.1.0"
+version = "1.0.0"
 description = "Headless data control plane: pgvector memories + MotherDuck OLAP/ML API"
 requires-python = ">=3.11"
 dependencies = [
