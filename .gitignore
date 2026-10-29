@@ -17,3 +17,4 @@ src/dbt/dbt_packages/
 .user.yml
 .semantic-release-version
 DAPP.session.sql
+DAPP (Dev).session.sql
