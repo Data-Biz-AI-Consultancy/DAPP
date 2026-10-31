@@ -27,7 +27,7 @@ curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/pipelines
 | Service | Host port | Notes |
 |---------|-----------|--------|
 | `dapp-api` | `8002` | FastAPI (`src/api`) |
-| `dapp-db` | `5434` | pgvector Postgres; schemas from [`sql/init/`](sql/init/) |
+| `dapp-db` | `5434` | pgvector Postgres; first boot [`sql/init/`](sql/init/), upgrades via [`sql/alembic/`](sql/alembic/) |
 
 ## Auth
 
@@ -61,7 +61,7 @@ ML (also under auth):
 - `src/api/` — FastAPI control plane
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `src/ml/` — ML routes + pipelines (second extract batch); see [`src/ml/README.md`](src/ml/README.md)
-- `sql/init/` — VectorDB bootstrap + [memory schema lineage](sql/init/README.md) (`m_staging` → embeddings / fact / episodic)
+- `sql/` — VectorDB [init bootstrap](sql/init/README.md) + [Alembic migrations](sql/README.md) (`m_staging` → embeddings / fact / episodic)
 - `docker/` — Dockerfile + compose ([`docker/README.md`](docker/README.md))
 - [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/) (`dapp-data-plane`, `dapp-vector-memory`, `dapp-motherduck-olap`, `dapp-api-auth`, `dapp-ml-pipeline`)
 
