@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 
 from utils import get_vector_db_engine, setup_logging
 
-logger = setup_logging("memory-ingest-substack")
+logger = setup_logging("connectors-substack")
 
 DEFAULT_FEEDS: List[Dict[str, Any]] = [
     {"id": 1, "name": "SeattleDataGuy", "feed_url": "https://seattledataguy.substack.com/feed"},

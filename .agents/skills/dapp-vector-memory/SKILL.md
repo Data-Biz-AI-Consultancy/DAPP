@@ -35,8 +35,8 @@ Writers into VectorDB `m_staging` live under [`src/ai/connectors/`](../../../src
 
 | Script | Role |
 |--------|------|
-| [`ingest_notion_vectordb.py`](../../../src/ai/connectors/ingest_notion_vectordb.py) | Ops `s_notion.pages` → `m_staging.notion_pages` |
-| [`ingest_substack.py`](../../../src/ai/connectors/ingest_substack.py) | Substack RSS → `m_staging.substack_posts` |
+| [`notion/vectordb.py`](../../../src/ai/connectors/notion/vectordb.py) | Ops `s_notion.pages` → `m_staging.notion_pages` |
+| [`substack.py`](../../../src/ai/connectors/substack.py) | Substack RSS → `m_staging.substack_posts` |
 
 ## Memory API
 
@@ -45,8 +45,8 @@ Prefer connectors routes for staging; `/memory/ingest/{source}` remains a thin a
 
 | Method | Path | Status |
 |--------|------|--------|
-| `POST` | `/run/connectors/ingest_notion_vectordb` | Implemented → `m_staging.notion_pages` |
-| `POST` | `/run/connectors/ingest_substack` | Implemented → `m_staging.substack_posts` |
+| `POST` | `/run/connectors/notion?mode=vectordb` | Implemented → `m_staging.notion_pages` |
+| `POST` | `/run/connectors/substack` | Implemented → `m_staging.substack_posts` |
 | `POST` | `/memory/ingest/notion` / `/substack` | Alias → same connector scripts |
 | `POST` | `/memory/ingest/{source}` | Other sources still stubbed |
 | `POST` | `/memory/embed` | Stub → `m_embeddings` |

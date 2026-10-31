@@ -8,7 +8,7 @@ source connectors and **not** MotherDuck OLAP.
 | API | `POST /memory/embed`, `/distill`, `/episodic`, `/search` (stubs) |
 
 Source → `m_staging` writers live under [`../connectors/`](../connectors/)
-(`POST /run/connectors/ingest_notion_vectordb`, `/run/connectors/ingest_substack`).
+(`POST /run/connectors/notion?mode=vectordb`, `/run/connectors/substack`).
 
 VectorDB connection: `DATABASE_URL` / `VECTOR_DATABASE_URL` via `get_vector_db_engine()`.
 

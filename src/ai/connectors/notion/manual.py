@@ -10,12 +10,12 @@ import dlt
 load_dotenv()
 
 # Add parent directory to sys.path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..")))
 
 from utils import setup_logging, create_source_postgres_pipeline
 
 # Set up logging
-logger = setup_logging("ingest-notion-manual")
+logger = setup_logging("connectors-notion-manual")
 
 MANUAL_PAGE_ID = os.getenv("NOTION_MANUAL_INGESTION_PAGE_ID") or "3ad6e98d4ef8808e90e5d12894842709"
 

@@ -23,13 +23,6 @@ OLAP_MODULES = [
     "schema_sync",
 ]
 
-CONNECTOR_MODULES = [
-    "ingest_notion",
-    "ingest_notion_manual",
-    "ingest_notion_vectordb",
-    "ingest_substack",
-]
-
 
 @pytest.mark.parametrize("name", OLAP_MODULES)
 def test_import_olap_module(name):
@@ -48,9 +41,11 @@ def test_dbt_lives_under_olap():
     assert (SRC / "olap" / "dbt" / "profiles.yml").is_file()
 
 
-@pytest.mark.parametrize("name", CONNECTOR_MODULES)
-def test_connector_script_files_present(name):
-    assert (CONNECTORS / f"{name}.py").is_file()
+def test_connector_notion_package_present():
+    notion = CONNECTORS / "notion"
+    for name in ("ops.py", "manual.py", "vectordb.py", "__main__.py"):
+        assert (notion / name).is_file(), name
+    assert (CONNECTORS / "substack.py").is_file()
 
 
 def test_each_olap_ingest_defines_run_ingestion():
@@ -71,11 +66,16 @@ def test_each_olap_ingest_defines_run_ingestion():
 def test_each_connector_script_has_callable_entry():
     import ast
 
-    for name in CONNECTOR_MODULES:
-        tree = ast.parse((CONNECTORS / f"{name}.py").read_text())
+    for rel in (
+        "notion/ops.py",
+        "notion/manual.py",
+        "notion/vectordb.py",
+        "substack.py",
+    ):
+        tree = ast.parse((CONNECTORS / rel).read_text())
         fns = {
             n.name
             for n in tree.body
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
-        assert fns & {"run_ingestion", "main", "run"}, name
+        assert fns & {"run_ingestion", "main", "run"}, rel

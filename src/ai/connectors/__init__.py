@@ -1,1 +1,1 @@
-"""Source connectors (external APIs → landing store before memory)."""
+"""AI source connectors (Notion, Substack, …)."""

@@ -7,6 +7,9 @@ from src.api.pipeline_runner import run_pipeline_command
 
 router = APIRouter()
 
+_NOTION = ["python", "-m", "ai.connectors.notion"]
+_SUBSTACK = ["python", "ai/connectors/substack.py"]
+
 
 class MemorySearchRequest(BaseModel):
     query: str = Field(..., min_length=1)
@@ -29,30 +32,27 @@ class JobResponse(BaseModel):
 
 @router.post("/ingest/{source}", response_model=JobResponse)
 async def ingest_source(source: str) -> JobResponse:
-    """Deprecated aliases — prefer POST /run/connectors/ingest_*."""
+    """Deprecated aliases — prefer POST /run/connectors/notion|substack."""
     if source in {"notion", "notion_pages"}:
         payload = run_pipeline_command(
-            ["python", "ai/connectors/ingest_notion_vectordb.py"],
-            "connectors_ingest_notion_vectordb",
+            [*_NOTION, "vectordb"],
+            "connectors_notion_vectordb",
         )
         return JobResponse(
             status=payload.get("status", "success"),
             detail="Notion pages staged into m_staging.notion_pages "
-            "(alias of POST /run/connectors/ingest_notion_vectordb)",
+            "(alias of POST /run/connectors/notion?mode=vectordb)",
             result={
                 "duration_seconds": payload.get("duration_seconds"),
                 "stdout": payload.get("stdout"),
             },
         )
     if source in {"substack", "substack_posts"}:
-        payload = run_pipeline_command(
-            ["python", "ai/connectors/ingest_substack.py"],
-            "connectors_ingest_substack",
-        )
+        payload = run_pipeline_command(_SUBSTACK, "connectors_substack")
         return JobResponse(
             status=payload.get("status", "success"),
             detail="Substack posts staged into m_staging.substack_posts "
-            "(alias of POST /run/connectors/ingest_substack)",
+            "(alias of POST /run/connectors/substack)",
             result={
                 "duration_seconds": payload.get("duration_seconds"),
                 "stdout": payload.get("stdout"),

@@ -53,7 +53,9 @@ def test_memory_notion_ingest_runs_pipeline(client, auth_headers):
     mocked.assert_called_once()
     assert mocked.call_args.args[0] == [
         "python",
-        "ai/connectors/ingest_notion_vectordb.py",
+        "-m",
+        "ai.connectors.notion",
+        "vectordb",
     ]
 
 
@@ -74,7 +76,7 @@ def test_memory_substack_ingest_runs_pipeline(client, auth_headers):
     mocked.assert_called_once()
     assert mocked.call_args.args[0] == [
         "python",
-        "ai/connectors/ingest_substack.py",
+        "ai/connectors/substack.py",
     ]
 
 

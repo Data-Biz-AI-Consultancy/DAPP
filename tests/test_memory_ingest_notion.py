@@ -1,6 +1,6 @@
 """Unit tests for Notion → VectorDB m_staging (no DB)."""
 
-from src.ai.connectors.ingest_notion_vectordb import (
+from src.ai.connectors.notion.vectordb import (
     _content_hash,
     pages_to_staging_rows,
 )

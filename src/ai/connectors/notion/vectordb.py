@@ -1,7 +1,7 @@
 """Stage Notion pages into VectorDB `m_staging` for AI memory (not MotherDuck).
 
 Reads ops Postgres `s_notion.pages` via SOURCE_DATABASE_URL (filled by
-`POST /run/connectors/ingest_notion`), then upserts into DAPP VectorDB
+`POST /run/connectors/notion?mode=ops`), then upserts into DAPP VectorDB
 `m_staging.notion_pages` via DATABASE_URL / VECTOR_DATABASE_URL.
 """
 
@@ -14,11 +14,11 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from sqlalchemy import text
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..")))
 
 from utils import get_source_db_engine, get_vector_db_engine, setup_logging
 
-logger = setup_logging("connectors-ingest-notion-vectordb")
+logger = setup_logging("connectors-notion-vectordb")
 
 UPSERT_STAGING = text(
     """

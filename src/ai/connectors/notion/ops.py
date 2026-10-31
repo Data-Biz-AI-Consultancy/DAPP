@@ -11,12 +11,12 @@ from sqlalchemy import text
 load_dotenv()
 
 # Add parent directory to sys.path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..")))
 
 from utils import setup_logging, get_source_db_engine, create_source_postgres_pipeline
 
 # Set up logging
-logger = setup_logging("ingest-notion")
+logger = setup_logging("connectors-notion-ops")
 
 
 def get_notion_headers():

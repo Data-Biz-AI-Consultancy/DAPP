@@ -45,7 +45,7 @@ Helpers: [`src/utils/db_clients.py`](../../../src/utils/db_clients.py) (`get_sou
 | `schema_sync.py` | Shared table sync helper |
 | [`../reverse_etl.py`](../../../src/olap/reverse_etl.py) | Analytics back to ops Postgres |
 
-Source connectors (API → ops Postgres): **Notion only** under [`src/ai/connectors/`](../../../src/ai/connectors/) (`POST /run/connectors/ingest_notion`, `…/ingest_notion_manual`). Eurostat / Yahoo use OLAP `data_ingestion/`, not connectors.
+Source connectors (API → ops Postgres): **Notion** under [`src/ai/connectors/notion/`](../../../src/ai/connectors/notion/) (`POST /run/connectors/notion?mode=ops|manual`). Eurostat / Yahoo use OLAP `data_ingestion/`, not connectors.
 
 ## dbt (`src/olap/dbt/`) — OLAP only
 
