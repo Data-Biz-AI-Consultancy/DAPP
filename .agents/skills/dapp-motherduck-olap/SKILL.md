@@ -33,7 +33,11 @@ Colocated notes: [`src/olap/README.md`](../../../src/olap/README.md).
 | `ingest_zernio.py` | Zernio → MotherDuck |
 | `ingest_nager.py` | Nager holidays → MotherDuck |
 | `ingest_cdb.py` | CDB REST → MotherDuck `s_cdb` / `s_cdp` |
+| `ingest_reddit.py` / `ingest_meetup.py` / `ingest_eurostat.py` | Remaining `s_*` → MotherDuck |
+| `ingest_wordpress_md.py` / `ingest_yahoo_finance_md.py` / `ingest_notion_md.py` / `ingest_manual.py` | OLTP landing zones → MotherDuck |
 | `reverse_etl.py` | Analytics back to source Postgres |
+
+OLTP writers (API → ops Postgres): [`src/oltp/`](../../../src/oltp/) via `POST /run/oltp/*`.
 
 ## dbt (`src/dbt/`)
 

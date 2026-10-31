@@ -14,7 +14,10 @@ Copied from Jager `src/dapp/olap` as the first DAPP extract batch (Jager repo un
 - `ingest_buffer.py` — `s_buffer` → MotherDuck
 - `ingest_cdb.py` — CDB REST → MotherDuck `s_cdb` / `s_cdp`
 - `ingest_linkedin.py` / `ingest_substack.py` / `ingest_zernio.py` / `ingest_nager.py`
+- `ingest_reddit.py` / `ingest_meetup.py` / `ingest_eurostat.py`
+- `ingest_wordpress_md.py` / `ingest_yahoo_finance_md.py` / `ingest_notion_md.py` / `ingest_manual.py`
 - `reverse_etl.py` — analytics back to source Postgres
+- `schema_sync.py` — shared Postgres→MotherDuck table sync helper
 
 ## Trigger via API
 

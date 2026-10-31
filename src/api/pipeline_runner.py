@@ -19,6 +19,13 @@ OLAP_PIPELINES = {
     "ingest_nager": ["python", "olap/ingest_nager.py"],
     "ingest_cdb": ["python", "olap/ingest_cdb.py"],
     "ingest_cdp": ["python", "olap/ingest_cdb.py"],
+    "ingest_reddit": ["python", "olap/ingest_reddit.py"],
+    "ingest_meetup": ["python", "olap/ingest_meetup.py"],
+    "ingest_eurostat": ["python", "olap/ingest_eurostat.py"],
+    "ingest_wordpress_md": ["python", "olap/ingest_wordpress_md.py"],
+    "ingest_yahoo_finance_md": ["python", "olap/ingest_yahoo_finance_md.py"],
+    "ingest_notion_md": ["python", "olap/ingest_notion_md.py"],
+    "ingest_manual": ["python", "olap/ingest_manual.py"],
     "reverse_etl": ["python", "olap/reverse_etl.py"],
 }
 

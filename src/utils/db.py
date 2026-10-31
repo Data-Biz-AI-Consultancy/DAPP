@@ -24,7 +24,7 @@ def get_db_engine(
     env_var: str = "SOURCE_DATABASE_URL",
 ):
     """
-    SQLAlchemy engine for the *source* Postgres used by OLAP sync pipelines.
+    SQLAlchemy engine for the *source* Postgres used by OLAP/OLTP pipelines.
 
     Prefer SOURCE_DATABASE_URL (typically Jager ops Postgres during the extract).
     Falls back to DATABASE_URL for local compatibility.
@@ -33,6 +33,13 @@ def get_db_engine(
     """
     pg_url = os.getenv(env_var) or os.getenv("DATABASE_URL") or default_url
     return create_engine(pg_url)
+
+
+def get_postgres_engine(
+    default_url: str = "postgresql://jager:jager@db:5432/jager",
+):
+    """Alias used by OLTP scripts (Notion manual) — same as get_db_engine()."""
+    return get_db_engine(default_url=default_url)
 
 
 def create_motherduck_pipeline(pipeline_name: str, dataset_name: str):

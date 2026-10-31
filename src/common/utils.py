@@ -3,6 +3,7 @@
 from utils.db import (
     setup_logging,
     get_db_engine,
+    get_postgres_engine,
     create_motherduck_pipeline,
     create_postgres_pipeline,
     get_http_headers,
@@ -11,6 +12,7 @@ from utils.db import (
 __all__ = [
     "setup_logging",
     "get_db_engine",
+    "get_postgres_engine",
     "create_motherduck_pipeline",
     "create_postgres_pipeline",
     "get_http_headers",
