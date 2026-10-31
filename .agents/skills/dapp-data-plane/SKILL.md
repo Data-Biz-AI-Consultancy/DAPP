@@ -13,7 +13,7 @@ Slim orientation skill. For actionable runbooks, open the sibling skills linked 
 ## What DAPP owns
 
 1. **PG Vector memories** — dedicated `dapp-db` (pgvector). See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
-2. **MotherDuck control plane** — dlt under [`src/olap/`](../../../src/olap/), dbt under [`src/dbt/`](../../../src/dbt/). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
+2. **MotherDuck control plane** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), dbt under [`src/olap/dbt/`](../../../src/olap/dbt/) (OLAP-only). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
 3. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
 4. **ML batch** — [`src/ml/`](../../../src/ml/) mounted on the same API. See [dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md).
 
@@ -60,9 +60,9 @@ Full local template: [`.env.example`](../../../.env.example). Details: [dapp-mot
 ```
 src/api/          FastAPI control plane (auth, memory stubs, /run, ML mount)
 src/olap/         dlt ingest + reverse ETL → MotherDuck
-src/dbt/          MotherDuck transforms
+src/olap/         MotherDuck: data_ingestion/ + dbt/ + reverse_etl.py
 src/ml/           ML routers + pipelines
-src/common/       re-exports utils helpers (olap import path)
+src/utils/        DB / MotherDuck helpers
 src/utils/        DB / MotherDuck helpers (SOURCE_DATABASE_URL preference)
 sql/init/         empty m_* schemas for fresh VectorDB
 docker/           Dockerfile + docker-compose.yml (build context = repo root)

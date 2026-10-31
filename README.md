@@ -38,9 +38,9 @@ All non-health routes require `X-API-Key: $DAPP_API_KEY`.
 Copied from Jager `src/dapp` (Jager left unchanged for now):
 
 - [`src/olap/`](src/olap/) — dlt ingest + reverse ETL
-- [`src/dbt/`](src/dbt/) — MotherDuck transforms
+- [`src/olap/dbt/`](src/olap/dbt/) — MotherDuck transforms (OLAP-only; not used by OLTP/ML)
 - [`src/ml/`](src/ml/) — LinkedIn timeslot + stock prediction endpoints
-- [`src/common/`](src/common/), [`src/utils/`](src/utils/) — DB/MotherDuck helpers (`common` re-exports `utils`)
+- [`src/utils/`](src/utils/) — DB / MotherDuck helpers (`from utils import …`)
 
 Jager-compatible triggers (also under auth):
 
@@ -59,7 +59,7 @@ ML (also under auth):
 ## Layout
 
 - `src/api/` — FastAPI control plane
-- `src/olap/`, `src/dbt/` — MotherDuck pipelines (first extract batch)
+- `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `src/ml/` — ML routes + pipelines (second extract batch); see [`src/ml/README.md`](src/ml/README.md)
 - `sql/init/` — VectorDB bootstrap + [memory schema lineage](sql/init/README.md) (`m_staging` → embeddings / fact / episodic)
 - `docker/` — Dockerfile + compose ([`docker/README.md`](docker/README.md))
