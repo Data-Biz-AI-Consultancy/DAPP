@@ -73,7 +73,7 @@ GitHub Actions:
 | Workflow | Trigger | What it does |
 |----------|---------|----------------|
 | [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest; Docker validate (incl. production compose); **on merge** push `:staging` (+ `sha-*`) |
-| [Release](.github/workflows/release.yml) | **Manual** only | Pytest gate → semantic release → GHCR `:production` / `:latest` / `:vX.Y.Z` |
+| [Release](.github/workflows/release.yml) | **Manual** only | Pytest gate → semantic release → GHCR `:production` / `:latest` / `:vX.Y.Z` → **required** `repository_dispatch` to Jager-Deployment |
 
 Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
@@ -83,10 +83,11 @@ Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 2. Secrets ready on Den/VPS: `DAPP_API_KEY` (strong), `POSTGRES_PASSWORD`, `MOTHERDUCK_TOKEN` — see [`.env.production.example`](.env.production.example).
 3. GHCR package readable by Den runner PAT (org package permissions).
 4. Run **Actions → Release (production) → Run workflow** (Conventional Commits since last tag).
-5. Den pulls `docker/docker-compose.production.yml` with `DAPP_IMAGE_TAG=vX.Y.Z` (or `production`) on `jager_network`.
-6. Smoke: `/healthz` + `/readyz` on the API.
+5. Release workflow **must** dispatch Jager-Deployment (`DEPLOYMENT_PAT` repo secret — job fails if missing or dispatch fails).
+6. Den pulls `docker/docker-compose.production.yml` with **pinned** `DAPP_IMAGE_TAG=vX.Y.Z` on `jager_network` (`:production` is a floating alias only).
+7. Smoke: `/healthz` + `/readyz` on the API.
 
-Optional `DEPLOYMENT_PAT` dispatches `Jager-Deployment` (future **Den**) after a successful release.
+**Tag policy:** merge to `main` → GHCR `:staging` (float); production release → pin `vX.Y.Z` on the VPS (store in Jager-Deployment `DAPP_IMAGE_TAG` variable for rollbacks).
 
 ## License
 
