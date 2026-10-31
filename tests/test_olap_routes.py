@@ -9,16 +9,13 @@ EXPECTED_OLAP = {
     "ingest_buffer",
     "ingest_zernio",
     "ingest_linkedin",
-    "ingest_substack",
     "ingest_nager",
     "ingest_cdb",
     "ingest_cdp",
     "ingest_reddit",
     "ingest_meetup",
     "ingest_eurostat",
-    "ingest_wordpress_md",
     "ingest_yahoo_finance_md",
-    "ingest_notion_md",
     "ingest_manual",
     "reverse_etl",
 }
@@ -45,10 +42,10 @@ def test_list_pipelines_includes_new_sources(client, auth_headers):
         "ingest_reddit",
         "ingest_meetup",
         "ingest_eurostat",
-        "ingest_notion_md",
         "ingest_manual",
     ):
         assert name in olap
+    assert "ingest_notion_md" not in olap
 
 
 def test_unknown_pipeline_404(client, auth_headers):

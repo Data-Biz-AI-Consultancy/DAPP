@@ -43,6 +43,14 @@ def test_get_postgres_engine_alias(monkeypatch):
     mocked.assert_called_once_with("postgresql://ops/db")
 
 
+def test_get_vector_db_engine_ignores_source(monkeypatch):
+    monkeypatch.setenv("SOURCE_DATABASE_URL", "postgresql://ops/db")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://vector/db")
+    with patch("src.utils.db.create_engine") as mocked:
+        db.get_vector_db_engine()
+    mocked.assert_called_once_with("postgresql://vector/db")
+
+
 def test_create_motherduck_pipeline_requires_token(monkeypatch):
     monkeypatch.delenv("MOTHERDUCK_TOKEN", raising=False)
     with pytest.raises(SystemExit):

@@ -42,6 +42,23 @@ def get_postgres_engine(
     return get_db_engine(default_url=default_url)
 
 
+def get_vector_db_engine(
+    default_url: str = "postgresql://dapp:dapp@dapp-db:5432/dapp",
+):
+    """
+    SQLAlchemy engine for DAPP VectorDB (m_* memory schemas).
+
+    Prefer VECTOR_DATABASE_URL, then DATABASE_URL. Never use SOURCE_DATABASE_URL
+    (that is ops Postgres for OLAP/OLTP).
+    """
+    pg_url = (
+        os.getenv("VECTOR_DATABASE_URL")
+        or os.getenv("DATABASE_URL")
+        or default_url
+    )
+    return create_engine(pg_url)
+
+
 def create_motherduck_pipeline(pipeline_name: str, dataset_name: str):
     """Creates a dlt pipeline configured for MotherDuck destination."""
     import dlt
