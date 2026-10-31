@@ -11,7 +11,7 @@ All MotherDuck **ingest** scripts live here. n8n / callers trigger them via auth
 | `ingest_nager.py` | Nager holidays |
 | `ingest_cdb.py` | CDB REST → `s_cdb` / `s_cdp` |
 | `ingest_reddit.py` | `s_reddit` |
-| `ingest_meetup.py` | `s_meetup` |
+| `ingest_meetup.py` | Meetup.com find pages → `s_meetup` (direct; `MEETUP_SEARCHES_JSON`, `MEETUP_LOOKBACK_DAYS`) |
 | `ingest_eurostat.py` | `s_euro_stat` |
 | `ingest_wordpress_md.py` | `s_wordpress` |
 | `ingest_yahoo_finance_md.py` | `s_yahoo_finance` |

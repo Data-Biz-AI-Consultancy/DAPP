@@ -37,7 +37,8 @@ Helpers: [`src/utils/db.py`](../../../src/utils/db.py). Always set `SCHEMA__MAX_
 | `ingest_buffer.py` | `s_buffer` → MotherDuck |
 | `ingest_linkedin.py` / `ingest_substack.py` / `ingest_zernio.py` / `ingest_nager.py` | Source schemas → MotherDuck |
 | `ingest_cdb.py` | CDB REST → MotherDuck `s_cdb` / `s_cdp` |
-| `ingest_reddit.py` / `ingest_meetup.py` / `ingest_eurostat.py` | Remaining `s_*` → MotherDuck |
+| `ingest_meetup.py` | **Meetup.com → MotherDuck** `s_meetup` (scrape find pages; no Postgres) |
+| `ingest_reddit.py` / `ingest_eurostat.py` | Remaining `s_*` → MotherDuck (PG sync until API-direct) |
 | `ingest_wordpress_md.py` / `ingest_yahoo_finance_md.py` / `ingest_notion_md.py` / `ingest_manual.py` | OLTP landing zones → MotherDuck |
 | `schema_sync.py` | Shared table sync helper |
 | [`../reverse_etl.py`](../../../src/olap/reverse_etl.py) | Analytics back to ops Postgres |
