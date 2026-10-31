@@ -131,23 +131,30 @@ jobs:
           echo "    DAPP_IMAGE_TAG=v${VER} docker compose -f docker/docker-compose.production.yml -p dapp up -d"
 
   trigger-deployment:
-    name: Trigger Den / Jager-Deployment (optional)
+    name: Trigger Jager-Deployment (required)
     needs: [release, publish-ghcr]
     if: needs.release.outputs.new_release_published == 'true'
     runs-on: ubuntu-latest
     steps:
+      - name: Require DEPLOYMENT_PAT
+        env:
+          DEPLOYMENT_PAT: ${{ secrets.DEPLOYMENT_PAT }}
+        run: |
+          if [ -z "$DEPLOYMENT_PAT" ]; then
+            echo "::error::DEPLOYMENT_PAT must be set to dispatch Jager-Deployment after a production release."
+            exit 1
+          fi
+
       - name: Dispatch deploy-release
         env:
           DEPLOYMENT_PAT: ${{ secrets.DEPLOYMENT_PAT }}
-        if: env.DEPLOYMENT_PAT != ''
         run: |
           TAG_NAME="${{ needs.release.outputs.new_release_git_tag }}"
           VERSION="${{ needs.release.outputs.new_release_version }}"
-          # Target stays Jager-Deployment until renamed to Den.
           curl -L --fail-with-body \
             -X POST \
             -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${{ secrets.DEPLOYMENT_PAT }}" \
+            -H "Authorization: Bearer ${DEPLOYMENT_PAT}" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             https://api.github.com/repos/Data-Biz-AI-Consultancy/Jager-Deployment/dispatches \
-            -d "{\"event_type\":\"deploy-release\",\"client_payload\":{\"service\":\"dapp\",\"version\":\"${VERSION}\",\"tag\":\"${TAG_NAME}\",\"dapp_tag\":\"${TAG_NAME}\",\"token\":\"${{ secrets.DEPLOYMENT_PAT }}\"}}"
+            -d "{\"event_type\":\"deploy-release\",\"client_payload\":{\"service\":\"dapp\",\"version\":\"${VERSION}\",\"tag\":\"${TAG_NAME}\",\"dapp_tag\":\"${TAG_NAME}\",\"token\":\"${DEPLOYMENT_PAT}\"}}"
