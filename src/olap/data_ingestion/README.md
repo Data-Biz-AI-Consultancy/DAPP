@@ -6,17 +6,16 @@ All MotherDuck **ingest** scripts live here. n8n / callers trigger them via auth
 |--------|---------------------------|
 | `ingest_buffer.py` | `s_buffer` |
 | `ingest_linkedin.py` | LinkedIn `s_*` |
-| `ingest_substack.py` | `s_substack` |
 | `ingest_zernio.py` | `s_zernio` |
 | `ingest_nager.py` | Nager holidays |
 | `ingest_cdb.py` | CDB REST → `s_cdb` / `s_cdp` |
-| `ingest_reddit.py` | `s_reddit` |
+| `ingest_reddit.py` | Reddit `/r/{name}/new.rss` → `s_reddit` (direct; `REDDIT_SUBREDDITS_JSON`, `REDDIT_LOOKBACK_DAYS`) |
 | `ingest_meetup.py` | Meetup.com find pages → `s_meetup` (direct; `MEETUP_SEARCHES_JSON`, `MEETUP_LOOKBACK_DAYS`) |
 | `ingest_eurostat.py` | `s_euro_stat` |
-| `ingest_wordpress_md.py` | `s_wordpress` |
-| `ingest_yahoo_finance_md.py` | `s_yahoo_finance` |
-| `ingest_notion_md.py` | `s_notion` |
+| `ingest_yahoo_finance_md.py` | Yahoo chart API → `s_yahoo_finance` (direct; `YAHOO_SYMBOLS` / `YAHOO_SYMBOLS_JSON`, `YAHOO_CHART_INTERVAL`, `YAHOO_CHART_RANGE` or `YAHOO_LOOKBACK_DAYS`) |
 | `ingest_manual.py` | `s_manual` |
+
+Notion / Substack for AI/RAG live under [`../../memory/`](../../memory/) (`POST /memory/ingest/notion`, `/memory/ingest/substack`) — **not** MotherDuck.
 | `schema_sync.py` | Shared Postgres→MotherDuck table sync helper |
 
 Transforms after ingest: [`../dbt/`](../dbt/) (dbt is OLAP-only). Reverse ETL: [`../reverse_etl.py`](../reverse_etl.py).
