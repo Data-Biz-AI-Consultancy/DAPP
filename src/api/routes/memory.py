@@ -1,7 +1,14 @@
+from typing import Optional
+
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
+from src.api.pipeline_runner import run_pipeline_command
+
 router = APIRouter()
+
+_NOTION = ["python", "-m", "ai.connectors.notion"]
+_SUBSTACK = ["python", "ai/connectors/substack.py"]
 
 
 class MemorySearchRequest(BaseModel):
@@ -17,11 +24,43 @@ class StubJobResponse(BaseModel):
     detail: str
 
 
-@router.post("/ingest/{source}", response_model=StubJobResponse)
-async def ingest_source(source: str) -> StubJobResponse:
-    """Pull or accept source content into m_staging. Implemented in a later phase."""
-    return StubJobResponse(
-        detail=f"Memory ingest for '{source}' is stubbed; VectorDB schemas are ready."
+class JobResponse(BaseModel):
+    status: str
+    detail: str
+    result: Optional[dict] = None
+
+
+@router.post("/ingest/{source}", response_model=JobResponse)
+async def ingest_source(source: str) -> JobResponse:
+    """Deprecated aliases — prefer POST /run/connectors/notion|substack."""
+    if source in {"notion", "notion_pages"}:
+        payload = run_pipeline_command(
+            [*_NOTION, "vectordb"],
+            "connectors_notion_vectordb",
+        )
+        return JobResponse(
+            status=payload.get("status", "success"),
+            detail="Notion pages staged into m_staging.notion_pages "
+            "(alias of POST /run/connectors/notion?mode=vectordb)",
+            result={
+                "duration_seconds": payload.get("duration_seconds"),
+                "stdout": payload.get("stdout"),
+            },
+        )
+    if source in {"substack", "substack_posts"}:
+        payload = run_pipeline_command(_SUBSTACK, "connectors_substack")
+        return JobResponse(
+            status=payload.get("status", "success"),
+            detail="Substack posts staged into m_staging.substack_posts "
+            "(alias of POST /run/connectors/substack)",
+            result={
+                "duration_seconds": payload.get("duration_seconds"),
+                "stdout": payload.get("stdout"),
+            },
+        )
+    return JobResponse(
+        status="not_implemented",
+        detail=f"Memory ingest for '{source}' is stubbed; use /run/connectors for sources.",
     )
 
 
@@ -44,8 +83,8 @@ async def extract_episodic() -> StubJobResponse:
 
 
 @router.post("/search", response_model=StubJobResponse)
-async def search_memory(body: MemorySearchRequest) -> StubJobResponse:
-    """Similarity search over m_embeddings."""
+async def search_memories(body: MemorySearchRequest) -> StubJobResponse:
+    """Semantic / hybrid memory search (stub)."""
     return StubJobResponse(
-        detail=f"Memory search is stubbed (query length={len(body.query)}, limit={body.limit})."
+        detail=f"Memory search stubbed for query={body.query!r} limit={body.limit}."
     )

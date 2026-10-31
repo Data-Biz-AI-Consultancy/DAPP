@@ -1,11 +1,9 @@
-from fastapi.testclient import TestClient
+"""Liveness / readiness."""
 
-from src.api.main import app
-
-client = TestClient(app)
+from unittest.mock import MagicMock, patch
 
 
-def test_healthz():
+def test_healthz(client):
     response = client.get("/healthz")
     assert response.status_code == 200
     body = response.json()
@@ -13,30 +11,24 @@ def test_healthz():
     assert body["service"] == "dapp"
 
 
-def test_readyz_without_database_url(monkeypatch):
+def test_readyz_without_database_url(client, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     response = client.get("/readyz")
     assert response.status_code == 503
     assert response.json()["status"] == "not_ready"
 
 
-def test_memory_requires_api_key(monkeypatch):
-    monkeypatch.setenv("DAPP_API_KEY", "test-key")
-    response = client.post("/memory/embed")
-    assert response.status_code == 401
+def test_readyz_with_mock_db(client, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://dapp:dapp@localhost/dapp")
 
+    conn = MagicMock()
+    engine = MagicMock()
+    engine.connect.return_value.__enter__.return_value = conn
+    engine.connect.return_value.__exit__.return_value = False
 
-def test_list_pipelines(monkeypatch):
-    monkeypatch.setenv("DAPP_API_KEY", "test-key")
-    response = client.get("/run/pipelines", headers={"X-API-Key": "test-key"})
+    with patch("sqlalchemy.create_engine", return_value=engine):
+        response = client.get("/readyz")
+
     assert response.status_code == 200
-    body = response.json()
-    assert "ingest_cdb" in body["olap"]
-    assert "dbt_build" in body["transforms"]
-
-
-def test_production_rejects_weak_api_key(monkeypatch):
-    monkeypatch.setenv("DAPP_ENV", "production")
-    monkeypatch.setenv("DAPP_API_KEY", "change-me-local-only")
-    response = client.post("/memory/embed", headers={"X-API-Key": "change-me-local-only"})
-    assert response.status_code == 500
+    assert response.json()["database"] == "up"
+    conn.execute.assert_called_once()

@@ -1,7 +1,7 @@
 # Production stack for Den / self-hosted VPS.
 # Pulls the API image from GHCR (no local build of dapp-api).
 #
-# From a checkout of this tag (sparse checkout of docker/ + sql/ is enough):
+# From a checkout of this tag (sparse checkout of docker/ + src/ai/vectordb/ is enough):
 #   export DAPP_IMAGE_TAG=v1.0.0   # or production
 #   export DAPP_API_KEY=... MOTHERDUCK_TOKEN=... POSTGRES_PASSWORD=...
 #   docker network create jager_network || true
@@ -25,7 +25,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-dapp}
     volumes:
       - dapp_pgdata:/var/lib/postgresql/data
-      - ../sql/init:/docker-entrypoint-initdb.d:ro
+      - ../src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
     networks:
       - jager_network
     healthcheck:
@@ -50,6 +50,8 @@ services:
       DAPP_API_KEY: ${DAPP_API_KEY:?DAPP_API_KEY is required}
       CDB_SERVICE_URL: ${CDB_SERVICE_URL:-http://cdb-api:8000}
       CDB_API_KEY: ${CDB_API_KEY:-}
+      NOTION_API_KEY: ${NOTION_API_KEY:-}
+      NOTION_MANUAL_INGESTION_PAGE_ID: ${NOTION_MANUAL_INGESTION_PAGE_ID:-}
     networks:
       - jager_network
     depends_on:

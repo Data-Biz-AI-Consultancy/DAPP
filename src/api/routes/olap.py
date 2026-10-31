@@ -35,11 +35,6 @@ async def run_ingest_linkedin():
     return run_olap_pipeline("ingest_linkedin")
 
 
-@router.post("/ingest_substack")
-async def run_ingest_substack():
-    return run_olap_pipeline("ingest_substack")
-
-
 @router.post("/ingest_nager")
 async def run_ingest_nager():
     return run_olap_pipeline("ingest_nager")
@@ -55,10 +50,34 @@ async def run_ingest_cdp():
     return run_olap_pipeline("ingest_cdb")
 
 
+@router.post("/ingest_reddit")
+async def run_ingest_reddit():
+    return run_olap_pipeline("ingest_reddit")
+
+
+@router.post("/ingest_meetup")
+async def run_ingest_meetup():
+    return run_olap_pipeline("ingest_meetup")
+
+
+@router.post("/ingest_eurostat")
+async def run_ingest_eurostat():
+    return run_olap_pipeline("ingest_eurostat")
+
+
+@router.post("/ingest_yahoo_finance_md")
+async def run_ingest_yahoo_finance_md():
+    return run_olap_pipeline("ingest_yahoo_finance_md")
+
+
+@router.post("/ingest_manual")
+async def run_ingest_manual():
+    return run_olap_pipeline("ingest_manual")
+
+
 @router.post("/reverse_etl")
 async def run_reverse_etl():
     return run_olap_pipeline("reverse_etl")
-
 
 @router.post("/dbt_build")
 @router.post("/dbt_transform")

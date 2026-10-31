@@ -14,7 +14,7 @@ services:
       - "5434:5432"
     volumes:
       - dapp_pgdata:/var/lib/postgresql/data
-      - ../sql/init:/docker-entrypoint-initdb.d:ro
+      - ../src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dapp} -d ${POSTGRES_DB:-dapp}"]
       interval: 5s
@@ -37,6 +37,8 @@ services:
       DAPP_API_KEY: ${DAPP_API_KEY:-change-me-local-only}
       CDB_SERVICE_URL: ${CDB_SERVICE_URL:-http://cdb-api:8000}
       CDB_API_KEY: ${CDB_API_KEY:-}
+      NOTION_API_KEY: ${NOTION_API_KEY:-}
+      NOTION_MANUAL_INGESTION_PAGE_ID: ${NOTION_MANUAL_INGESTION_PAGE_ID:-}
     depends_on:
       dapp-db:
         condition: service_healthy

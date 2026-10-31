@@ -11,19 +11,32 @@ logger = logging.getLogger("dapp.pipeline")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC_ROOT = REPO_ROOT / "src"
 
+_DI = "olap/data_ingestion"
+
 OLAP_PIPELINES = {
-    "ingest_buffer": ["python", "olap/ingest_buffer.py"],
-    "ingest_zernio": ["python", "olap/ingest_zernio.py"],
-    "ingest_linkedin": ["python", "olap/ingest_linkedin.py"],
-    "ingest_substack": ["python", "olap/ingest_substack.py"],
-    "ingest_nager": ["python", "olap/ingest_nager.py"],
-    "ingest_cdb": ["python", "olap/ingest_cdb.py"],
-    "ingest_cdp": ["python", "olap/ingest_cdb.py"],
+    "ingest_buffer": ["python", f"{_DI}/ingest_buffer.py"],
+    "ingest_zernio": ["python", f"{_DI}/ingest_zernio.py"],
+    "ingest_linkedin": ["python", f"{_DI}/ingest_linkedin.py"],
+    "ingest_nager": ["python", f"{_DI}/ingest_nager.py"],
+    "ingest_cdb": ["python", f"{_DI}/ingest_cdb.py"],
+    "ingest_cdp": ["python", f"{_DI}/ingest_cdb.py"],
+    "ingest_reddit": ["python", f"{_DI}/ingest_reddit.py"],
+    "ingest_meetup": ["python", f"{_DI}/ingest_meetup.py"],
+    "ingest_eurostat": ["python", f"{_DI}/ingest_eurostat.py"],
+    "ingest_yahoo_finance_md": ["python", f"{_DI}/ingest_yahoo_finance_md.py"],
+    "ingest_manual": ["python", f"{_DI}/ingest_manual.py"],
     "reverse_etl": ["python", "olap/reverse_etl.py"],
 }
 
-DBT_CMD = ["dbt", "build", "--project-dir", "dbt", "--profiles-dir", "dbt"]
-
+# dbt is OLAP-only — project lives under src/olap/dbt
+DBT_CMD = [
+    "dbt",
+    "build",
+    "--project-dir",
+    "olap/dbt",
+    "--profiles-dir",
+    "olap/dbt",
+]
 
 def run_pipeline_command(cmd: List[str], pipeline_name: str) -> Dict:
     logger.info(
@@ -105,7 +118,7 @@ def _pipeline_env() -> Dict[str, str]:
     import os
 
     env = os.environ.copy()
-    # Ensure olap scripts resolve `common` / `utils` via sys.path parent inserts.
+    # Ensure olap/ai scripts resolve `utils` via sys.path (cwd=src).
     pythonpath = env.get("PYTHONPATH", "")
     parts = [str(SRC_ROOT)] + ([pythonpath] if pythonpath else [])
     env["PYTHONPATH"] = ":".join(parts)

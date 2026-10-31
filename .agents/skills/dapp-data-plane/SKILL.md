@@ -13,9 +13,9 @@ Slim orientation skill. For actionable runbooks, open the sibling skills linked 
 ## What DAPP owns
 
 1. **PG Vector memories** — dedicated `dapp-db` (pgvector). See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
-2. **MotherDuck control plane** — dlt under [`src/olap/`](../../../src/olap/), dbt under [`src/dbt/`](../../../src/dbt/). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
+2. **MotherDuck control plane** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), dbt under [`src/olap/dbt/`](../../../src/olap/dbt/) (OLAP-only). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
 3. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
-4. **ML batch** — [`src/ml/`](../../../src/ml/) mounted on the same API. See [dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md).
+4. **ML** — retired for now ([dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md)); do not re-add without an explicit decision.
 
 ## What DAPP does not own
 
@@ -58,13 +58,12 @@ Full local template: [`.env.example`](../../../.env.example). Details: [dapp-mot
 ## Layout map
 
 ```
-src/api/          FastAPI control plane (auth, memory stubs, /run, ML mount)
-src/olap/         dlt ingest + reverse ETL → MotherDuck
-src/dbt/          MotherDuck transforms
-src/ml/           ML routers + pipelines
-src/common/       re-exports utils helpers (olap import path)
-src/utils/        DB / MotherDuck helpers (SOURCE_DATABASE_URL preference)
-sql/init/         empty m_* schemas for fresh VectorDB
+src/api/          FastAPI control plane (auth, /memory, /run, ML mount)
+src/olap/         MotherDuck: data_ingestion/ + dbt/ + reverse_etl.py
+src/ai/           AI workloads: connectors/ (sources → staging), memory/ (embed/distill/search)
+src/utils/        Runtime clients (`db_clients.py`: source PG / VectorDB / MotherDuck)
+src/ai/vectordb/init/          first-boot VectorDB bootstrap (Docker)
+src/ai/vectordb/alembic/       Alembic migrations (DATABASE_URL); see src/ai/vectordb/README.md
 docker/           Dockerfile + docker-compose.yml (build context = repo root)
 .github/workflows CI: pytest + Docker validate
 ```
@@ -72,5 +71,5 @@ docker/           Dockerfile + docker-compose.yml (build context = repo root)
 ## Hard rules
 
 - Do **not** modify Jager or Jager-Deployment from DAPP extract work unless explicitly requested.
-- Do **not** migrate Jager `m_*` rows — re-ingest into the empty store from [`sql/init/`](../../../sql/init/).
+- Do **not** migrate Jager `m_*` rows — re-ingest into the empty store from [`src/ai/vectordb/init/`](../../../src/ai/vectordb/init/).
 - Prefer additive edits when another agent is copying ML or related trees concurrently.

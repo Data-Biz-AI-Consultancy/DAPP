@@ -1,13 +1,13 @@
 # DAPP
 
-Headless data control plane for the Jager ecosystem (VectorDB, MotherDuck OLAP/ML, and API). MCP is deferred.
+Headless data control plane for the Jager ecosystem (VectorDB, MotherDuck OLAP, and API). MCP is deferred.
 
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
 
 ## Responsibilities
 
 1. **PG Vector** — dedicated VectorDB (Notion and other sources; distillation + episodic memories)
-2. **MotherDuck control plane** — dlt / dbt / ML ownership of OLAP
+2. **MotherDuck control plane** — dlt / dbt ownership of OLAP
 3. **API** — the only way other apps (Jager n8n, CDB, etc.) interact with (1) and (2)
 
 Callers use authenticated HTTP only. Memory data is **not** migrated from Jager — re-ingest into the empty VectorDB.
@@ -27,7 +27,7 @@ curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/pipelines
 | Service | Host port | Notes |
 |---------|-----------|--------|
 | `dapp-api` | `8002` | FastAPI (`src/api`) |
-| `dapp-db` | `5434` | pgvector Postgres; schemas from [`sql/init/`](sql/init/) |
+| `dapp-db` | `5434` | pgvector Postgres; first boot [`src/ai/vectordb/init/`](src/ai/vectordb/init/), upgrades via [`src/ai/vectordb/alembic/`](src/ai/vectordb/alembic/) |
 
 ## Auth
 
@@ -38,9 +38,8 @@ All non-health routes require `X-API-Key: $DAPP_API_KEY`.
 Copied from Jager `src/dapp` (Jager left unchanged for now):
 
 - [`src/olap/`](src/olap/) — dlt ingest + reverse ETL
-- [`src/dbt/`](src/dbt/) — MotherDuck transforms
-- [`src/ml/`](src/ml/) — LinkedIn timeslot + stock prediction endpoints
-- [`src/common/`](src/common/), [`src/utils/`](src/utils/) — DB/MotherDuck helpers (`common` re-exports `utils`)
+- [`src/olap/dbt/`](src/olap/dbt/) — MotherDuck transforms (OLAP-only; not used by AI connectors)
+- [`src/utils/db_clients.py`](src/utils/db_clients.py) — runtime engines / dlt destinations (`get_source_db_engine`, `get_vector_db_engine`, …)
 
 Jager-compatible triggers (also under auth):
 
@@ -49,21 +48,18 @@ Jager-compatible triggers (also under auth):
 - `POST /run/ingest/{pipeline}` — generic form
 - `GET /run/pipelines` — list known jobs
 
-ML (also under auth):
+ML routes (`src/ml/`) are **retired** for now — no active use case.
 
-- `POST /predict`, `/evaluate`, `/backtest` — stock (ops Postgres via `SOURCE_DATABASE_URL`)
-- `POST /linkedin-timeslot/train-validate`, `/linkedin-timeslot/predict` — MotherDuck
-
-`SOURCE_DATABASE_URL` points at the Jager ops Postgres for sync/reverse-ETL and stock ML during the extract. `DATABASE_URL` is DAPP’s own VectorDB.
+`SOURCE_DATABASE_URL` points at the Jager ops Postgres for sync/reverse-ETL during the extract. `DATABASE_URL` is DAPP’s own VectorDB.
 
 ## Layout
 
 - `src/api/` — FastAPI control plane
-- `src/olap/`, `src/dbt/` — MotherDuck pipelines (first extract batch)
-- `src/ml/` — ML routes + pipelines (second extract batch); see [`src/ml/README.md`](src/ml/README.md)
-- `sql/init/` — VectorDB bootstrap + [memory schema lineage](sql/init/README.md) (`m_staging` → embeddings / fact / episodic)
+- `src/ai/` — source connectors (`connectors/` → staging) and post-staging memory jobs (`memory/`)
+- `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
+- `src/ai/vectordb/` — VectorDB [init bootstrap](src/ai/vectordb/init/README.md) + [Alembic migrations](src/ai/vectordb/README.md) (`m_staging` → embeddings / fact / episodic)
 - `docker/` — Dockerfile + compose ([`docker/README.md`](docker/README.md))
-- [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/) (`dapp-data-plane`, `dapp-vector-memory`, `dapp-motherduck-olap`, `dapp-api-auth`, `dapp-ml-pipeline`)
+- [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/)
 
 ## Tests & CI
 

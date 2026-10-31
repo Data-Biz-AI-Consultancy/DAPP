@@ -11,9 +11,9 @@ __pycache__
 .ruff_cache
 .env
 *.duckdb
-src/dbt/target
-src/dbt/logs
-src/dbt/dbt_packages
+src/olap/dbt/target
+src/olap/dbt/logs
+src/olap/dbt/dbt_packages
 **/.DS_Store
 README.md
 LICENSE

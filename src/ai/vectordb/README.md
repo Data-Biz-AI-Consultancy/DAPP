@@ -1,0 +1,36 @@
+# DAPP VectorDB schema (`src/ai/vectordb/`)
+
+Schema assets for the DAPP pgvector Postgres (`dapp-db`), colocated under `src/ai/`
+with memory + connectors. This is **DDL / migrations**, not runtime connection
+helpers — those live in [`../../utils/db_clients.py`](../../utils/db_clients.py).
+
+| Path | Role |
+|------|------|
+| [`init/`](init/) | First-boot bootstrap mounted into Docker (`/docker-entrypoint-initdb.d`) |
+| [`alembic.ini`](alembic.ini) + [`alembic/`](alembic/) | Versioned migrations for existing VectorDB volumes |
+| [`migrate.sh`](migrate.sh) | Convenience wrapper around Alembic |
+
+Connection for migrations: `DATABASE_URL` or `VECTOR_DATABASE_URL` — **not** `SOURCE_DATABASE_URL` (ops Postgres).
+
+## Init SQL vs Alembic
+
+- **New Docker volume:** [`init/`](init/) scripts run once and create the memory schemas. Alembic’s initial revision [`0001_vector_memory`](alembic/versions/0001_vector_memory_bootstrap.py) applies the same SQL for non-Docker or manual installs.
+- **Existing DB after Docker first boot:** stamp Alembic without re-running DDL:
+
+  ```bash
+  ./src/ai/vectordb/migrate.sh stamp head
+  ```
+
+- **Schema changes going forward:** add a new revision under [`alembic/versions/`](alembic/versions/), keep [`init/`](init/) in sync for fresh volumes, and run upgrades on deployed databases.
+
+## Commands
+
+From repo root:
+
+```bash
+chmod +x src/ai/vectordb/migrate.sh   # once
+./src/ai/vectordb/migrate.sh upgrade head
+./src/ai/vectordb/migrate.sh revision -m "describe change"
+./src/ai/vectordb/migrate.sh current
+./src/ai/vectordb/migrate.sh history
+```

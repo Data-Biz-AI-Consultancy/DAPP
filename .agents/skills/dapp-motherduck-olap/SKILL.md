@@ -1,69 +1,76 @@
 ---
 name: dapp-motherduck-olap
 description: >-
-  Use this skill when adding or operating DAPP MotherDuck work: dlt OLAP pipelines
-  under src/olap, dbt under src/dbt, SOURCE_DATABASE_URL vs DATABASE_URL, reverse ETL,
-  CDB ingest, and authenticated /run FastAPI triggers.
+  Use this skill when adding or operating DAPP MotherDuck work: dlt under
+  src/olap/data_ingestion, dbt under src/olap/dbt (OLAP-only), SOURCE_DATABASE_URL
+  vs DATABASE_URL, reverse ETL, CDB ingest, and authenticated /run FastAPI triggers.
 ---
 
 # DAPP MotherDuck OLAP
 
-DAPP owns the MotherDuck control plane: ingest (dlt), transforms (dbt), and reverse ETL. Triggered only via authenticated `/run/*` HTTP (or local scripts with the same env).
+DAPP owns the MotherDuck control plane: **data ingestion** (dlt), **transforms** (dbt), and reverse ETL. Triggered only via authenticated `/run/*` HTTP (or local scripts with the same env).
+
+Layout:
+
+```
+src/olap/
+├── data_ingestion/   # ingest_*.py + schema_sync.py
+├── dbt/              # MotherDuck transforms (not used by AI connectors)
+└── reverse_etl.py
+```
 
 ## Env: `SOURCE_DATABASE_URL` vs `DATABASE_URL`
 
 | Variable | Use |
 |----------|-----|
-| `SOURCE_DATABASE_URL` | Ops Postgres source for buffer/linkedin/substack/zernio sync and reverse-ETL destination preference (Jager ops DB during extract) |
-| `DATABASE_URL` | DAPP VectorDB (memories). Fallback for OLAP helpers if `SOURCE_DATABASE_URL` is unset — avoid pointing VectorDB at OLAP sync in production dual-run |
+| `SOURCE_DATABASE_URL` | Ops Postgres source for PG→MD sync and reverse-ETL destination preference |
+| `DATABASE_URL` | DAPP VectorDB (memories). Fallback for OLAP helpers if `SOURCE_DATABASE_URL` is unset |
 | `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination (`staging` default) |
-| `CDB_SERVICE_URL` / `CDB_API_KEY` | REST source for [`ingest_cdb.py`](../../../src/olap/ingest_cdb.py) |
+| `CDB_SERVICE_URL` / `CDB_API_KEY` | REST source for [`ingest_cdb.py`](../../../src/olap/data_ingestion/ingest_cdb.py) |
 
-Helpers: [`src/utils/db.py`](../../../src/utils/db.py) (`get_db_engine`, `create_motherduck_pipeline`, `create_postgres_pipeline`). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
+Helpers: [`src/utils/db_clients.py`](../../../src/utils/db_clients.py) (`get_source_db_engine`, MotherDuck pipelines). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
 
-Colocated notes: [`src/olap/README.md`](../../../src/olap/README.md).
-
-## Pipelines (`src/olap/`)
+## Data ingestion (`src/olap/data_ingestion/`)
 
 | Script | Role |
 |--------|------|
 | `ingest_buffer.py` | `s_buffer` → MotherDuck |
-| `ingest_linkedin.py` | LinkedIn schemas → MotherDuck |
-| `ingest_substack.py` | Substack → MotherDuck |
-| `ingest_zernio.py` | Zernio → MotherDuck |
-| `ingest_nager.py` | Nager holidays → MotherDuck |
+| `ingest_linkedin.py` / `ingest_zernio.py` / `ingest_nager.py` | Source schemas → MotherDuck (Substack → [`src/ai/connectors/`](../../../src/ai/connectors/)) |
 | `ingest_cdb.py` | CDB REST → MotherDuck `s_cdb` / `s_cdp` |
-| `reverse_etl.py` | Analytics back to source Postgres |
+| `ingest_meetup.py` | **Meetup.com → MotherDuck** `s_meetup` (scrape find pages; no Postgres) |
+| `ingest_reddit.py` | **Reddit RSS → MotherDuck** `s_reddit` (`/r/{name}/new.rss`; no Postgres) |
+| `ingest_eurostat.py` | Remaining `s_*` → MotherDuck (PG sync until API-direct) |
+| `ingest_yahoo_finance_md.py` | **Yahoo chart API → MotherDuck** `s_yahoo_finance` (`query1.finance.yahoo.com/v8/finance/chart`; no Postgres) |
+| `ingest_manual.py` | Manual ops landing → MotherDuck (Notion AI → [`src/ai/connectors/`](../../../src/ai/connectors/), not here) |
+| `schema_sync.py` | Shared table sync helper |
+| [`../reverse_etl.py`](../../../src/olap/reverse_etl.py) | Analytics back to ops Postgres |
 
-## dbt (`src/dbt/`)
+Source connectors (API → ops Postgres): **Notion** under [`src/ai/connectors/notion/`](../../../src/ai/connectors/notion/) (`POST /run/connectors/notion?mode=ops|manual`). Eurostat / Yahoo use OLAP `data_ingestion/`, not connectors.
 
-- Project: [`src/dbt/dbt_project.yml`](../../../src/dbt/dbt_project.yml), profiles: [`src/dbt/profiles.yml`](../../../src/dbt/profiles.yml)
-- Layers include `staging`, `intermediate`, `marts`, `t_jager`, `t_reporting` (copied extract; evolve in DAPP going forward)
-- API trigger runs: `dbt build --project-dir dbt --profiles-dir dbt` with cwd `src/`
+## dbt (`src/olap/dbt/`) — OLAP only
+
+- Project: [`src/olap/dbt/dbt_project.yml`](../../../src/olap/dbt/dbt_project.yml), profiles: [`src/olap/dbt/profiles.yml`](../../../src/olap/dbt/profiles.yml)
+- Layers: `staging`, `intermediate`, `marts`, `t_jager`, `t_reporting`
+- API: `dbt build --project-dir olap/dbt --profiles-dir olap/dbt` with cwd `src/`
+- Do **not** use this dbt project for VectorDB / AI connector feature stores outside MotherDuck OLAP
 
 ## API triggers (`/run`)
 
-Router: [`src/api/routes/olap.py`](../../../src/api/routes/olap.py). Runner map: [`src/api/pipeline_runner.py`](../../../src/api/pipeline_runner.py). All require `X-API-Key`.
+Router: [`src/api/routes/olap.py`](../../../src/api/routes/olap.py). Runner: [`src/api/pipeline_runner.py`](../../../src/api/pipeline_runner.py).
 
 | Method | Path | Notes |
 |--------|------|--------|
-| `GET` | `/run/pipelines` | Lists known OLAP jobs + transform aliases |
-| `POST` | `/run/ingest/{pipeline}` | Generic trigger (`ingest_buffer`, `ingest_cdb`, …) |
-| `POST` | `/run/ingest_buffer`, `/run/ingest_cdb`, … | Jager-compatible aliases (incl. `/run/ingest_cdp` → `ingest_cdb`) |
+| `GET` | `/run/pipelines` | Lists known OLAP ingest jobs + transform aliases |
+| `POST` | `/run/ingest/{pipeline}` | Generic trigger |
+| `POST` | `/run/ingest_buffer`, `/run/ingest_cdb`, … | Jager-compatible aliases |
 | `POST` | `/run/reverse_etl` | Reverse ETL |
-| `POST` | `/run/dbt_build` | Also aliased as `/run/dbt_transform` |
+| `POST` | `/run/dbt_build` | Also `/run/dbt_transform` |
 
-```bash
-curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/pipelines
-curl -X POST -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/ingest_cdb
-curl -X POST -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/dbt_build
-```
+## Adding an ingest pipeline
 
-## Adding a pipeline
+1. Add `src/olap/data_ingestion/ingest_<name>.py`.
+2. Register in `OLAP_PIPELINES` in [`pipeline_runner.py`](../../../src/api/pipeline_runner.py).
+3. Optionally add a Jager-compatible alias in [`olap.py`](../../../src/api/routes/olap.py).
+4. Update this skill + [`src/olap/data_ingestion/README.md`](../../../src/olap/data_ingestion/README.md).
 
-1. Add `src/olap/ingest_<name>.py` using `create_motherduck_pipeline` / `get_db_engine`.
-2. Register the command in `OLAP_PIPELINES` in [`pipeline_runner.py`](../../../src/api/pipeline_runner.py).
-3. Optionally add a Jager-compatible alias route in [`olap.py`](../../../src/api/routes/olap.py).
-4. Update this skill, [`src/olap/README.md`](../../../src/olap/README.md), and root [`AGENTS.md`](../../../AGENTS.md).
-
-Auth / caller contract: [dapp-api-auth](../dapp-api-auth/SKILL.md). Overview: [dapp-data-plane](../dapp-data-plane/SKILL.md).
+Auth: [dapp-api-auth](../dapp-api-auth/SKILL.md). Overview: [dapp-data-plane](../dapp-data-plane/SKILL.md).
