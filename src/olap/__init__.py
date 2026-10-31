@@ -1,0 +1,1 @@
+"""MotherDuck / OLAP pipelines."""

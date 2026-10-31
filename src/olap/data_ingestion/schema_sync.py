@@ -1,18 +1,17 @@
-import os
-import sys
-
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
 """Sync Postgres schema tables into MotherDuck via dlt (merge on primary key)."""
 
 from __future__ import annotations
 
-from typing import Dict, Iterable, List, Optional, Sequence, Union
+import os
+import sys
+from typing import Dict, List, Optional, Sequence, Union
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 import dlt
 from sqlalchemy import text
 
-from common.utils import create_motherduck_pipeline, get_db_engine, setup_logging
+from utils import create_motherduck_pipeline, get_db_engine, setup_logging
 
 PrimaryKey = Union[str, Sequence[str]]
 
@@ -71,7 +70,11 @@ def sync_schema_to_motherduck(
             )
         )
 
-    logger.info("Starting MotherDuck sync pipeline=%s tables=%s", pipeline_name, list(tables))
+    logger.info(
+        "Starting MotherDuck sync pipeline=%s tables=%s",
+        pipeline_name,
+        list(tables),
+    )
     pipeline = create_motherduck_pipeline(
         pipeline_name=pipeline_name,
         dataset_name=schema,

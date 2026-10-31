@@ -6,9 +6,9 @@ import sys
 import dlt
 from sqlalchemy import text
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from common.utils import create_motherduck_pipeline, get_db_engine, setup_logging
+from utils import create_motherduck_pipeline, get_db_engine, setup_logging
 
 logger = setup_logging("ingest-manual")
 

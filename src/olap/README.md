@@ -1,31 +1,28 @@
-# OLAP Ingestion & Transformations (MotherDuck)
+# OLAP (MotherDuck)
 
-Pipelines that load into MotherDuck for analytics, modeling, and reporting.
-Copied from Jager `src/dapp/olap` as the first DAPP extract batch (Jager repo untouched).
+Owns analytical **ingest**, **dbt transforms**, and **reverse ETL**.
+
+```
+src/olap/
+├── data_ingestion/   # dlt loaders → MotherDuck (POST /run/ingest_*)
+├── dbt/              # MotherDuck transforms only (POST /run/dbt_build)
+└── reverse_etl.py    # MotherDuck → ops Postgres
+```
 
 ## Env
 
-- `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` — MotherDuck destination
-- `SOURCE_DATABASE_URL` — Postgres source for buffer/linkedin/substack/zernio sync and reverse ETL (Jager ops DB during transition)
-- `CDB_SERVICE_URL` / `CDB_API_KEY` — for `ingest_cdb.py`
-
-## Core pipelines
-
-- `ingest_buffer.py` — `s_buffer` → MotherDuck
-- `ingest_cdb.py` — CDB REST → MotherDuck `s_cdb` / `s_cdp`
-- `ingest_linkedin.py` / `ingest_substack.py` / `ingest_zernio.py` / `ingest_nager.py`
-- `ingest_reddit.py` / `ingest_meetup.py` / `ingest_eurostat.py`
-- `ingest_wordpress_md.py` / `ingest_yahoo_finance_md.py` / `ingest_notion_md.py` / `ingest_manual.py`
-- `reverse_etl.py` — analytics back to source Postgres
-- `schema_sync.py` — shared Postgres→MotherDuck table sync helper
+| Variable | Use |
+|----------|-----|
+| `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | Destination |
+| `SOURCE_DATABASE_URL` | Ops Postgres for PG→MD sync and reverse ETL |
+| `CDB_SERVICE_URL` / `CDB_API_KEY` | `data_ingestion/ingest_cdb.py` |
 
 ## Trigger via API
 
 ```bash
-curl -X POST http://localhost:8002/run/ingest_cdb \
-  -H "X-API-Key: $DAPP_API_KEY"
-curl -X POST http://localhost:8002/run/dbt_build \
-  -H "X-API-Key: $DAPP_API_KEY"
+curl -X POST http://localhost:8002/run/ingest_cdb -H "X-API-Key: $DAPP_API_KEY"
+curl -X POST http://localhost:8002/run/dbt_build -H "X-API-Key: $DAPP_API_KEY"
+curl -X POST http://localhost:8002/run/reverse_etl -H "X-API-Key: $DAPP_API_KEY"
 ```
 
-Or: `POST /run/ingest/{pipeline}` where `{pipeline}` is one of the names listed by `GET /run/pipelines`.
+`GET /run/pipelines` lists registered ingest jobs. Details: [`data_ingestion/README.md`](data_ingestion/README.md).
