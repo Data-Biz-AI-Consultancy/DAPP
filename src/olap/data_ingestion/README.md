@@ -4,9 +4,9 @@ All MotherDuck **ingest** scripts live here. n8n / callers trigger them via auth
 
 | Script | MotherDuck dataset / role |
 |--------|---------------------------|
-| `ingest_buffer.py` | `s_buffer` |
+| `ingest_buffer.py` | Buffer GraphQL API → `s_buffer` (direct; `BUFFER_API_KEY`, optional `BUFFER_POSTS_PAGE_SIZE`) |
 | `ingest_linkedin.py` | LinkedIn `s_*` |
-| `ingest_zernio.py` | `s_zernio` |
+| `ingest_zernio.py` | Zernio REST API → `s_zernio` (direct; `ZERNIO_API_KEY`, optional `ZERNIO_API_BASE_URL`, `ZERNIO_REQUEST_DELAY_SEC`) |
 | `ingest_nager.py` | Nager holidays |
 | `ingest_cdb.py` | CDB REST → `s_cdb` / `s_cdp` |
 | `ingest_reddit.py` | Reddit `/r/{name}/new.rss` → `s_reddit` (direct; `REDDIT_SUBREDDITS_JSON`, `REDDIT_LOOKBACK_DAYS`) |
