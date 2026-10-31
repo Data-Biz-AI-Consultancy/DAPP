@@ -1,135 +1,295 @@
+"""LinkedIn Member Data Portability API → MotherDuck `s_linkedin` (no Postgres staging)."""
+
+from __future__ import annotations
+
 import os
 import sys
+import time
+from typing import Any, Dict, List, Tuple
+
 import dlt
-from sqlalchemy import text
+import httpx
 
-# Add parent directory of the script's directory to sys.path to resolve 'olap'
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
-from utils import setup_logging, get_source_db_engine, create_motherduck_pipeline
+from linkedin_portability import (
+    api_base,
+    api_version,
+    fetch_member_changelog,
+    fetch_member_snapshot,
+    linkedin_headers,
+    parse_all_comments,
+    parse_all_likes,
+    parse_connections,
+    parse_following,
+    parse_invitations,
+    parse_job_applications,
+    parse_job_seeker_preferences,
+    parse_messages,
+    parse_searches,
+    parse_social_action_comments,
+    parse_social_action_likes,
+    parse_ugc_posts,
+    require_access_token,
+)
+from utils import create_motherduck_pipeline, setup_logging
 
-# Set up logging
 logger = setup_logging("ingest-linkedin")
 
-def run_ingestion():
-    logger.info("Connecting to PostgreSQL database")
-    engine = get_source_db_engine()
+os.environ["SCHEMA__MAX_TABLE_NESTING"] = "0"
 
-    # Define the resources
-    @dlt.resource(name="ugc_posts", write_disposition="merge", primary_key="id")
-    def get_ugc_posts():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, author, content, url, published_at, processed FROM s_linkedin.ugc_posts"))
-            for row in result:
-                yield dict(row._mapping)
 
-    @dlt.resource(name="social_action_likes", write_disposition="merge", primary_key="id")
-    def get_social_action_likes():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, post_id, author, published_at, processed FROM s_linkedin.social_action_likes"))
-            for row in result:
-                yield dict(row._mapping)
+def collect_linkedin_rows(
+    client: httpx.Client,
+    *,
+    base: str,
+    headers: Dict[str, str],
+    page_size: int,
+    request_delay: float,
+) -> Tuple[
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+]:
+    def pause() -> None:
+        if request_delay > 0:
+            time.sleep(request_delay)
 
-    @dlt.resource(name="social_action_comments", write_disposition="merge", primary_key="id")
-    def get_social_action_comments():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, post_id, author, content, published_at, processed FROM s_linkedin.social_action_comments"))
-            for row in result:
-                yield dict(row._mapping)
+    changelog = fetch_member_changelog(client, base=base, headers=headers)
+    pause()
 
-    @dlt.resource(name="all_comments", write_disposition="merge", primary_key="id")
-    def get_all_comments():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, post_id, author, content, published_at, updated_at, processed FROM s_linkedin.all_comments"))
-            for row in result:
-                yield dict(row._mapping)
+    ugc_snapshot = fetch_member_snapshot(
+        client,
+        base=base,
+        headers=headers,
+        domain="MEMBER_SHARE_INFO",
+        paginate=False,
+        page_size=page_size,
+    )
+    ugc_posts = parse_ugc_posts(ugc_snapshot, changelog)
+    pause()
 
-    @dlt.resource(name="all_likes", write_disposition="merge", primary_key="id")
-    def get_all_likes():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, post_id, author, published_at, updated_at, processed FROM s_linkedin.all_likes"))
-            for row in result:
-                yield dict(row._mapping)
+    all_comments = parse_all_comments(
+        fetch_member_snapshot(client, base=base, headers=headers, domain="ALL_COMMENTS", page_size=page_size)
+    )
+    pause()
 
-    @dlt.resource(name="invitations", write_disposition="merge", primary_key="id")
-    def get_invitations():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, to_name, from_name, direction, inviter_profile_url, invitee_profile_url, message, sent_at, processed FROM s_linkedin.invitations"))
-            for row in result:
-                yield dict(row._mapping)
+    all_likes = parse_all_likes(
+        fetch_member_snapshot(client, base=base, headers=headers, domain="ALL_LIKES", page_size=page_size)
+    )
+    pause()
 
-    @dlt.resource(name="all_invitations", write_disposition="merge", primary_key="id")
-    def get_all_invitations():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, to_name, from_name, direction, inviter_profile_url, invitee_profile_url, message, sent_at, updated_at, processed FROM s_linkedin.all_invitations"))
-            for row in result:
-                yield dict(row._mapping)
+    invitations = parse_invitations(
+        fetch_member_snapshot(client, base=base, headers=headers, domain="INVITATIONS", page_size=page_size),
+        dedupe=True,
+    )
+    pause()
 
-    @dlt.resource(name="messages", write_disposition="merge", primary_key="id")
-    def get_messages():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, conversation_id, sender_name, recipient_name, sender_profile_url, recipient_profile_urls, subject, content, folder, sent_at, processed FROM s_linkedin.messages"))
-            for row in result:
-                yield dict(row._mapping)
+    all_invitations = parse_invitations(
+        fetch_member_snapshot(
+            client,
+            base=base,
+            headers=headers,
+            domain="INVITATIONS",
+            paginate=True,
+            page_size=page_size,
+            never_error=True,
+        ),
+        dedupe=True,
+        include_updated_at=True,
+    )
+    pause()
 
-    @dlt.resource(name="connections", write_disposition="merge", primary_key="id")
-    def get_connections():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, first_name, last_name, profile_url, email_address, company, position, connected_at, updated_at, processed FROM s_linkedin.connections"))
-            for row in result:
-                yield dict(row._mapping)
+    messages = parse_messages(
+        fetch_member_snapshot(client, base=base, headers=headers, domain="INBOX", page_size=page_size)
+    )
+    pause()
 
-    @dlt.resource(name="following", write_disposition="merge", primary_key="id")
-    def get_following():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, entity_name, profile_url, type, followed_at, updated_at, processed FROM s_linkedin.following"))
-            for row in result:
-                yield dict(row._mapping)
+    connections = parse_connections(
+        fetch_member_snapshot(client, base=base, headers=headers, domain="CONNECTIONS", page_size=page_size)
+    )
+    pause()
 
-    @dlt.resource(name="searches", write_disposition="merge", primary_key="id")
-    def get_searches():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, query_text, searched_at, updated_at, processed FROM s_linkedin.searches"))
-            for row in result:
-                yield dict(row._mapping)
+    following = parse_following(
+        fetch_member_snapshot(client, base=base, headers=headers, domain="MEMBER_FOLLOWING", page_size=page_size)
+    )
+    pause()
 
-    @dlt.resource(name="job_applications", write_disposition="merge", primary_key="id")
-    def get_job_applications():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, company_name, job_title, application_date, status, job_url, updated_at, processed FROM s_linkedin.job_applications"))
-            for row in result:
-                yield dict(row._mapping)
+    searches = parse_searches(
+        fetch_member_snapshot(client, base=base, headers=headers, domain="SEARCHES", page_size=page_size)
+    )
+    pause()
 
-    @dlt.resource(name="job_seeker_preferences", write_disposition="merge", primary_key="id")
-    def get_job_seeker_preferences():
-        with engine.connect() as conn:
-            result = conn.execute(text("SELECT id, dream_companies, job_titles, locations, job_types, industries, company_sizes, activity_level, updated_at, processed FROM s_linkedin.job_seeker_preferences"))
-            for row in result:
-                yield dict(row._mapping)
+    social_action_comments = parse_social_action_comments(changelog)
+    social_action_likes = parse_social_action_likes(changelog)
 
-    logger.info("Starting DLT pipeline")
-    pipeline = create_motherduck_pipeline(
-        pipeline_name="linkedin_ingestion",
-        dataset_name="s_linkedin",  # Target schema name
+    job_applications = parse_job_applications(
+        fetch_member_snapshot(
+            client,
+            base=base,
+            headers=headers,
+            domain="JOB_APPLICATIONS",
+            paginate=True,
+            page_size=page_size,
+            never_error=True,
+        )
+    )
+    pause()
+
+    job_seeker_preferences = parse_job_seeker_preferences(
+        fetch_member_snapshot(
+            client,
+            base=base,
+            headers=headers,
+            domain="JOB_SEEKER_PREFERENCES",
+            paginate=True,
+            page_size=page_size,
+            never_error=True,
+        )
     )
 
-    # Run the pipeline
-    load_info = pipeline.run([
-        get_ugc_posts,
-        get_social_action_likes,
-        get_social_action_comments,
-        get_all_comments,
-        get_all_likes,
-        get_invitations,
-        get_all_invitations,
-        get_messages,
-        get_connections,
-        get_following,
-        get_searches,
-        get_job_applications,
-        get_job_seeker_preferences
-    ])
-    logger.info(f"Pipeline execution completed successfully:\n{load_info}")
+    return (
+        ugc_posts,
+        social_action_likes,
+        social_action_comments,
+        all_comments,
+        all_likes,
+        invitations,
+        all_invitations,
+        messages,
+        connections,
+        following,
+        searches,
+        job_applications,
+        job_seeker_preferences,
+    )
+
+
+def run_ingestion():
+    os.environ["SCHEMA__MAX_TABLE_NESTING"] = "0"
+    token = require_access_token()
+    base = api_base()
+    page_size = int(os.getenv("LINKEDIN_SNAPSHOT_PAGE_SIZE", "100"))
+    request_delay = float(os.getenv("LINKEDIN_REQUEST_DELAY_SEC", "0.25"))
+    logger.info(
+        "LinkedIn Member Data Portability → MotherDuck (base=%s version=%s page_size=%s)",
+        base,
+        api_version(),
+        page_size,
+    )
+
+    with httpx.Client(timeout=60.0) as client:
+        headers = linkedin_headers(token)
+        rows = collect_linkedin_rows(
+            client,
+            base=base,
+            headers=headers,
+            page_size=page_size,
+            request_delay=request_delay,
+        )
+
+    (
+        ugc_posts,
+        social_action_likes,
+        social_action_comments,
+        all_comments,
+        all_likes,
+        invitations,
+        all_invitations,
+        messages,
+        connections,
+        following,
+        searches,
+        job_applications,
+        job_seeker_preferences,
+    ) = rows
+
+    @dlt.resource(name="ugc_posts", write_disposition="merge", primary_key="id")
+    def ugc_posts_resource():
+        yield from ugc_posts
+
+    @dlt.resource(name="social_action_likes", write_disposition="merge", primary_key="id")
+    def social_action_likes_resource():
+        yield from social_action_likes
+
+    @dlt.resource(name="social_action_comments", write_disposition="merge", primary_key="id")
+    def social_action_comments_resource():
+        yield from social_action_comments
+
+    @dlt.resource(name="all_comments", write_disposition="merge", primary_key="id")
+    def all_comments_resource():
+        yield from all_comments
+
+    @dlt.resource(name="all_likes", write_disposition="merge", primary_key="id")
+    def all_likes_resource():
+        yield from all_likes
+
+    @dlt.resource(name="invitations", write_disposition="merge", primary_key="id")
+    def invitations_resource():
+        yield from invitations
+
+    @dlt.resource(name="all_invitations", write_disposition="merge", primary_key="id")
+    def all_invitations_resource():
+        yield from all_invitations
+
+    @dlt.resource(name="messages", write_disposition="merge", primary_key="id")
+    def messages_resource():
+        yield from messages
+
+    @dlt.resource(name="connections", write_disposition="merge", primary_key="id")
+    def connections_resource():
+        yield from connections
+
+    @dlt.resource(name="following", write_disposition="merge", primary_key="id")
+    def following_resource():
+        yield from following
+
+    @dlt.resource(name="searches", write_disposition="merge", primary_key="id")
+    def searches_resource():
+        yield from searches
+
+    @dlt.resource(name="job_applications", write_disposition="merge", primary_key="id")
+    def job_applications_resource():
+        yield from job_applications
+
+    @dlt.resource(name="job_seeker_preferences", write_disposition="merge", primary_key="id")
+    def job_seeker_preferences_resource():
+        yield from job_seeker_preferences
+
+    pipeline = create_motherduck_pipeline(
+        pipeline_name="linkedin_ingestion",
+        dataset_name="s_linkedin",
+    )
+    load_info = pipeline.run(
+        [
+            ugc_posts_resource,
+            social_action_likes_resource,
+            social_action_comments_resource,
+            all_comments_resource,
+            all_likes_resource,
+            invitations_resource,
+            all_invitations_resource,
+            messages_resource,
+            connections_resource,
+            following_resource,
+            searches_resource,
+            job_applications_resource,
+            job_seeker_preferences_resource,
+        ]
+    )
+    logger.info("LinkedIn ingestion completed:\n%s", load_info)
+
 
 if __name__ == "__main__":
     run_ingestion()

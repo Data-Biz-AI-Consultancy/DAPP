@@ -35,11 +35,12 @@ Helpers: [`src/utils/db_clients.py`](../../../src/utils/db_clients.py) (`get_sou
 | Script | Role |
 |--------|------|
 | `ingest_buffer.py` | `s_buffer` → MotherDuck |
-| `ingest_linkedin.py` / `ingest_zernio.py` / `ingest_nager.py` | Source schemas → MotherDuck (Substack → [`src/ai/connectors/`](../../../src/ai/connectors/)) |
+| `ingest_linkedin.py` | LinkedIn Member Data Portability REST → `s_linkedin` (`LINKEDIN_ACCESS_TOKEN`; parsers in `linkedin_portability.py`) |
+| `ingest_zernio.py` / `ingest_nager.py` | API / source schemas → MotherDuck (Substack → [`src/ai/connectors/`](../../../src/ai/connectors/)) |
 | `ingest_cdb.py` | CDB REST → MotherDuck `s_cdb` / `s_cdp` |
 | `ingest_meetup.py` | **Meetup.com → MotherDuck** `s_meetup` (scrape find pages; no Postgres) |
 | `ingest_reddit.py` | **Reddit RSS → MotherDuck** `s_reddit` (`/r/{name}/new.rss`; no Postgres) |
-| `ingest_eurostat.py` | Remaining `s_*` → MotherDuck (PG sync until API-direct) |
+| `ingest_eurostat.py` | Eurostat JSON-stat API → `s_euro_stat` (incl. FX; optional `EUROSTAT_GEO_CODES`) |
 | `ingest_yahoo_finance_md.py` | **Yahoo chart API → MotherDuck** `s_yahoo_finance` (`query1.finance.yahoo.com/v8/finance/chart`; no Postgres) |
 | `ingest_manual.py` | Manual ops landing → MotherDuck (Notion AI → [`src/ai/connectors/`](../../../src/ai/connectors/), not here) |
 | `schema_sync.py` | Shared table sync helper |
