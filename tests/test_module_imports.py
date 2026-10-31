@@ -26,9 +26,6 @@ OLAP_MODULES = [
 ]
 
 OLTP_MODULES = [
-    "ingest_wordpress",
-    "ingest_yahoo_finance",
-    "ingest_eurostat_fx",
     "ingest_notion",
     "ingest_notion_manual",
 ]

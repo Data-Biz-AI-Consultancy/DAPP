@@ -1,4 +1,8 @@
-"""OLTP ingest routes — write into ops Postgres (SOURCE_DATABASE_URL)."""
+"""OLTP ingest routes — Notion → ops Postgres (SOURCE_DATABASE_URL).
+
+WordPress / Yahoo / Eurostat live under OLAP MotherDuck ingest
+(`src/olap/data_ingestion/`), not OLTP.
+"""
 
 from typing import Optional
 
@@ -7,27 +11,6 @@ from fastapi import APIRouter
 from src.api.pipeline_runner import run_pipeline_command
 
 router = APIRouter()
-
-
-@router.post("/ingest_wordpress")
-async def run_oltp_ingest_wordpress():
-    return run_pipeline_command(
-        ["python", "oltp/ingest_wordpress.py"], "oltp_ingest_wordpress"
-    )
-
-
-@router.post("/ingest_yahoo_finance")
-async def run_oltp_ingest_yahoo_finance():
-    return run_pipeline_command(
-        ["python", "oltp/ingest_yahoo_finance.py"], "oltp_ingest_yahoo_finance"
-    )
-
-
-@router.post("/ingest_eurostat_fx")
-async def run_oltp_ingest_eurostat_fx():
-    return run_pipeline_command(
-        ["python", "oltp/ingest_eurostat_fx.py"], "oltp_ingest_eurostat_fx"
-    )
 
 
 @router.post("/ingest_notion_manual")

@@ -1,12 +1,9 @@
-"""OLTP /run/oltp routes — registration + mocked execution."""
+"""OLTP /run/oltp routes — Notion only."""
 
 from pathlib import Path
 from unittest.mock import patch
 
 OLTP_SCRIPTS = {
-    "ingest_wordpress": "oltp/ingest_wordpress.py",
-    "ingest_yahoo_finance": "oltp/ingest_yahoo_finance.py",
-    "ingest_eurostat_fx": "oltp/ingest_eurostat_fx.py",
     "ingest_notion_manual": "oltp/ingest_notion_manual.py",
     "ingest_notion": "oltp/ingest_notion.py",
 }
@@ -18,16 +15,28 @@ def test_oltp_scripts_exist():
         assert (src / rel).is_file(), rel
 
 
+def test_removed_oltp_scripts_gone():
+    src = Path(__file__).resolve().parents[1] / "src" / "oltp"
+    for name in ("ingest_wordpress.py", "ingest_yahoo_finance.py", "ingest_eurostat_fx.py"):
+        assert not (src / name).exists(), name
+
+
 def test_oltp_routes_require_auth(client, api_key):
     for name in OLTP_SCRIPTS:
         response = client.post(f"/run/oltp/{name}")
         assert response.status_code == 401, name
 
 
-def test_oltp_routes_invoke_runner(client, auth_headers):
+def test_removed_oltp_routes_404(client, auth_headers):
+    for name in ("ingest_wordpress", "ingest_yahoo_finance", "ingest_eurostat_fx"):
+        response = client.post(f"/run/oltp/{name}", headers=auth_headers)
+        assert response.status_code == 404, name
+
+
+def test_oltp_notion_manual_invokes_runner(client, auth_headers):
     fake = {
         "status": "success",
-        "pipeline": "oltp_test",
+        "pipeline": "oltp_ingest_notion_manual",
         "duration_seconds": 0.01,
         "stdout": "ok",
         "stderr": "",
@@ -35,16 +44,11 @@ def test_oltp_routes_invoke_runner(client, auth_headers):
     with patch(
         "src.api.routes.oltp.run_pipeline_command", return_value=fake
     ) as mocked:
-        for name in (
-            "ingest_wordpress",
-            "ingest_yahoo_finance",
-            "ingest_eurostat_fx",
-            "ingest_notion_manual",
-        ):
-            response = client.post(f"/run/oltp/{name}", headers=auth_headers)
-            assert response.status_code == 200, name
-            assert response.json()["status"] == "success"
-    assert mocked.call_count == 4
+        response = client.post(
+            "/run/oltp/ingest_notion_manual", headers=auth_headers
+        )
+    assert response.status_code == 200
+    mocked.assert_called_once()
 
 
 def test_oltp_notion_passes_query_args(client, auth_headers):

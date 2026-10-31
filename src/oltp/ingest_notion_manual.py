@@ -12,7 +12,7 @@ load_dotenv()
 # Add parent directory to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from common.utils import setup_logging, create_postgres_pipeline
+from utils import setup_logging, create_postgres_pipeline
 
 # Set up logging
 logger = setup_logging("ingest-notion-manual")
@@ -319,7 +319,7 @@ def run_ingestion():
     logger.info(f"Notion Manual Data Ingestion completed successfully: {info}")
 
     try:
-        from common.utils import get_postgres_engine
+        from utils import get_postgres_engine
         from sqlalchemy import text
         engine = get_postgres_engine()
         with engine.begin() as conn:

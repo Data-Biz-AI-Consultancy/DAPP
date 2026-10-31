@@ -42,7 +42,7 @@ Helpers: [`src/utils/db.py`](../../../src/utils/db.py). Always set `SCHEMA__MAX_
 | `schema_sync.py` | Shared table sync helper |
 | [`../reverse_etl.py`](../../../src/olap/reverse_etl.py) | Analytics back to ops Postgres |
 
-OLTP writers (API → ops Postgres): [`src/oltp/`](../../../src/oltp/) via `POST /run/oltp/*`.
+OLTP writers (API → ops Postgres): **Notion only** under [`src/oltp/`](../../../src/oltp/) (`POST /run/oltp/ingest_notion`, `…/ingest_notion_manual`). Eurostat / WordPress / Yahoo use OLAP `data_ingestion/`, not OLTP.
 
 ## dbt (`src/olap/dbt/`) — OLAP only
 

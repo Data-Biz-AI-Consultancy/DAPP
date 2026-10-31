@@ -13,7 +13,7 @@ load_dotenv()
 # Add parent directory to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from common.utils import setup_logging, get_db_engine, create_postgres_pipeline
+from utils import setup_logging, get_db_engine, create_postgres_pipeline
 
 # Set up logging
 logger = setup_logging("ingest-notion")
