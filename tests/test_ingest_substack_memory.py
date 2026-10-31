@@ -51,3 +51,35 @@ def test_load_feeds_default(monkeypatch):
     monkeypatch.delenv("SUBSTACK_FEEDS_JSON", raising=False)
     feeds = substack.load_feeds()
     assert any(f["name"] == "Data Biz" for f in feeds)
+
+
+def test_load_feeds_from_env_json(monkeypatch):
+    monkeypatch.setenv(
+        "SUBSTACK_FEEDS_JSON",
+        '[{"id": 99, "name": "Custom", "feed_url": "https://x.substack.com/feed"}]',
+    )
+    feeds = substack.load_feeds()
+    assert feeds[0]["id"] == 99
+
+
+def test_strip_html_and_content_hash():
+    assert substack._strip_html("<p>Hi &amp; bye</p>") == "Hi & bye"
+    h1 = substack._content_hash("id1", "body", "2024-01-01")
+    h2 = substack._content_hash("id1", "body", "2024-01-01")
+    assert h1 == h2
+    assert len(h1) == 64
+
+
+def test_normalize_post_id_from_guid_url():
+    entry = {"id": "https://example.substack.com/p/my-slug", "link": ""}
+    assert substack._normalize_post_id(entry, feed_id=1) == "my-slug"
+
+
+def test_collect_staging_rows_skips_failed_fetch(monkeypatch):
+    monkeypatch.setattr(
+        substack,
+        "fetch_feed",
+        lambda url: (_ for _ in ()).throw(RuntimeError("down")),
+    )
+    feeds = [{"id": 1, "name": "One", "feed_url": "https://a/feed"}]
+    assert substack.collect_staging_rows(feeds, lookback_days=7) == []

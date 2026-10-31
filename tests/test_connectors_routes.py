@@ -137,6 +137,59 @@ def test_connectors_substack(client, auth_headers):
     assert mocked.call_args.args[0] == ["python", "ai/connectors/substack.py"]
 
 
+def test_connectors_notion_unknown_mode(client, auth_headers):
+    response = client.post(
+        "/run/connectors/notion",
+        headers=auth_headers,
+        params={"mode": "nope"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "error"
+    assert "Unknown Notion mode" in body["detail"]
+
+
+def test_legacy_ingest_substack_alias(client, auth_headers):
+    fake = {
+        "status": "success",
+        "pipeline": "connectors_substack",
+        "duration_seconds": 0.01,
+        "stdout": "",
+        "stderr": "",
+    }
+    with patch(
+        "src.api.routes.connectors.run_pipeline_command", return_value=fake
+    ) as mocked:
+        response = client.post(
+            "/run/connectors/ingest_substack", headers=auth_headers
+        )
+    assert response.status_code == 200
+    assert mocked.call_args.args[0] == ["python", "ai/connectors/substack.py"]
+
+
+def test_legacy_ingest_notion_vectordb_alias(client, auth_headers):
+    fake = {
+        "status": "success",
+        "pipeline": "connectors_notion_vectordb",
+        "duration_seconds": 0.01,
+        "stdout": "",
+        "stderr": "",
+    }
+    with patch(
+        "src.api.routes.connectors.run_pipeline_command", return_value=fake
+    ) as mocked:
+        response = client.post(
+            "/run/connectors/ingest_notion_vectordb", headers=auth_headers
+        )
+    assert response.status_code == 200
+    assert mocked.call_args.args[0] == [
+        "python",
+        "-m",
+        "ai.connectors.notion",
+        "vectordb",
+    ]
+
+
 def test_legacy_ingest_notion_alias(client, auth_headers):
     fake = {
         "status": "success",

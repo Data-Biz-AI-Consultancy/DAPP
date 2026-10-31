@@ -30,6 +30,44 @@ def test_run_pipeline_command_success():
     assert mocked.call_args.kwargs["cwd"] == str(runner.SRC_ROOT)
 
 
+def test_run_olap_pipeline_known_success():
+    completed = MagicMock()
+    completed.stdout = "done"
+    completed.stderr = ""
+    with patch("src.api.pipeline_runner.subprocess.run", return_value=completed):
+        result = runner.run_olap_pipeline("ingest_buffer")
+    assert result["status"] == "success"
+    assert result["pipeline"] == "ingest_buffer"
+
+
+def test_run_dbt_build_invokes_dbt_cmd():
+    completed = MagicMock()
+    completed.stdout = ""
+    completed.stderr = ""
+    with patch("src.api.pipeline_runner.subprocess.run", return_value=completed) as mocked:
+        runner.run_dbt_build()
+    assert mocked.call_args.args[0][0] == "dbt"
+    assert mocked.call_args.kwargs["cwd"] == str(runner.SRC_ROOT)
+
+
+def test_pipeline_env_prepends_src_on_pythonpath(monkeypatch):
+    monkeypatch.setenv("PYTHONPATH", "/existing")
+    env = runner._pipeline_env()
+    assert env["PYTHONPATH"].startswith(str(runner.SRC_ROOT))
+    assert "/existing" in env["PYTHONPATH"]
+
+
+def test_run_pipeline_command_unexpected_error():
+    with patch(
+        "src.api.pipeline_runner.subprocess.run",
+        side_effect=OSError("spawn failed"),
+    ):
+        with pytest.raises(HTTPException) as exc:
+            runner.run_pipeline_command(["python", "x"], "broken")
+    assert exc.value.status_code == 500
+    assert "spawn failed" in exc.value.detail
+
+
 def test_run_pipeline_command_failure():
     err = subprocess.CalledProcessError(
         returncode=2, cmd=["python", "x"], output="out", stderr="boom"
