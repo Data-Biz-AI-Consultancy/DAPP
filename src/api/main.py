@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from src.api.auth import require_api_key
-from src.api.routes import memory, olap, oltp
+from src.api.routes import connectors, memory, olap
 
 logging.basicConfig(
     level=logging.INFO,
@@ -88,9 +88,9 @@ app.include_router(
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(
-    oltp.router,
-    prefix="/run/oltp",
-    tags=["oltp"],
+    connectors.router,
+    prefix="/run/connectors",
+    tags=["connectors"],
     dependencies=[Depends(require_api_key)],
 )
 

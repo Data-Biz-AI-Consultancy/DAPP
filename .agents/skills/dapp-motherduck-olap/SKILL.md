@@ -15,7 +15,7 @@ Layout:
 ```
 src/olap/
 ├── data_ingestion/   # ingest_*.py + schema_sync.py
-├── dbt/              # MotherDuck transforms (not used by OLTP/ML)
+├── dbt/              # MotherDuck transforms (not used by AI connectors/ML)
 └── reverse_etl.py
 ```
 
@@ -35,24 +35,24 @@ Helpers: [`src/utils/db.py`](../../../src/utils/db.py). Always set `SCHEMA__MAX_
 | Script | Role |
 |--------|------|
 | `ingest_buffer.py` | `s_buffer` → MotherDuck |
-| `ingest_linkedin.py` / `ingest_zernio.py` / `ingest_nager.py` | Source schemas → MotherDuck (Substack → [`src/AI/memory/`](../../../src/AI/memory/)) |
+| `ingest_linkedin.py` / `ingest_zernio.py` / `ingest_nager.py` | Source schemas → MotherDuck (Substack → [`src/ai/connectors/`](../../../src/ai/connectors/)) |
 | `ingest_cdb.py` | CDB REST → MotherDuck `s_cdb` / `s_cdp` |
 | `ingest_meetup.py` | **Meetup.com → MotherDuck** `s_meetup` (scrape find pages; no Postgres) |
 | `ingest_reddit.py` | **Reddit RSS → MotherDuck** `s_reddit` (`/r/{name}/new.rss`; no Postgres) |
 | `ingest_eurostat.py` | Remaining `s_*` → MotherDuck (PG sync until API-direct) |
 | `ingest_yahoo_finance_md.py` | **Yahoo chart API → MotherDuck** `s_yahoo_finance` (`query1.finance.yahoo.com/v8/finance/chart`; no Postgres) |
-| `ingest_manual.py` | Manual ops landing → MotherDuck (Notion AI → [`src/AI/memory/`](../../../src/AI/memory/), not here) |
+| `ingest_manual.py` | Manual ops landing → MotherDuck (Notion AI → [`src/ai/connectors/`](../../../src/ai/connectors/), not here) |
 | `schema_sync.py` | Shared table sync helper |
 | [`../reverse_etl.py`](../../../src/olap/reverse_etl.py) | Analytics back to ops Postgres |
 
-OLTP writers (API → ops Postgres): **Notion only** under [`src/AI/oltp/`](../../../src/AI/oltp/) (`POST /run/oltp/ingest_notion`, `…/ingest_notion_manual`). Eurostat / Yahoo use OLAP `data_ingestion/`, not OLTP.
+Source connectors (API → ops Postgres): **Notion only** under [`src/ai/connectors/`](../../../src/ai/connectors/) (`POST /run/connectors/ingest_notion`, `…/ingest_notion_manual`). Eurostat / Yahoo use OLAP `data_ingestion/`, not connectors.
 
 ## dbt (`src/olap/dbt/`) — OLAP only
 
 - Project: [`src/olap/dbt/dbt_project.yml`](../../../src/olap/dbt/dbt_project.yml), profiles: [`src/olap/dbt/profiles.yml`](../../../src/olap/dbt/profiles.yml)
 - Layers: `staging`, `intermediate`, `marts`, `t_jager`, `t_reporting`
 - API: `dbt build --project-dir olap/dbt --profiles-dir olap/dbt` with cwd `src/`
-- Do **not** use this dbt project for VectorDB/OLTP/ML feature stores outside MotherDuck OLAP
+- Do **not** use this dbt project for VectorDB / AI connectors / ML feature stores outside MotherDuck OLAP
 
 ## API triggers (`/run`)
 

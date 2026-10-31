@@ -29,15 +29,16 @@ class JobResponse(BaseModel):
 
 @router.post("/ingest/{source}", response_model=JobResponse)
 async def ingest_source(source: str) -> JobResponse:
-    """Pull or accept source content into m_staging."""
+    """Deprecated aliases — prefer POST /run/connectors/ingest_*."""
     if source in {"notion", "notion_pages"}:
         payload = run_pipeline_command(
-            ["python", "memory/ingest_notion.py"],
-            "memory_ingest_notion",
+            ["python", "ai/connectors/ingest_notion_vectordb.py"],
+            "connectors_ingest_notion_vectordb",
         )
         return JobResponse(
             status=payload.get("status", "success"),
-            detail="Notion pages staged into m_staging.notion_pages",
+            detail="Notion pages staged into m_staging.notion_pages "
+            "(alias of POST /run/connectors/ingest_notion_vectordb)",
             result={
                 "duration_seconds": payload.get("duration_seconds"),
                 "stdout": payload.get("stdout"),
@@ -45,12 +46,13 @@ async def ingest_source(source: str) -> JobResponse:
         )
     if source in {"substack", "substack_posts"}:
         payload = run_pipeline_command(
-            ["python", "memory/ingest_substack.py"],
-            "memory_ingest_substack",
+            ["python", "ai/connectors/ingest_substack.py"],
+            "connectors_ingest_substack",
         )
         return JobResponse(
             status=payload.get("status", "success"),
-            detail="Substack posts staged into m_staging.substack_posts",
+            detail="Substack posts staged into m_staging.substack_posts "
+            "(alias of POST /run/connectors/ingest_substack)",
             result={
                 "duration_seconds": payload.get("duration_seconds"),
                 "stdout": payload.get("stdout"),
@@ -58,7 +60,7 @@ async def ingest_source(source: str) -> JobResponse:
         )
     return JobResponse(
         status="not_implemented",
-        detail=f"Memory ingest for '{source}' is stubbed; VectorDB schemas are ready.",
+        detail=f"Memory ingest for '{source}' is stubbed; use /run/connectors for sources.",
     )
 
 
@@ -81,8 +83,8 @@ async def extract_episodic() -> StubJobResponse:
 
 
 @router.post("/search", response_model=StubJobResponse)
-async def search_memory(body: MemorySearchRequest) -> StubJobResponse:
-    """Similarity search over m_embeddings."""
+async def search_memories(body: MemorySearchRequest) -> StubJobResponse:
+    """Semantic / hybrid memory search (stub)."""
     return StubJobResponse(
-        detail=f"Memory search is stubbed (query length={len(body.query)}, limit={body.limit})."
+        detail=f"Memory search stubbed for query={body.query!r} limit={body.limit}."
     )

@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
-from src.ai.memory import ingest_substack as substack
+from src.ai.connectors import ingest_substack as substack
 
 SAMPLE_RSS = """<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">

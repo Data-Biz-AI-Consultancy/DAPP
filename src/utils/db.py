@@ -24,7 +24,7 @@ def get_db_engine(
     env_var: str = "SOURCE_DATABASE_URL",
 ):
     """
-    SQLAlchemy engine for the *source* Postgres used by OLAP/OLTP pipelines.
+    SQLAlchemy engine for the *source* Postgres used by OLAP/AI connector pipelines.
 
     Prefer SOURCE_DATABASE_URL (typically Jager ops Postgres during the extract).
     Falls back to DATABASE_URL for local compatibility.
@@ -38,7 +38,7 @@ def get_db_engine(
 def get_postgres_engine(
     default_url: str = "postgresql://jager:jager@db:5432/jager",
 ):
-    """Alias used by OLTP scripts (Notion manual) — same as get_db_engine()."""
+    """Alias used by connector scripts (Notion manual) — same as get_db_engine()."""
     return get_db_engine(default_url=default_url)
 
 
@@ -49,7 +49,7 @@ def get_vector_db_engine(
     SQLAlchemy engine for DAPP VectorDB (m_* memory schemas).
 
     Prefer VECTOR_DATABASE_URL, then DATABASE_URL. Never use SOURCE_DATABASE_URL
-    (that is ops Postgres for OLAP/OLTP).
+    (that is ops Postgres for OLAP / AI connectors).
     """
     pg_url = (
         os.getenv("VECTOR_DATABASE_URL")

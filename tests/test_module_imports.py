@@ -1,4 +1,4 @@
-"""Import smoke for OLAP/OLTP entrypoints (no network / no DB)."""
+"""Import smoke for OLAP / AI connector entrypoints (no network / no DB)."""
 
 import importlib
 from pathlib import Path
@@ -7,6 +7,7 @@ import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 DI = SRC / "olap" / "data_ingestion"
+CONNECTORS = SRC / "ai" / "connectors"
 
 OLAP_MODULES = [
     "ingest_buffer",
@@ -22,9 +23,11 @@ OLAP_MODULES = [
     "schema_sync",
 ]
 
-OLTP_MODULES = [
+CONNECTOR_MODULES = [
     "ingest_notion",
     "ingest_notion_manual",
+    "ingest_notion_vectordb",
+    "ingest_substack",
 ]
 
 
@@ -45,9 +48,9 @@ def test_dbt_lives_under_olap():
     assert (SRC / "olap" / "dbt" / "profiles.yml").is_file()
 
 
-@pytest.mark.parametrize("name", OLTP_MODULES)
-def test_oltp_script_files_present(name):
-    assert (SRC / "AI" / "oltp" / f"{name}.py").is_file()
+@pytest.mark.parametrize("name", CONNECTOR_MODULES)
+def test_connector_script_files_present(name):
+    assert (CONNECTORS / f"{name}.py").is_file()
 
 
 def test_each_olap_ingest_defines_run_ingestion():
@@ -65,11 +68,11 @@ def test_each_olap_ingest_defines_run_ingestion():
         assert "run_ingestion" in names, name
 
 
-def test_each_oltp_script_has_callable_entry():
+def test_each_connector_script_has_callable_entry():
     import ast
 
-    for name in OLTP_MODULES:
-        tree = ast.parse((SRC / "AI" / "oltp" / f"{name}.py").read_text())
+    for name in CONNECTOR_MODULES:
+        tree = ast.parse((CONNECTORS / f"{name}.py").read_text())
         fns = {
             n.name
             for n in tree.body

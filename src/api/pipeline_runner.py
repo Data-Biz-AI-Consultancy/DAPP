@@ -118,7 +118,7 @@ def _pipeline_env() -> Dict[str, str]:
     import os
 
     env = os.environ.copy()
-    # Ensure olap/oltp scripts resolve `utils` via sys.path (cwd=src).
+    # Ensure olap/ai scripts resolve `utils` via sys.path (cwd=src).
     pythonpath = env.get("PYTHONPATH", "")
     parts = [str(SRC_ROOT)] + ([pythonpath] if pythonpath else [])
     env["PYTHONPATH"] = ":".join(parts)

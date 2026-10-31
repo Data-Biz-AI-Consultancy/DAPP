@@ -60,7 +60,7 @@ Full local template: [`.env.example`](../../../.env.example). Details: [dapp-mot
 ```
 src/api/          FastAPI control plane (auth, /memory, /run, ML mount)
 src/olap/         MotherDuck: data_ingestion/ + dbt/ + reverse_etl.py
-src/AI/           AI workloads: memory/ (VectorDB), oltp/ (Notion → ops Postgres)
+src/ai/           AI workloads: connectors/ (sources → staging), memory/ (embed/distill/search)
 src/ml/           ML routers + pipelines
 src/utils/        DB helpers (ops / VectorDB / MotherDuck)
 db/init/          first-boot VectorDB bootstrap (Docker)

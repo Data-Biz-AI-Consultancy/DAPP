@@ -29,23 +29,25 @@ Lineage (staging → embeddings / fact / episodic): **[`db/init/README.md`](../.
 
 Init scripts run only on first volume create. To apply a fresh schema locally: `docker compose down -v` then `up` (destroys VectorDB data), or `./db/migrate.sh upgrade head` on an empty database (no init mount).
 
-## Memory pipelines (`src/AI/memory/`)
+## Source → staging (`src/ai/connectors/`)
 
-AI/RAG jobs live under [`src/AI/memory/`](../../../src/AI/memory/) — **not** `src/olap/` / MotherDuck.
+Writers into VectorDB `m_staging` live under [`src/ai/connectors/`](../../../src/ai/connectors/) — **not** `src/olap/` / MotherDuck.
 
 | Script | Role |
 |--------|------|
-| [`ingest_notion.py`](../../../src/AI/memory/ingest_notion.py) | Ops `s_notion.pages` → VectorDB `m_staging.notion_pages` |
-| [`ingest_substack.py`](../../../src/AI/memory/ingest_substack.py) | Substack RSS → VectorDB `m_staging.substack_posts` |
+| [`ingest_notion_vectordb.py`](../../../src/ai/connectors/ingest_notion_vectordb.py) | Ops `s_notion.pages` → `m_staging.notion_pages` |
+| [`ingest_substack.py`](../../../src/ai/connectors/ingest_substack.py) | Substack RSS → `m_staging.substack_posts` |
 
 ## Memory API
 
 Router: [`src/api/routes/memory.py`](../../../src/api/routes/memory.py), mounted at `/memory` with `X-API-Key`.
+Prefer connectors routes for staging; `/memory/ingest/{source}` remains a thin alias.
 
 | Method | Path | Status |
 |--------|------|--------|
-| `POST` | `/memory/ingest/notion` | Implemented → `m_staging.notion_pages` |
-| `POST` | `/memory/ingest/substack` | Implemented → `m_staging.substack_posts` |
+| `POST` | `/run/connectors/ingest_notion_vectordb` | Implemented → `m_staging.notion_pages` |
+| `POST` | `/run/connectors/ingest_substack` | Implemented → `m_staging.substack_posts` |
+| `POST` | `/memory/ingest/notion` / `/substack` | Alias → same connector scripts |
 | `POST` | `/memory/ingest/{source}` | Other sources still stubbed |
 | `POST` | `/memory/embed` | Stub → `m_embeddings` |
 | `POST` | `/memory/distill` | Stub → `m_fact` |

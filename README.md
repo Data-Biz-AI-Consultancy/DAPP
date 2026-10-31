@@ -38,7 +38,7 @@ All non-health routes require `X-API-Key: $DAPP_API_KEY`.
 Copied from Jager `src/dapp` (Jager left unchanged for now):
 
 - [`src/olap/`](src/olap/) — dlt ingest + reverse ETL
-- [`src/olap/dbt/`](src/olap/dbt/) — MotherDuck transforms (OLAP-only; not used by OLTP/ML)
+- [`src/olap/dbt/`](src/olap/dbt/) — MotherDuck transforms (OLAP-only; not used by AI connectors/ML)
 - [`src/ml/`](src/ml/) — LinkedIn timeslot + stock prediction endpoints
 - [`src/utils/`](src/utils/) — DB / MotherDuck helpers (`from utils import …`)
 
@@ -59,7 +59,7 @@ ML (also under auth):
 ## Layout
 
 - `src/api/` — FastAPI control plane
-- `src/AI/` — VectorDB memory pipelines (`memory/`) and Notion OLTP writers (`oltp/`)
+- `src/ai/` — source connectors (`connectors/` → staging) and post-staging memory jobs (`memory/`)
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `src/ml/` — ML routes + pipelines (second extract batch); see [`src/ml/README.md`](src/ml/README.md)
 - `db/` — VectorDB [init bootstrap](db/init/README.md) + [Alembic migrations](db/README.md) (`m_staging` → embeddings / fact / episodic)
