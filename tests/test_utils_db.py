@@ -67,8 +67,8 @@ def test_create_postgres_pipeline(monkeypatch):
     mocked_pipeline.assert_called_once()
 
 
-def test_common_utils_reexports():
-    from src.common import utils
+def test_utils_package_reexports():
+    from src import utils
 
     assert callable(utils.get_db_engine)
     assert callable(utils.get_postgres_engine)
