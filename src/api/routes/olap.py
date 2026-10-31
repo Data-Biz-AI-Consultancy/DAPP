@@ -35,11 +35,6 @@ async def run_ingest_linkedin():
     return run_olap_pipeline("ingest_linkedin")
 
 
-@router.post("/ingest_substack")
-async def run_ingest_substack():
-    return run_olap_pipeline("ingest_substack")
-
-
 @router.post("/ingest_nager")
 async def run_ingest_nager():
     return run_olap_pipeline("ingest_nager")
@@ -70,19 +65,9 @@ async def run_ingest_eurostat():
     return run_olap_pipeline("ingest_eurostat")
 
 
-@router.post("/ingest_wordpress_md")
-async def run_ingest_wordpress_md():
-    return run_olap_pipeline("ingest_wordpress_md")
-
-
 @router.post("/ingest_yahoo_finance_md")
 async def run_ingest_yahoo_finance_md():
     return run_olap_pipeline("ingest_yahoo_finance_md")
-
-
-@router.post("/ingest_notion_md")
-async def run_ingest_notion_md():
-    return run_olap_pipeline("ingest_notion_md")
 
 
 @router.post("/ingest_manual")

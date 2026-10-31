@@ -1,5 +1,9 @@
+from typing import Optional
+
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
+
+from src.api.pipeline_runner import run_pipeline_command
 
 router = APIRouter()
 
@@ -17,11 +21,44 @@ class StubJobResponse(BaseModel):
     detail: str
 
 
-@router.post("/ingest/{source}", response_model=StubJobResponse)
-async def ingest_source(source: str) -> StubJobResponse:
-    """Pull or accept source content into m_staging. Implemented in a later phase."""
-    return StubJobResponse(
-        detail=f"Memory ingest for '{source}' is stubbed; VectorDB schemas are ready."
+class JobResponse(BaseModel):
+    status: str
+    detail: str
+    result: Optional[dict] = None
+
+
+@router.post("/ingest/{source}", response_model=JobResponse)
+async def ingest_source(source: str) -> JobResponse:
+    """Pull or accept source content into m_staging."""
+    if source in {"notion", "notion_pages"}:
+        payload = run_pipeline_command(
+            ["python", "memory/ingest_notion.py"],
+            "memory_ingest_notion",
+        )
+        return JobResponse(
+            status=payload.get("status", "success"),
+            detail="Notion pages staged into m_staging.notion_pages",
+            result={
+                "duration_seconds": payload.get("duration_seconds"),
+                "stdout": payload.get("stdout"),
+            },
+        )
+    if source in {"substack", "substack_posts"}:
+        payload = run_pipeline_command(
+            ["python", "memory/ingest_substack.py"],
+            "memory_ingest_substack",
+        )
+        return JobResponse(
+            status=payload.get("status", "success"),
+            detail="Substack posts staged into m_staging.substack_posts",
+            result={
+                "duration_seconds": payload.get("duration_seconds"),
+                "stdout": payload.get("stdout"),
+            },
+        )
+    return JobResponse(
+        status="not_implemented",
+        detail=f"Memory ingest for '{source}' is stubbed; VectorDB schemas are ready.",
     )
 
 

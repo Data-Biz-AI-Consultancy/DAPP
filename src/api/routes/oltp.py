@@ -1,6 +1,6 @@
 """OLTP ingest routes — Notion → ops Postgres (SOURCE_DATABASE_URL).
 
-WordPress / Yahoo / Eurostat live under OLAP MotherDuck ingest
+Yahoo / Eurostat live under OLAP MotherDuck ingest
 (`src/olap/data_ingestion/`), not OLTP.
 """
 
