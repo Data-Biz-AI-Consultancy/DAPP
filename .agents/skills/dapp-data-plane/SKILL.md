@@ -58,13 +58,14 @@ Full local template: [`.env.example`](../../../.env.example). Details: [dapp-mot
 ## Layout map
 
 ```
-src/api/          FastAPI control plane (auth, memory stubs, /run, ML mount)
-src/olap/         dlt ingest + reverse ETL → MotherDuck
+src/api/          FastAPI control plane (auth, /memory, /run, ML mount)
 src/olap/         MotherDuck: data_ingestion/ + dbt/ + reverse_etl.py
+src/memory/       AI / VectorDB pipelines (Notion → m_staging, …)
+src/oltp/         Notion writers → ops Postgres (SOURCE_DATABASE_URL)
 src/ml/           ML routers + pipelines
-src/utils/        DB / MotherDuck helpers
-src/utils/        DB / MotherDuck helpers (SOURCE_DATABASE_URL preference)
-sql/init/         empty m_* schemas for fresh VectorDB
+src/utils/        DB helpers (ops / VectorDB / MotherDuck)
+sql/init/         first-boot VectorDB bootstrap (Docker)
+sql/alembic/      Alembic migrations (DATABASE_URL); see sql/README.md
 docker/           Dockerfile + docker-compose.yml (build context = repo root)
 .github/workflows CI: pytest + Docker validate
 ```
