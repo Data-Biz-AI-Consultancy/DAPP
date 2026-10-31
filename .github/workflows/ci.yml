@@ -78,6 +78,7 @@ jobs:
           MOTHERDUCK_TOKEN: dummy
           MOTHERDUCK_DATABASE: staging
         run: |
+          docker network create jager_network || true
           docker compose -f docker/docker-compose.yml up -d --build
           for i in $(seq 1 30); do
             if curl -fsS http://localhost:8002/healthz | grep -q '"status":"ok"'; then

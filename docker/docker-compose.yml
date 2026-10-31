@@ -1,7 +1,16 @@
 # Run from repo root:
+#   docker network create jager_network || true
 #   docker compose -f docker/docker-compose.yml up -d --build
 # Or use the root include wrapper:
+#   docker network create jager_network || true
 #   docker compose up -d --build
+#
+# Joins external jager_network so Jager n8n can resolve http://dapp-api:8000
+# (same contract as docker-compose.production.yml).
+
+networks:
+  jager_network:
+    external: true
 
 services:
   dapp-db:
@@ -15,6 +24,8 @@ services:
     volumes:
       - dapp_pgdata:/var/lib/postgresql/data
       - ../src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - jager_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dapp} -d ${POSTGRES_DB:-dapp}"]
       interval: 5s
@@ -39,6 +50,8 @@ services:
       CDB_API_KEY: ${CDB_API_KEY:-}
       NOTION_API_KEY: ${NOTION_API_KEY:-}
       NOTION_MANUAL_INGESTION_PAGE_ID: ${NOTION_MANUAL_INGESTION_PAGE_ID:-}
+    networks:
+      - jager_network
     depends_on:
       dapp-db:
         condition: service_healthy

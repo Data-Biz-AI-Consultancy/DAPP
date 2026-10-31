@@ -5,26 +5,37 @@ Canonical container definitions for the DAPP stack.
 | File | Role |
 |------|------|
 | [`Dockerfile`](Dockerfile) | `dapp-api` image (FastAPI + dlt/dbt/ML deps) |
-| [`docker-compose.yml`](docker-compose.yml) | Local build of `dapp-api` + `dapp-db` |
+| [`docker-compose.yml`](docker-compose.yml) | Local build of `dapp-api` + `dapp-db` on `jager_network` |
 | [`docker-compose.production.yml`](docker-compose.production.yml) | **Prod / Den**: pull GHCR image, join `jager_network` |
 
 Build context is always the **repository root** so `COPY src` / `COPY db` resolve correctly.
 
 ## Local usage
 
+Local compose joins the external Docker network `jager_network` so Jager n8n can reach `http://dapp-api:8000` (container port). Host smoke tests still use `localhost:8002`.
+
 From repo root:
 
 ```bash
 cp .env.example .env
+docker network create jager_network || true
 docker compose up -d --build
 # equivalent:
 docker compose -f docker/docker-compose.yml up -d --build
 ```
 
-| Service | Host port |
-|---------|-----------|
-| `dapp-api` | `8002` |
-| `dapp-db` | `5434` |
+| Service | Host port | Bridge DNS (on `jager_network`) |
+|---------|-----------|----------------------------------|
+| `dapp-api` | `8002` | `dapp-api:8000` |
+| `dapp-db` | `5434` | `dapp-db:5432` |
+
+### Alongside Jager n8n
+
+1. Create `jager_network` (once).
+2. Start Jager app stack (`db` + `n8n`) so n8n is on that network.
+3. Start this DAPP stack (above).
+4. Set the **same** `DAPP_API_KEY` in Jager `.env` (n8n) and DAPP `.env`.
+5. From n8n: `wget -qO- http://dapp-api:8000/healthz` (or re-run the MotherDuck ingest workflow).
 
 ## Production / Den usage
 
