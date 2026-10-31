@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 import dlt
 from sqlalchemy import text
 
-from utils import create_motherduck_pipeline, get_db_engine, setup_logging
+from utils import create_motherduck_pipeline, get_source_db_engine, setup_logging
 
 PrimaryKey = Union[str, Sequence[str]]
 
@@ -55,7 +55,7 @@ def sync_schema_to_motherduck(
     """
     logger = setup_logging(pipeline_name.replace("_", "-"))
     logger.info("Connecting to source Postgres for schema=%s", schema)
-    engine = get_db_engine()
+    engine = get_source_db_engine()
     json_columns = json_columns or {}
 
     resources: List = []

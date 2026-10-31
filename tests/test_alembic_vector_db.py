@@ -11,7 +11,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DB_DIR = REPO_ROOT / "db"
+DB_DIR = REPO_ROOT / "src" / "ai" / "vectordb"
 
 
 def _load_db_url_module():

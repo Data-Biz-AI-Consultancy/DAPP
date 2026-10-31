@@ -31,7 +31,7 @@ docker compose -f docker/docker-compose.yml up -d --build
 Den (or any VPS) should **pull** the GHCR image — not rebuild the API:
 
 ```bash
-# After sparse-checkout of this tag (needs docker/ + db/)
+# After sparse-checkout of this tag (needs docker/ + src/ai/vectordb/)
 docker network create jager_network || true
 export DAPP_IMAGE_TAG=v1.0.0   # or production
 # set DAPP_API_KEY, MOTHERDUCK_TOKEN, POSTGRES_PASSWORD (see .env.production.example)

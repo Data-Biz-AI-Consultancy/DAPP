@@ -8,13 +8,13 @@ from sqlalchemy import text
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from utils import create_motherduck_pipeline, get_db_engine, setup_logging
+from utils import create_motherduck_pipeline, get_source_db_engine, setup_logging
 
 logger = setup_logging("ingest-manual")
 
 
 def run_ingestion():
-    engine = get_db_engine()
+    engine = get_source_db_engine()
 
     @dlt.resource(
         name="v_manual_records",

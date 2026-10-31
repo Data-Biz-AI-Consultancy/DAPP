@@ -15,7 +15,7 @@ Layout:
 ```
 src/olap/
 ├── data_ingestion/   # ingest_*.py + schema_sync.py
-├── dbt/              # MotherDuck transforms (not used by AI connectors/ML)
+├── dbt/              # MotherDuck transforms (not used by AI connectors)
 └── reverse_etl.py
 ```
 
@@ -28,7 +28,7 @@ src/olap/
 | `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination (`staging` default) |
 | `CDB_SERVICE_URL` / `CDB_API_KEY` | REST source for [`ingest_cdb.py`](../../../src/olap/data_ingestion/ingest_cdb.py) |
 
-Helpers: [`src/utils/db.py`](../../../src/utils/db.py). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
+Helpers: [`src/utils/db_clients.py`](../../../src/utils/db_clients.py) (`get_source_db_engine`, MotherDuck pipelines). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
 
 ## Data ingestion (`src/olap/data_ingestion/`)
 
@@ -52,7 +52,7 @@ Source connectors (API → ops Postgres): **Notion only** under [`src/ai/connect
 - Project: [`src/olap/dbt/dbt_project.yml`](../../../src/olap/dbt/dbt_project.yml), profiles: [`src/olap/dbt/profiles.yml`](../../../src/olap/dbt/profiles.yml)
 - Layers: `staging`, `intermediate`, `marts`, `t_jager`, `t_reporting`
 - API: `dbt build --project-dir olap/dbt --profiles-dir olap/dbt` with cwd `src/`
-- Do **not** use this dbt project for VectorDB / AI connectors / ML feature stores outside MotherDuck OLAP
+- Do **not** use this dbt project for VectorDB / AI connector feature stores outside MotherDuck OLAP
 
 ## API triggers (`/run`)
 

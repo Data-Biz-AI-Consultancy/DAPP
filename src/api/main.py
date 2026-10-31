@@ -16,7 +16,7 @@ logger = logging.getLogger("dapp")
 
 app = FastAPI(
     title="DAPP",
-    description="Headless data control plane: PG Vector memories + MotherDuck OLAP/ML",
+    description="Headless data control plane: PG Vector memories + MotherDuck OLAP",
     version=os.getenv("DAPP_VERSION", "0.1.0"),
 )
 
@@ -93,15 +93,3 @@ app.include_router(
     tags=["connectors"],
     dependencies=[Depends(require_api_key)],
 )
-
-try:
-    from src.ml.main import app as ml_app
-
-    app.include_router(
-        ml_app.router,
-        tags=["ml"],
-        dependencies=[Depends(require_api_key)],
-    )
-    logger.info("Mounted ML routes with X-API-Key auth")
-except Exception as exc:
-    logger.warning("ML routes not mounted: %s", exc)

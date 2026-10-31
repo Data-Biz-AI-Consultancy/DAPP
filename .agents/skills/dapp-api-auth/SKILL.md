@@ -25,8 +25,7 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 |---------|------|--------|
 | `GET /healthz` | **None** | Liveness / smoke |
 | `/memory/*` | Required | Router-level `Depends(require_api_key)` |
-| `/run/*` | Required | OLAP + dbt triggers |
-| ML routes (`/predict`, `/evaluate`, `/backtest`, `/linkedin-timeslot/*`) | Required | Mounted from [`src/ml/main.py`](../../../src/ml/main.py) with the same dependency |
+| `/run/*` | Required | OLAP + connectors + dbt triggers |
 
 ## Caller contract (n8n, CDB, others)
 
@@ -34,9 +33,8 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 2. Send `X-API-Key: $DAPP_API_KEY` on every non-health request.
 3. Base URL (local): `http://localhost:8002` (compose maps host `8002` → container `8000`).
 4. Prefer stable paths:
-   - Memory: `/memory/...` (stubs until implemented)
-   - OLAP: `/run/ingest/{pipeline}` or Jager-compatible aliases (`/run/ingest_cdb`, `/run/dbt_build`, …)
-   - ML: paths documented in [dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md)
+   - Memory: `/memory/...` (embed/distill/search stubs; staging via `/run/connectors`)
+   - OLAP / connectors: `/run/ingest/{pipeline}`, `/run/connectors/*`, `/run/dbt_build`, …
 5. CDB sync into MotherDuck is initiated **from DAPP** (`ingest_cdb` calling `CDB_SERVICE_URL` + `CDB_API_KEY`), not by granting CDB MotherDuck access.
 
 ### Smoke checks

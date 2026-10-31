@@ -12,4 +12,4 @@ Source → `m_staging` writers live under [`../connectors/`](../connectors/)
 
 VectorDB connection: `DATABASE_URL` / `VECTOR_DATABASE_URL` via `get_vector_db_engine()`.
 
-Schema lineage: [`../../../db/init/README.md`](../../../db/init/README.md).
+Schema lineage: [`../vectordb/init/README.md`](../vectordb/init/README.md).

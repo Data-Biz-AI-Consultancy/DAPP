@@ -14,7 +14,7 @@ services:
       - "5434:5432"
     volumes:
       - dapp_pgdata:/var/lib/postgresql/data
-      - ../db/init:/docker-entrypoint-initdb.d:ro
+      - ../src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dapp} -d ${POSTGRES_DB:-dapp}"]
       interval: 5s

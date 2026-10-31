@@ -1,3 +1,8 @@
+"""Runtime DB / MotherDuck clients (engines + dlt destinations).
+
+Not schema DDL — VectorDB init/migrations live under ``src/ai/vectordb/``.
+"""
+
 import logging
 import os
 import sys
@@ -19,27 +24,18 @@ def setup_logging(name: str) -> logging.Logger:
     return logger
 
 
-def get_db_engine(
+def get_source_db_engine(
     default_url: str = "postgresql://jager:jager@db:5432/jager",
     env_var: str = "SOURCE_DATABASE_URL",
 ):
     """
-    SQLAlchemy engine for the *source* Postgres used by OLAP/AI connector pipelines.
+    SQLAlchemy engine for *ops/source* Postgres (Jager OLTP / landing schemas).
 
-    Prefer SOURCE_DATABASE_URL (typically Jager ops Postgres during the extract).
-    Falls back to DATABASE_URL for local compatibility.
-    DAPP's own VectorDB should be addressed via VECTOR_DATABASE_URL / memory code,
-    not this helper.
+    Prefer SOURCE_DATABASE_URL. Falls back to DATABASE_URL for local compatibility.
+    For DAPP VectorDB (m_*), use ``get_vector_db_engine()`` instead.
     """
     pg_url = os.getenv(env_var) or os.getenv("DATABASE_URL") or default_url
     return create_engine(pg_url)
-
-
-def get_postgres_engine(
-    default_url: str = "postgresql://jager:jager@db:5432/jager",
-):
-    """Alias used by connector scripts (Notion manual) — same as get_db_engine()."""
-    return get_db_engine(default_url=default_url)
 
 
 def get_vector_db_engine(
@@ -49,7 +45,7 @@ def get_vector_db_engine(
     SQLAlchemy engine for DAPP VectorDB (m_* memory schemas).
 
     Prefer VECTOR_DATABASE_URL, then DATABASE_URL. Never use SOURCE_DATABASE_URL
-    (that is ops Postgres for OLAP / AI connectors).
+    (that is ops/source Postgres for OLAP / AI connectors).
     """
     pg_url = (
         os.getenv("VECTOR_DATABASE_URL")
@@ -86,8 +82,8 @@ def create_motherduck_pipeline(pipeline_name: str, dataset_name: str):
     )
 
 
-def create_postgres_pipeline(pipeline_name: str, dataset_name: str):
-    """Creates a dlt pipeline configured for PostgreSQL destination (reverse ETL)."""
+def create_source_postgres_pipeline(pipeline_name: str, dataset_name: str):
+    """Creates a dlt pipeline that writes into ops/source Postgres."""
     import dlt
     from dlt.destinations import postgres
 
@@ -107,3 +103,9 @@ def create_postgres_pipeline(pipeline_name: str, dataset_name: str):
 def get_http_headers() -> dict:
     """Returns standard HTTP headers for scraping/ingestion requests."""
     return {"User-Agent": "DAPP/1.0 (Data-Biz-AI-Consultancy)"}
+
+
+# Back-compat aliases (prefer the explicit names above).
+get_db_engine = get_source_db_engine
+get_postgres_engine = get_source_db_engine
+create_postgres_pipeline = create_source_postgres_pipeline

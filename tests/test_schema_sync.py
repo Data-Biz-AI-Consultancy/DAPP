@@ -10,7 +10,7 @@ def test_sync_schema_to_motherduck_builds_resources():
     fake_pipeline = MagicMock()
     fake_pipeline.run.return_value = "load-info"
 
-    with patch.object(schema_sync, "get_db_engine", return_value=fake_engine):
+    with patch.object(schema_sync, "get_source_db_engine", return_value=fake_engine):
         with patch.object(
             schema_sync, "create_motherduck_pipeline", return_value=fake_pipeline
         ) as mk_pipe:

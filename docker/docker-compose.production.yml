@@ -1,7 +1,7 @@
 # Production stack for Den / self-hosted VPS.
 # Pulls the API image from GHCR (no local build of dapp-api).
 #
-# From a checkout of this tag (sparse checkout of docker/ + db/ is enough):
+# From a checkout of this tag (sparse checkout of docker/ + src/ai/vectordb/ is enough):
 #   export DAPP_IMAGE_TAG=v1.0.0   # or production
 #   export DAPP_API_KEY=... MOTHERDUCK_TOKEN=... POSTGRES_PASSWORD=...
 #   docker network create jager_network || true
@@ -25,7 +25,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-dapp}
     volumes:
       - dapp_pgdata:/var/lib/postgresql/data
-      - ../db/init:/docker-entrypoint-initdb.d:ro
+      - ../src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
     networks:
       - jager_network
     healthcheck:

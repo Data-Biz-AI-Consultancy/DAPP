@@ -1,1 +1,1 @@
-"""AI workloads: VectorDB memory pipelines and source connectors."""
+"""AI workloads: connectors, memory jobs, and VectorDB schema (`vectordb/`)."""

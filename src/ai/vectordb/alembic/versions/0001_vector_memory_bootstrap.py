@@ -1,4 +1,4 @@
-"""Initial VectorDB memory schema (mirrors db/init bootstrap SQL).
+"""Initial VectorDB memory schema (mirrors src/ai/vectordb/init bootstrap SQL).
 
 Revision ID: 0001_vector_memory
 Revises:

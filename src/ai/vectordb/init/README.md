@@ -7,7 +7,7 @@ Bootstrap SQL for the DAPP pgvector database (`dapp-db`). Scripts run once on fi
 | [`01_extensions_and_schemas.sql`](01_extensions_and_schemas.sql) | `extensions` (`pgcrypto`, `vector`); create `m_*` schemas; drop unused `public` |
 | [`02_memory_tables.sql`](02_memory_tables.sql) | Tables for staging, embeddings, facts, episodic events |
 
-**Alembic:** versioned upgrades live under [`../alembic/`](../alembic/) ([`../README.md`](../README.md)). Docker still uses this folder on first boot; after that, apply new revisions with `./db/migrate.sh upgrade head`. If the DB was created by Docker init only, run `./db/migrate.sh stamp head` once so Alembic matches the live schema.
+**Alembic:** versioned upgrades live under [`../alembic/`](../alembic/) ([`../README.md`](../README.md)). Docker still uses this folder on first boot; after that, apply new revisions with `./src/ai/vectordb/migrate.sh upgrade head`. If the DB was created by Docker init only, run `./src/ai/vectordb/migrate.sh stamp head` once so Alembic matches the live schema.
 
 Fresh store only — do **not** migrate Jager `m_*` data; re-ingest from sources.
 

@@ -12,7 +12,7 @@ load_dotenv()
 # Add parent directory to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
-from utils import setup_logging, create_postgres_pipeline
+from utils import setup_logging, create_source_postgres_pipeline
 
 # Set up logging
 logger = setup_logging("ingest-notion-manual")
@@ -310,7 +310,7 @@ def run_ingestion():
         logger.warning("No resources to ingest.")
         return None
 
-    pipeline = create_postgres_pipeline(
+    pipeline = create_source_postgres_pipeline(
         pipeline_name="ingest_notion_manual",
         dataset_name="s_manual"
     )
@@ -319,9 +319,9 @@ def run_ingestion():
     logger.info(f"Notion Manual Data Ingestion completed successfully: {info}")
 
     try:
-        from utils import get_postgres_engine
+        from utils import get_source_db_engine
         from sqlalchemy import text
-        engine = get_postgres_engine()
+        engine = get_source_db_engine()
         with engine.begin() as conn:
             conn.execute(text("SELECT s_manual.refresh_manual_records_view();"))
         logger.info("Refreshed s_manual.v_manual_records view.")

@@ -13,7 +13,7 @@ load_dotenv()
 # Add parent directory to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
-from utils import setup_logging, get_db_engine, create_postgres_pipeline
+from utils import setup_logging, get_source_db_engine, create_source_postgres_pipeline
 
 # Set up logging
 logger = setup_logging("ingest-notion")
@@ -251,7 +251,7 @@ def run_ingestion(target_database_id=None, full_ingestion=False, lookback_days=7
     pipeline_start_time = time.time()
     logger.info("Starting Notion Data Ingestion pipeline")
     logger.info("Initializing DB engine to query active Notion databases...")
-    engine = get_db_engine()
+    engine = get_source_db_engine()
     databases = get_active_databases(engine)
     
     if target_database_id:
@@ -461,14 +461,14 @@ def run_ingestion(target_database_id=None, full_ingestion=False, lookback_days=7
     # pipeline.drop() only clears the local working directory/packages — it does NOT
     # drop destination tables. Without this, dlt re-uses stale SQL packages that were
     # built with the old column type, causing the type-mismatch error to persist.
-    pipeline = create_postgres_pipeline(pipeline_name="ingest_notion", dataset_name="s_notion")
+    pipeline = create_source_postgres_pipeline(pipeline_name="ingest_notion", dataset_name="s_notion")
     try:
         pipeline.drop()
         logger.info("Cleared stale dlt pipeline cache (prior failed packages removed).")
     except Exception as drop_err:
         logger.warning(f"Could not drop dlt pipeline cache (non-fatal): {drop_err}")
 
-    pipeline = create_postgres_pipeline(pipeline_name="ingest_notion", dataset_name="s_notion")
+    pipeline = create_source_postgres_pipeline(pipeline_name="ingest_notion", dataset_name="s_notion")
     info = pipeline.run(resources)
 
     dlt_duration = time.time() - dlt_start_time
