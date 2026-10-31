@@ -60,12 +60,11 @@ Full local template: [`.env.example`](../../../.env.example). Details: [dapp-mot
 ```
 src/api/          FastAPI control plane (auth, /memory, /run, ML mount)
 src/olap/         MotherDuck: data_ingestion/ + dbt/ + reverse_etl.py
-src/memory/       AI / VectorDB pipelines (Notion → m_staging, …)
-src/oltp/         Notion writers → ops Postgres (SOURCE_DATABASE_URL)
+src/AI/           AI workloads: memory/ (VectorDB), oltp/ (Notion → ops Postgres)
 src/ml/           ML routers + pipelines
 src/utils/        DB helpers (ops / VectorDB / MotherDuck)
-sql/init/         first-boot VectorDB bootstrap (Docker)
-sql/alembic/      Alembic migrations (DATABASE_URL); see sql/README.md
+db/init/          first-boot VectorDB bootstrap (Docker)
+db/alembic/       Alembic migrations (DATABASE_URL); see db/README.md
 docker/           Dockerfile + docker-compose.yml (build context = repo root)
 .github/workflows CI: pytest + Docker validate
 ```
@@ -73,5 +72,5 @@ docker/           Dockerfile + docker-compose.yml (build context = repo root)
 ## Hard rules
 
 - Do **not** modify Jager or Jager-Deployment from DAPP extract work unless explicitly requested.
-- Do **not** migrate Jager `m_*` rows — re-ingest into the empty store from [`sql/init/`](../../../sql/init/).
+- Do **not** migrate Jager `m_*` rows — re-ingest into the empty store from [`db/init/`](../../../db/init/).
 - Prefer additive edits when another agent is copying ML or related trees concurrently.

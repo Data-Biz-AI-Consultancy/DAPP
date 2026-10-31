@@ -35,17 +35,17 @@ Helpers: [`src/utils/db.py`](../../../src/utils/db.py). Always set `SCHEMA__MAX_
 | Script | Role |
 |--------|------|
 | `ingest_buffer.py` | `s_buffer` → MotherDuck |
-| `ingest_linkedin.py` / `ingest_zernio.py` / `ingest_nager.py` | Source schemas → MotherDuck (Substack → [`src/memory/`](../../../src/memory/)) |
+| `ingest_linkedin.py` / `ingest_zernio.py` / `ingest_nager.py` | Source schemas → MotherDuck (Substack → [`src/AI/memory/`](../../../src/AI/memory/)) |
 | `ingest_cdb.py` | CDB REST → MotherDuck `s_cdb` / `s_cdp` |
 | `ingest_meetup.py` | **Meetup.com → MotherDuck** `s_meetup` (scrape find pages; no Postgres) |
 | `ingest_reddit.py` | **Reddit RSS → MotherDuck** `s_reddit` (`/r/{name}/new.rss`; no Postgres) |
 | `ingest_eurostat.py` | Remaining `s_*` → MotherDuck (PG sync until API-direct) |
 | `ingest_yahoo_finance_md.py` | **Yahoo chart API → MotherDuck** `s_yahoo_finance` (`query1.finance.yahoo.com/v8/finance/chart`; no Postgres) |
-| `ingest_manual.py` | Manual ops landing → MotherDuck (Notion AI → [`src/memory/`](../../../src/memory/), not here) |
+| `ingest_manual.py` | Manual ops landing → MotherDuck (Notion AI → [`src/AI/memory/`](../../../src/AI/memory/), not here) |
 | `schema_sync.py` | Shared table sync helper |
 | [`../reverse_etl.py`](../../../src/olap/reverse_etl.py) | Analytics back to ops Postgres |
 
-OLTP writers (API → ops Postgres): **Notion only** under [`src/oltp/`](../../../src/oltp/) (`POST /run/oltp/ingest_notion`, `…/ingest_notion_manual`). Eurostat / Yahoo use OLAP `data_ingestion/`, not OLTP.
+OLTP writers (API → ops Postgres): **Notion only** under [`src/AI/oltp/`](../../../src/AI/oltp/) (`POST /run/oltp/ingest_notion`, `…/ingest_notion_manual`). Eurostat / Yahoo use OLAP `data_ingestion/`, not OLTP.
 
 ## dbt (`src/olap/dbt/`) — OLAP only
 

@@ -1,6 +1,6 @@
 """Unit tests for memory Notion → m_staging (no DB)."""
 
-from src.memory.ingest_notion import _content_hash, pages_to_staging_rows
+from src.ai.memory.ingest_notion import _content_hash, pages_to_staging_rows
 
 
 def test_content_hash_stable():

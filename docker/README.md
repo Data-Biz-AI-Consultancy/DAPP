@@ -8,7 +8,7 @@ Canonical container definitions for the DAPP stack.
 | [`docker-compose.yml`](docker-compose.yml) | Local build of `dapp-api` + `dapp-db` |
 | [`docker-compose.production.yml`](docker-compose.production.yml) | **Prod / Den**: pull GHCR image, join `jager_network` |
 
-Build context is always the **repository root** so `COPY src` / `COPY sql` resolve correctly.
+Build context is always the **repository root** so `COPY src` / `COPY db` resolve correctly.
 
 ## Local usage
 
@@ -31,7 +31,7 @@ docker compose -f docker/docker-compose.yml up -d --build
 Den (or any VPS) should **pull** the GHCR image — not rebuild the API:
 
 ```bash
-# After sparse-checkout of this tag (needs docker/ + sql/)
+# After sparse-checkout of this tag (needs docker/ + db/)
 docker network create jager_network || true
 export DAPP_IMAGE_TAG=v1.0.0   # or production
 # set DAPP_API_KEY, MOTHERDUCK_TOKEN, POSTGRES_PASSWORD (see .env.production.example)

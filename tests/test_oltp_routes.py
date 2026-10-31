@@ -4,8 +4,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 OLTP_SCRIPTS = {
-    "ingest_notion_manual": "oltp/ingest_notion_manual.py",
-    "ingest_notion": "oltp/ingest_notion.py",
+    "ingest_notion_manual": "AI/oltp/ingest_notion_manual.py",
+    "ingest_notion": "AI/oltp/ingest_notion.py",
 }
 
 
@@ -74,7 +74,7 @@ def test_oltp_notion_passes_query_args(client, auth_headers):
     assert response.status_code == 200
     cmd = mocked.call_args.args[0]
     assert cmd[0] == "python"
-    assert cmd[1] == "oltp/ingest_notion.py"
+    assert cmd[1] == "AI/oltp/ingest_notion.py"
     assert "abc123" in cmd
     assert "--full" in cmd
     assert "--lookback-days=14" in cmd

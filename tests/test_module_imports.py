@@ -47,7 +47,7 @@ def test_dbt_lives_under_olap():
 
 @pytest.mark.parametrize("name", OLTP_MODULES)
 def test_oltp_script_files_present(name):
-    assert (SRC / "oltp" / f"{name}.py").is_file()
+    assert (SRC / "AI" / "oltp" / f"{name}.py").is_file()
 
 
 def test_each_olap_ingest_defines_run_ingestion():
@@ -69,7 +69,7 @@ def test_each_oltp_script_has_callable_entry():
     import ast
 
     for name in OLTP_MODULES:
-        tree = ast.parse((SRC / "oltp" / f"{name}.py").read_text())
+        tree = ast.parse((SRC / "AI" / "oltp" / f"{name}.py").read_text())
         fns = {
             n.name
             for n in tree.body

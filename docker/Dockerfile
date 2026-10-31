@@ -28,7 +28,7 @@ COPY pyproject.toml requirements.txt ./
 RUN uv pip install --system --no-cache -r requirements.txt
 
 COPY src ./src
-COPY sql ./sql
+COPY db ./db
 
 EXPOSE 8000
 

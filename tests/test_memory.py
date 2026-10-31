@@ -51,7 +51,7 @@ def test_memory_notion_ingest_runs_pipeline(client, auth_headers):
     assert body["status"] == "success"
     assert "m_staging" in body["detail"]
     mocked.assert_called_once()
-    assert mocked.call_args.args[0] == ["python", "memory/ingest_notion.py"]
+    assert mocked.call_args.args[0] == ["python", "AI/memory/ingest_notion.py"]
 
 
 def test_memory_substack_ingest_runs_pipeline(client, auth_headers):
@@ -69,7 +69,7 @@ def test_memory_substack_ingest_runs_pipeline(client, auth_headers):
     assert response.status_code == 200
     assert "substack_posts" in response.json()["detail"]
     mocked.assert_called_once()
-    assert mocked.call_args.args[0] == ["python", "memory/ingest_substack.py"]
+    assert mocked.call_args.args[0] == ["python", "AI/memory/ingest_substack.py"]
 
 
 def test_memory_search_validation(client, auth_headers):
