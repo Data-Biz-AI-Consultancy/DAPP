@@ -19,14 +19,17 @@ Docker files live under [`docker/`](docker/) (see [`docker/README.md`](docker/RE
 ```bash
 cp .env.example .env
 # Optional while dual-running with Jager: set SOURCE_DATABASE_URL to Jager Postgres
+docker network create jager_network || true
 docker compose up -d --build
 curl http://localhost:8002/healthz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/pipelines
 ```
 
+Local compose attaches `dapp-api` / `dapp-db` to external `jager_network` so Jager n8n can call `http://dapp-api:8000` (use the same `DAPP_API_KEY` in both stacks). Details: [`docker/README.md`](docker/README.md).
+
 | Service | Host port | Notes |
 |---------|-----------|--------|
-| `dapp-api` | `8002` | FastAPI (`src/api`) |
+| `dapp-api` | `8002` | FastAPI (`src/api`); bridge DNS `dapp-api:8000` |
 | `dapp-db` | `5434` | pgvector Postgres; first boot [`src/ai/vectordb/init/`](src/ai/vectordb/init/), upgrades via [`src/ai/vectordb/alembic/`](src/ai/vectordb/alembic/) |
 
 ## Auth

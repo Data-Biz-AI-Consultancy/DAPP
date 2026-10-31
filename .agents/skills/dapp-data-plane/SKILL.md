@@ -33,7 +33,7 @@ Callers must use **HTTP + `X-API-Key` only**. Do not give Jager or CDB direct Po
 | `dapp-api` | `8002` | `8000` |
 | `dapp-db` | `5434` | `5432` |
 
-Canonical compose/Dockerfile: [`docker/`](../../../docker/) (root [`docker-compose.yml`](../../../docker-compose.yml) includes them).
+Local and production compose both attach to external **`jager_network`** so Jager n8n resolves `http://dapp-api:8000`. Create the network once (`docker network create jager_network || true`) before `docker compose up`. Canonical compose/Dockerfile: [`docker/`](../../../docker/) (root [`docker-compose.yml`](../../../docker-compose.yml) includes them).
 
 ### Release / GHCR
 

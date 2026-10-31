@@ -176,14 +176,16 @@ def run_ingestion():
         name="stock_prices",
         write_disposition="merge",
         primary_key=("symbol", "price_timestamp"),
+        # Use double (not decimal): Yahoo floats are binary IEEE; PyArrow Decimal128
+        # rescale fails with "data loss" on many OHLCV values during dlt normalize.
         columns={
             "symbol": {"data_type": "text"},
             "price_timestamp": {"data_type": "timestamp"},
-            "open_price": {"data_type": "decimal", "nullable": True},
-            "high_price": {"data_type": "decimal", "nullable": True},
-            "low_price": {"data_type": "decimal", "nullable": True},
-            "close_price": {"data_type": "decimal", "nullable": True},
-            "volume": {"data_type": "decimal", "nullable": True},
+            "open_price": {"data_type": "double", "nullable": True},
+            "high_price": {"data_type": "double", "nullable": True},
+            "low_price": {"data_type": "double", "nullable": True},
+            "close_price": {"data_type": "double", "nullable": True},
+            "volume": {"data_type": "double", "nullable": True},
         },
     )
     def stock_prices():
