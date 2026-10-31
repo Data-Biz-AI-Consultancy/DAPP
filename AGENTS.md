@@ -16,7 +16,7 @@
 - Other apps (Jager n8n, CDB, etc.) interact **only via authenticated HTTP** (`X-API-Key`). No shared DB credentials with Jager or CDB.
 - Do **not** modify the Jager or Jager-Deployment repos from DAPP work unless the user explicitly asks.
 - MCP servers are deferred; do not add them without an explicit decision.
-- Fresh VectorDB only — do **not** migrate Jager `m_*` data; re-ingest into schemas from [`sql/init/`](sql/init/). Versioned schema changes: Alembic under [`sql/alembic/`](sql/alembic/).
+- Fresh VectorDB only — do **not** migrate Jager `m_*` data; re-ingest into schemas from [`db/init/`](db/init/). Versioned schema changes: Alembic under [`db/alembic/`](db/alembic/).
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.
@@ -38,7 +38,7 @@
 Operational procedures and deep runbooks live as progressive skills:
 
 - **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: Overall architecture, ownership boundary, ports (`8002`/`5434`), env contract overview, and pointers to sibling skills.
-- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: pgvector VectorDB, `m_*` schemas in `sql/init/`, memory API stubs, fresh re-ingest policy.
+- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: pgvector VectorDB, `m_*` schemas in `db/init/`, memory API stubs, fresh re-ingest policy.
 - **[dapp-motherduck-olap](.agents/skills/dapp-motherduck-olap/SKILL.md)**: dlt OLAP pipelines, dbt, `SOURCE_DATABASE_URL` vs `DATABASE_URL`, `/run` + `/run/oltp` endpoints (Jager `src/dapp` retired — code lives here).
 - **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` auth, `/healthz` vs protected routes, caller contract for n8n/CDB.
 - **[dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md)**: ML routes under `src/ml/`, LinkedIn timeslot (MotherDuck) and stock prediction (ops Postgres), FastAPI mount + tests.

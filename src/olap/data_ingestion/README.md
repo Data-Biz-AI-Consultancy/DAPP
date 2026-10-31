@@ -15,7 +15,7 @@ All MotherDuck **ingest** scripts live here. n8n / callers trigger them via auth
 | `ingest_yahoo_finance_md.py` | Yahoo chart API → `s_yahoo_finance` (direct; `YAHOO_SYMBOLS` / `YAHOO_SYMBOLS_JSON`, `YAHOO_CHART_INTERVAL`, `YAHOO_CHART_RANGE` or `YAHOO_LOOKBACK_DAYS`) |
 | `ingest_manual.py` | `s_manual` |
 
-Notion / Substack for AI/RAG live under [`../../memory/`](../../memory/) (`POST /memory/ingest/notion`, `/memory/ingest/substack`) — **not** MotherDuck.
+Notion / Substack for AI/RAG live under [`../../AI/memory/`](../../AI/memory/) (`POST /memory/ingest/notion`, `/memory/ingest/substack`) — **not** MotherDuck.
 | `schema_sync.py` | Shared Postgres→MotherDuck table sync helper |
 
 Transforms after ingest: [`../dbt/`](../dbt/) (dbt is OLAP-only). Reverse ETL: [`../reverse_etl.py`](../reverse_etl.py).
