@@ -38,7 +38,7 @@ Local and production compose both attach to external **`jager_network`** so Jage
 ### Release / GHCR
 
 - **Staging** (merge to `main`): [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) → `ghcr.io/.../dapp:staging` (+ `sha-*`).
-- **Production** (manual only): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → pytest gate → semantic-release → `:production` / `:latest` / `:vX.Y.Z` → **required** `repository_dispatch` to Jager-Deployment (`DEPLOYMENT_PAT`; workflow fails if unset or dispatch fails). Config: [`.releaserc.json`](../../../.releaserc.json).
+- **Production** (manual only): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → pytest gate → semantic-release → `:production` / `:latest` / `:vX.Y.Z`. Deploy via Jager-Deployment separately (no auto `repository_dispatch` from this workflow). Config: [`.releaserc.json`](../../../.releaserc.json).
 - **Staging vs production tags:** `:staging` (float, CI on `main`) vs **pinned** `vX.Y.Z` for auditable VPS deploys (`:production` is a convenience float only).
 - **Den pull path**: [`docker/docker-compose.production.yml`](../../../docker/docker-compose.production.yml) + [`.env.production.example`](../../../.env.production.example); set `DAPP_IMAGE_TAG`, require strong `DAPP_API_KEY` / `POSTGRES_PASSWORD` / `MOTHERDUCK_TOKEN`.
 - Health: `/healthz` (liveness), `/readyz` (VectorDB). `DAPP_ENV=production` rejects weak API keys.
