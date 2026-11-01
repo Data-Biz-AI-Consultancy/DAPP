@@ -44,6 +44,8 @@ curl http://localhost:8002/healthz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/pipelines
 ```
 
+Production: `DAPP_API_KEY` must be the **same** GitHub secret on Jager-Deployment for both `dapp-api` and n8n. After rotating it, redeploy **Jager + DAPP** together — a DAPP-only deploy leaves n8n on the old key (`401 Invalid or missing X-API-Key`). Deploy smoke tests cover `/run/pipelines` auth and an n8n→dapp-api cross-check.
+
 ## Adding a protected route
 
 1. Put the handler on a router (or reuse an existing one).
