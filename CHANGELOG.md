@@ -1,3 +1,11 @@
+## [1.1.1](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.1.0...v1.1.1) (2026-11-01)
+
+
+### Bug Fixes
+
+* pass Buffer/Zernio/LinkedIn keys into production dapp-api ([77d3cd2](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/77d3cd2ac7d9123177b6f4a7f26dd111b87512bc))
+* use OrganizationId type for Buffer channels GraphQL ([0bf52da](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/0bf52dac7cc7a04d5f578c7dfefe43cb8a34b8fc))
+
 # [1.1.0](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.0.0...v1.1.0) (2026-11-01)
 
 
