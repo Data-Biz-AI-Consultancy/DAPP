@@ -33,7 +33,7 @@ query GetOrganizations {
 """
 
 QUERY_CHANNELS = """
-query GetChannels($organizationId: ID!) {
+query GetChannels($organizationId: OrganizationId!) {
   channels(input: { organizationId: $organizationId }) {
     id
     name
