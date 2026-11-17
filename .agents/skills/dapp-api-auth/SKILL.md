@@ -1,9 +1,9 @@
 ---
 name: dapp-api-auth
 description: >-
-  Use this skill when wiring or debugging DAPP HTTP auth: X-API-Key (DAPP_API_KEY),
-  public /healthz vs protected routers (/memory, /run, ML), and the caller contract
-  for Jager n8n / CDB / other apps (API-only, no shared DB credentials).
+  Use this skill when wiring or debugging DAPP HTTP auth: DAPP_API_KEY via X-API-Key
+  and/or Authorization Bearer, public /healthz vs protected routers (/memory, /run, /mcp),
+  and the caller contract for Jager n8n / CDB / MCP clients (API-only, no shared DB credentials).
 ---
 
 # DAPP API Authentication & Caller Contract
@@ -12,7 +12,7 @@ description: >-
 
 Implementation: [`src/api/auth.py`](../../../src/api/auth.py).
 
-- Header: `X-API-Key`
+- Headers: `X-API-Key` and/or `Authorization: Bearer <DAPP_API_KEY>` (either match is enough)
 - Expected value: env `DAPP_API_KEY` (must be non-empty; otherwise `500` with “not configured”)
 - Mismatch / missing → `401` “Invalid or missing X-API-Key”
 - Never log the key value; never commit real keys (local placeholder in [`.env.example`](../../../.env.example))
@@ -26,14 +26,16 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 | `GET /healthz` | **None** | Liveness / smoke |
 | `/memory/*` | Required | Router-level `Depends(require_api_key)` |
 | `/run/*` | Required | OLAP + connectors + dbt triggers |
+| `/mcp` | Required | Middleware accepts the same key (header or Bearer) |
 
 ## Caller contract (n8n, CDB, others)
 
 1. **HTTP only** — no shared Postgres or MotherDuck credentials with Jager or CDB for DAPP-owned planes.
-2. Send `X-API-Key: $DAPP_API_KEY` on every non-health request.
+2. Send `X-API-Key: $DAPP_API_KEY` or `Authorization: Bearer $DAPP_API_KEY` on every non-health request (including `/mcp`).
 3. Base URL (local): `http://localhost:8002` (compose maps host `8002` → container `8000`).
 4. Prefer stable paths:
-   - Memory: `/memory/...` (embed/distill/search stubs; staging via `/run/connectors`)
+   - Memory: `/memory/embed` and `/memory/search` (distill/episodic still stubs); staging via `/run/connectors`
+   - MCP: `/mcp` (streamable HTTP). See [dapp-mcp](../dapp-mcp/SKILL.md).
    - OLAP / connectors: `/run/ingest/{pipeline}`, `/run/connectors/*`, `/run/dbt_build`, …
 5. CDB sync into MotherDuck is initiated **from DAPP** (`ingest_cdb` calling `CDB_SERVICE_URL` + `CDB_API_KEY`), not by granting CDB MotherDuck access.
 

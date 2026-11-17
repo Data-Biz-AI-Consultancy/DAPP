@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import os
+
+# Block accidental model downloads if a test reaches the embedder.
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -16,9 +23,15 @@ def api_key(monkeypatch):
     return key
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def client():
-    return TestClient(app)
+    """One TestClient for the session.
+
+    The MCP session manager rejects a second ``run()``, and each TestClient
+    enter/exit drives the FastAPI lifespan.
+    """
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 @pytest.fixture

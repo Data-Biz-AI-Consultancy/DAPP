@@ -13,9 +13,9 @@
 ### 2. Architectural Boundary (Mandatory)
 - **DAPP owns**: dedicated pgvector Postgres (memories), MotherDuck control plane (OLAP + ML), and the public HTTP API for both.
 - **DAPP does not own**: n8n orchestration, CDB CRM UI/API product surface, or Jager application workflows.
-- Other apps (Jager n8n, CDB, etc.) interact **only via authenticated HTTP** (`X-API-Key`). No shared DB credentials with Jager or CDB.
+- Other apps (Jager n8n, CDB, etc.) interact **only via authenticated HTTP** (`X-API-Key` or `Authorization: Bearer`). No shared DB credentials with Jager or CDB.
 - Do **not** modify the Jager or Jager-Deployment repos from DAPP work unless the user explicitly asks.
-- MCP servers are deferred; do not add them without an explicit decision.
+- DAPP hosts MCP at `/mcp` (streamable HTTP) and `python -m src.mcp` (stdio). See [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md). Database credentials stay server-side.
 - Fresh VectorDB only — do **not** migrate Jager `m_*` data; re-ingest into schemas from [`src/ai/vectordb/init/`](src/ai/vectordb/init/). Versioned schema changes: Alembic under [`src/ai/vectordb/alembic/`](src/ai/vectordb/alembic/).
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
@@ -38,7 +38,8 @@
 Operational procedures and deep runbooks live as progressive skills:
 
 - **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: Overall architecture, ownership boundary, ports (`8002`/`5434`), env contract overview, and pointers to sibling skills.
-- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: pgvector VectorDB, `m_*` schemas in `src/ai/vectordb/init/`, memory API stubs, fresh re-ingest policy.
+- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: pgvector VectorDB, `m_*` schemas in `src/ai/vectordb/init/`, embed/search, fresh re-ingest policy.
+- **[dapp-mcp](.agents/skills/dapp-mcp/SKILL.md)**: `/mcp` streamable HTTP and stdio, tool list, guarded SQL, Cursor client snippets.
 - **[dapp-motherduck-olap](.agents/skills/dapp-motherduck-olap/SKILL.md)**: dlt OLAP pipelines, dbt, `SOURCE_DATABASE_URL` vs `DATABASE_URL`, `/run` + `/run/connectors` endpoints (Jager `src/dapp` retired — code lives here).
-- **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` auth, `/healthz` vs protected routes, caller contract for n8n/CDB.
+- **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` or Bearer auth, `/healthz` vs protected routes including `/mcp`, caller contract for n8n/CDB.
 - **[dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md)**: ML under `src/ml/` is **retired** (no active use case); skill kept as a restore checklist.

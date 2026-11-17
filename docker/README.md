@@ -4,7 +4,7 @@ Canonical container definitions for the DAPP stack.
 
 | File | Role |
 |------|------|
-| [`Dockerfile`](Dockerfile) | `dapp-api` image (FastAPI + dlt/dbt/ML deps) |
+| [`Dockerfile`](Dockerfile) | `dapp-api` image (FastAPI, dlt/dbt, CPU torch + sentence-transformers) |
 | [`docker-compose.yml`](docker-compose.yml) | Local build of `dapp-api` + `dapp-db` on `jager_network` |
 | [`docker-compose.production.yml`](docker-compose.production.yml) | **Prod / Den**: pull GHCR image, join `jager_network` |
 
@@ -28,6 +28,10 @@ docker compose -f docker/docker-compose.yml up -d --build
 |---------|-----------|----------------------------------|
 | `dapp-api` | `8002` | `dapp-api:8000` |
 | `dapp-db` | `5434` | `dapp-db:5432` |
+
+After the first volume boots, stamp Alembic once: `./src/ai/vectordb/migrate.sh stamp head`.
+
+`dapp-api` lazy-loads the local embedding model. Weights cache in the `dapp_hf_cache` volume (`HF_HOME=/models/huggingface`). `mem_limit` defaults to `4g` (`DAPP_API_MEM_LIMIT`) for an 8 GB DAPP-only host. The image installs CPU torch (`uv --torch-backend cpu`).
 
 ### Alongside Jager n8n
 
