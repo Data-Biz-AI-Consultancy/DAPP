@@ -1,3 +1,10 @@
+## [1.2.4](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.3...v1.2.4) (2026-12-12)
+
+
+### Bug Fixes
+
+* **release:** refresh Postgres collation before creating memories ([486ff03](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/486ff0373b89d139415a6ade2c6d7c7812aaa24c))
+
 ## [1.2.3](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.2...v1.2.3) (2026-12-12)
 
 
