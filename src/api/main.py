@@ -7,7 +7,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from src.api.auth import require_api_key
-from src.api.routes import memory, olap
+from src.api.routes import memory, olap, skills
 
 logging.basicConfig(
     level=logging.INFO,
@@ -33,6 +33,10 @@ OPENAPI_TAGS = [
         "description": "Vector memory embed and search over pgvector.",
     },
     {
+        "name": "skills",
+        "description": "File-based agent skill packages (list/get/upsert/download/delete).",
+    },
+    {
         "name": "health",
         "description": "Liveness and readiness probes (no API key).",
     },
@@ -45,7 +49,8 @@ app = FastAPI(
         "Authenticate with `X-API-Key` or `Authorization: Bearer` using `DAPP_API_KEY` "
         "(except `/healthz` and `/readyz`).\n\n"
         "Groups: **Data Ingestion**, **Data Transformation**, **export**, "
-        "**memory**, **health**. Memory is HTTP-only (`/memory/*`); no MCP, connectors HTTP, or ML."
+        "**memory**, **skills**, **health**. Memory is HTTP-only (`/memory/*`); "
+        "skills are file packages under `/skills`; no MCP, connectors HTTP, or ML."
     ),
     version=os.getenv("DAPP_VERSION", "0.1.0"),
     openapi_tags=OPENAPI_TAGS,
@@ -147,6 +152,12 @@ app.include_router(
     memory.router,
     prefix="/memory",
     tags=["memory"],
+    dependencies=[Depends(require_api_key)],
+)
+app.include_router(
+    skills.router,
+    prefix="/skills",
+    tags=["skills"],
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(

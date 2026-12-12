@@ -2,7 +2,7 @@
 name: dapp-api-auth
 description: >-
   Use this skill when wiring or debugging DAPP HTTP auth: DAPP_API_KEY via X-API-Key
-  and/or Authorization Bearer, public /healthz vs protected routers (/memory, /run),
+  and/or Authorization Bearer, public /healthz vs protected routers (/memory, /run, /skills),
   and the caller contract for Jager n8n / CDB clients (API-only, no shared DB credentials).
 ---
 
@@ -27,6 +27,7 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 | `GET /healthz` | **None** | Liveness / smoke |
 | `GET /readyz` | **None** | Readiness (VectorDB) |
 | `/memory/*` | Required | Router-level `Depends(require_api_key)` |
+| `/skills/*` | Required | File-based skill packages (list/get/upsert/download/delete) |
 | `/run/*` | Required | Ingest, transform, export |
 
 ## Caller contract (n8n, CDB, others)
@@ -36,6 +37,7 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 3. Base URL (local): `http://localhost:8000` (compose maps host `8000` → container `8000`).
 4. Prefer stable paths:
    - Memory: `/memory/ingest`, `/memory/embed`, `/memory/search`, `/memory/distill`, `/memory/episodic`
+   - Skills: `GET/POST /skills`, `GET/DELETE /skills/{name}`, `GET /skills/{name}/download`
    - OLAP: `GET /run/ingest/sources`, `POST /run/ingest`, `POST /run/transform`, `POST /run/export`
 5. CDB sync into MotherDuck is initiated **from DAPP** (`POST /run/ingest` with `source=cdb` calling `CDB_SERVICE_URL` + `CDB_API_KEY`), not by granting CDB MotherDuck access.
 
@@ -55,4 +57,4 @@ Production: `DAPP_API_KEY` must be the **same** GitHub secret on Jager-Deploymen
 3. Do **not** leave new operational endpoints on `/healthz`-style public access.
 4. Update this skill and root [`AGENTS.md`](../../../AGENTS.md) if the public vs protected surface changes.
 
-Related: [dapp-data-plane](../dapp-data-plane/SKILL.md), [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md), [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
+Related: [dapp-data-plane](../dapp-data-plane/SKILL.md), [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md), [dapp-vector-memory](../dapp-vector-memory/SKILL.md), [dapp-skills](../dapp-skills/SKILL.md).

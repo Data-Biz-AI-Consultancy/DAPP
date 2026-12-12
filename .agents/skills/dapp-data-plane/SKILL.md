@@ -2,8 +2,9 @@
 name: dapp-data-plane
 description: >-
   Use this skill when orienting on DAPP architecture: ownership boundary (VectorDB,
-  MotherDuck OLAP, authenticated API), local ports, env contract overview, and
-  which sibling skill to open for vector memory, MotherDuck, API auth, or ML work.
+  MotherDuck OLAP, file-based skills, authenticated API), local ports, env contract
+  overview, and which sibling skill to open for vector memory, MotherDuck, skills,
+  API auth, or ML work.
 ---
 
 # DAPP Data Plane (Overview)
@@ -14,9 +15,10 @@ Slim orientation skill. For actionable runbooks, open the sibling skills linked 
 
 1. **PG Vector memories** — dedicated `dapp-db` (pgvector). See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
 2. **MotherDuck control plane** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/) (OLAP-only). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
-3. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
-4. **MCP** — retired ([dapp-mcp](../dapp-mcp/SKILL.md)); memory is `/memory/*` HTTP only.
-5. **ML** — retired for now ([dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md)); do not re-add without an explicit decision.
+3. **Agent skills volume** — file packages on `dapp_skills` → `/data/skills`. See [dapp-skills](../dapp-skills/SKILL.md).
+4. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
+5. **MCP** — retired ([dapp-mcp](../dapp-mcp/SKILL.md)); memory is `/memory/*` HTTP only.
+6. **ML** — retired for now ([dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md)); do not re-add without an explicit decision.
 
 ## What DAPP does not own
 
@@ -58,15 +60,16 @@ Local and production compose both attach to external **`jager_network`** so Jage
 | `EMBEDDING_IDLE_UNLOAD_SEC` | Unload the model after idle seconds (`0` keeps it warm; default 900) |
 | `HF_HOME` | Hugging Face cache (compose volume `/models/huggingface`) |
 | `CDB_SERVICE_URL` / `CDB_API_KEY` | CDB REST for ingest `source=cdb` |
+| `SKILLS_ROOT` | Agent skills directory (compose default `/data/skills` on volume `dapp_skills`) |
 
-Full local template: [`.env.example`](../../../.env.example). Details: [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md).
+Full local template: [`.env.example`](../../../.env.example). Details: [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md), [dapp-skills](../dapp-skills/SKILL.md).
 
 ## Layout map
 
 ```
-src/api/          FastAPI control plane (auth, /memory, /run)
+src/api/          FastAPI control plane (auth, /memory, /skills, /run)
 src/olap/         MotherDuck: data_ingestion/ + dbt/ + reverse_etl.py
-src/ai/           AI workloads: connectors/ (CLI staging scripts), memory/ (embed/search)
+src/ai/           AI workloads: connectors/, memory/, skills/ (file packages)
 src/utils/        Runtime clients (`db_clients.py`: source PG / VectorDB / MotherDuck)
 src/ai/vectordb/init/          first-boot VectorDB bootstrap (Docker)
 src/ai/vectordb/alembic/       Alembic migrations (DATABASE_URL); see src/ai/vectordb/README.md
