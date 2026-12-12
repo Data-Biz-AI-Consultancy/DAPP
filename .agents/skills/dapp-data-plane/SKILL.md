@@ -44,9 +44,9 @@ Local and production compose both attach to external **`jager_network`** so Jage
 
 - **Staging** (merge to `main`): [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) → `ghcr.io/.../dapp:staging` (+ `sha-*`).
 - **Production** (manual only): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → pytest → semantic-release → GHCR `:production` / `:latest` / `:vX.Y.Z` on `ubuntu-latest`, then **deploy** on `runs-on: self-hosted` (compose pull/up, migrate, health smoke). Config: [`.releaserc.json`](../../../.releaserc.json).
-- **Self-hosted deploy**: host secrets file default `/opt/dapp/.env` (repo variable `DAPP_ENV_FILE` to override); workflow pins `DAPP_IMAGE_TAG=vX.Y.Z`. No Jager-Deployment `repository_dispatch`.
+- **Self-hosted deploy**: secrets from GitHub Environment **`production`** (no host `.env`); workflow pins `DAPP_IMAGE_TAG=vX.Y.Z`. Required: `DAPP_API_KEY`, `POSTGRES_PASSWORD`, `MOTHERDUCK_TOKEN`, `LAKE_S3_ACCESS_KEY`, `LAKE_S3_SECRET_KEY`. See [`.env.production.example`](../../../.env.production.example).
 - **Staging vs production tags:** `:staging` (float, CI on `main`) vs **pinned** `vX.Y.Z` for auditable deploys (`:production` is a convenience float only).
-- **Compose path**: [`docker-compose.production.yml`](../../../docker-compose.production.yml) + [`.env.production.example`](../../../.env.production.example); require strong `DAPP_API_KEY` / `POSTGRES_PASSWORD` / `MOTHERDUCK_TOKEN` / `LAKE_S3_*`.
+- **Compose path**: [`docker-compose.production.yml`](../../../docker-compose.production.yml); compose interpolates process env from Actions.
 - Health: `/healthz` (liveness), `/readyz` (VectorDB). `DAPP_ENV=production` rejects weak API keys.
 
 ## Env contract (overview)

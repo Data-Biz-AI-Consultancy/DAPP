@@ -149,20 +149,23 @@ Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
 ### Production / self-hosted
 
-Release **publishes** on GitHub-hosted runners, then **deploys** on a machine registered as `runs-on: self-hosted` (Docker + compose required on that host).
+Release **publishes** on GitHub-hosted runners, then **deploys** on `runs-on: self-hosted`. Secrets come from **GitHub Actions** (Environment `production`) — no host `.env`.
 
-1. Install a [self-hosted runner](https://docs.github.com/en/actions/hosting-your-own-runners) on the private machine (label default is enough for `runs-on: self-hosted`).
-2. Put secrets on the host (not in git): copy [`.env.production.example`](.env.production.example) → **`/opt/dapp/.env`** (or set repo variable `DAPP_ENV_FILE` to another path).
-3. Ensure Docker can pull GHCR for this package (workflow logs in with `GITHUB_TOKEN`; package must allow Actions from this repo).
-4. Create the bridge once: `docker network create jager_network || true`.
+1. Install a [self-hosted runner](https://docs.github.com/en/actions/hosting-your-own-runners) (label `self-hosted`; Docker + compose on the host).
+2. Create Environment **`production`** and set secrets (see [`.env.production.example`](.env.production.example)):
+   - Required: `DAPP_API_KEY`, `POSTGRES_PASSWORD`, `MOTHERDUCK_TOKEN`, `LAKE_S3_ACCESS_KEY`, `LAKE_S3_SECRET_KEY`
+   - Optional: `SOURCE_DATABASE_URL`, `OPENAI_API_KEY`, connector keys, etc.
+3. Ensure GHCR is readable by the deploy job (`packages: read`).
+4. Once: `docker network create jager_network || true`.
 
-Manual pull (without Actions) still works:
+Manual pull (export the same names into your shell):
 
 ```bash
 docker network create jager_network || true
-export DAPP_IMAGE_TAG=v1.0.0
-# secrets from /opt/dapp/.env — see .env.production.example
-docker compose --env-file /opt/dapp/.env -f docker-compose.production.yml -p dapp up -d
+export DAPP_IMAGE_TAG=v1.2.0
+export DAPP_API_KEY=... POSTGRES_PASSWORD=... MOTHERDUCK_TOKEN=...
+export LAKE_S3_ACCESS_KEY=... LAKE_S3_SECRET_KEY=...
+docker compose -f docker-compose.production.yml -p dapp up -d
 curl -fsS http://localhost:8000/healthz
 curl -fsS http://localhost:8000/readyz
 ```
@@ -170,10 +173,10 @@ curl -fsS http://localhost:8000/readyz
 ### Production checklist (before cutting a release)
 
 1. CI green on `main` (pytest + Docker validate + staging publish).
-2. Self-hosted runner online; host env at `/opt/dapp/.env` (or `DAPP_ENV_FILE`) with strong `DAPP_API_KEY`, `POSTGRES_PASSWORD`, `MOTHERDUCK_TOKEN`, `LAKE_S3_*`.
-3. GHCR package readable by the deploy job (`packages: read` + org package permissions).
-4. Run **Actions → Release (production) → Run workflow** (Conventional Commits since last tag).
-5. Deploy job pins `DAPP_IMAGE_TAG=vX.Y.Z`, `compose pull && up -d`, runs VectorDB `migrate.sh upgrade head`, smokes `/healthz` + `/readyz`.
+2. Self-hosted runner online; Environment `production` secrets set (strong keys).
+3. GHCR package readable by the deploy job.
+4. Run **Actions → Release (production) → Run workflow** (use Conventional Commits: `feat:` / `fix:`).
+5. Deploy job pins `DAPP_IMAGE_TAG=vX.Y.Z`, `compose pull && up -d`, migrates VectorDB, smokes `/healthz` + `/readyz`.
 
 **Tag policy:** merge to `main` → GHCR `:staging` (float); production release → pin `vX.Y.Z` on the self-hosted deploy (`:production` is a floating alias only).
 

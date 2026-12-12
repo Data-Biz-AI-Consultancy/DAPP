@@ -1,13 +1,14 @@
 # Production stack for self-hosted VPS / Den.
 # Pulls the API image from GHCR (no local build of dapp-api).
 #
-# Release workflow deploy job (runs-on: self-hosted) uses host secrets at
-# /opt/dapp/.env by default and pins DAPP_IMAGE_TAG=vX.Y.Z.
+# Release deploy (runs-on: self-hosted) injects secrets/vars from GitHub Actions
+# Environment "production" into the process env and pins DAPP_IMAGE_TAG=vX.Y.Z.
+# No host .env file required.
 #
 # Manual:
-#   export DAPP_IMAGE_TAG=v1.0.0
+#   export DAPP_IMAGE_TAG=v1.0.0 DAPP_API_KEY=... POSTGRES_PASSWORD=... ...
 #   docker network create jager_network || true
-#   docker compose --env-file /opt/dapp/.env -f docker-compose.production.yml -p dapp up -d
+#   docker compose -f docker-compose.production.yml -p dapp up -d
 #
 # Image: ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}
 

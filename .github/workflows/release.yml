@@ -134,30 +134,60 @@ jobs:
     needs: [release, publish-ghcr]
     if: needs.release.outputs.new_release_published == 'true'
     runs-on: self-hosted
+    # Optional GitHub Environment for secret scoping / protection rules.
+    environment: production
     permissions:
       contents: read
       packages: read
     env:
-      # Host-side secrets file (never commit). Override via repo variable DAPP_ENV_FILE.
-      DAPP_ENV_FILE: ${{ vars.DAPP_ENV_FILE || '/opt/dapp/.env' }}
+      # Image pin (never from secrets).
       DAPP_IMAGE_TAG: v${{ needs.release.outputs.new_release_version }}
+      # Non-secret config via repo/environment variables (optional).
       DAPP_API_PORT: ${{ vars.DAPP_API_PORT || '8000' }}
+      POSTGRES_USER: ${{ vars.POSTGRES_USER || 'dapp' }}
+      POSTGRES_DB: ${{ vars.POSTGRES_DB || 'dapp' }}
+      MEMORIES_DATABASE: ${{ vars.MEMORIES_DATABASE || 'memories' }}
+      MOTHERDUCK_DATABASE: ${{ vars.MOTHERDUCK_DATABASE || 'production' }}
+      LAKE_S3_ENDPOINT: ${{ vars.LAKE_S3_ENDPOINT || 'http://dapp-minio:9000' }}
+      LAKE_S3_BUCKET: ${{ vars.LAKE_S3_BUCKET || 'dapp-private' }}
+      LAKE_S3_REGION: ${{ vars.LAKE_S3_REGION || 'us-east-1' }}
+      LAKE_S3_PATH_STYLE: ${{ vars.LAKE_S3_PATH_STYLE || 'true' }}
+      SKILLS_BACKEND: ${{ vars.SKILLS_BACKEND || 'local' }}
+      CDB_SERVICE_URL: ${{ vars.CDB_SERVICE_URL || 'http://cdb-api:8000' }}
+      # Required secrets — GitHub Actions secrets (Environment "production" or repo).
+      DAPP_API_KEY: ${{ secrets.DAPP_API_KEY }}
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+      MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+      LAKE_S3_ACCESS_KEY: ${{ secrets.LAKE_S3_ACCESS_KEY }}
+      LAKE_S3_SECRET_KEY: ${{ secrets.LAKE_S3_SECRET_KEY }}
+      # Optional secrets (empty string if unset).
+      SOURCE_DATABASE_URL: ${{ secrets.SOURCE_DATABASE_URL }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      CDB_API_KEY: ${{ secrets.CDB_API_KEY }}
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      ZERNIO_API_KEY: ${{ secrets.ZERNIO_API_KEY }}
+      LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+      LINKEDIN_MEMBER_DATA_PORTABILITY_API_TOKEN: ${{ secrets.LINKEDIN_MEMBER_DATA_PORTABILITY_API_TOKEN }}
+      NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
     steps:
       - name: Checkout release tag
         uses: actions/checkout@v4
         with:
           ref: ${{ needs.release.outputs.new_release_git_tag }}
 
-      - name: Require host env file
+      - name: Require deploy secrets
         run: |
-          if [[ ! -f "$DAPP_ENV_FILE" ]]; then
-            echo "::error::Missing host env file at $DAPP_ENV_FILE"
-            echo "Create it from .env.production.example (secrets stay on the machine)."
-            echo "Optional: set repo variable DAPP_ENV_FILE to another path."
+          missing=0
+          for key in DAPP_API_KEY POSTGRES_PASSWORD MOTHERDUCK_TOKEN LAKE_S3_ACCESS_KEY LAKE_S3_SECRET_KEY; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing secret $key (set on Environment 'production' or repo secrets)"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
             exit 1
           fi
-          echo "Using env file: $DAPP_ENV_FILE"
-          echo "Pinning DAPP_IMAGE_TAG=$DAPP_IMAGE_TAG"
+          echo "Pinning DAPP_IMAGE_TAG=$DAPP_IMAGE_TAG (secrets injected from GitHub Actions; no host .env)"
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -172,18 +202,15 @@ jobs:
       - name: Pull and start production stack
         run: |
           set -euo pipefail
-          COMPOSE=(docker compose --env-file "$DAPP_ENV_FILE" -f docker-compose.production.yml -p dapp)
-          # Shell DAPP_IMAGE_TAG overrides any value in the env file (pin the release).
-          export DAPP_IMAGE_TAG
+          # Compose interpolates from process env (Actions secrets/vars) — no --env-file.
+          COMPOSE=(docker compose -f docker-compose.production.yml -p dapp)
           "${COMPOSE[@]}" pull
           "${COMPOSE[@]}" up -d --remove-orphans
 
       - name: VectorDB migrate
         run: |
           set -euo pipefail
-          COMPOSE=(docker compose --env-file "$DAPP_ENV_FILE" -f docker-compose.production.yml -p dapp)
-          export DAPP_IMAGE_TAG
-          # Wait for API container; migrate uses DATABASE_URL inside the container.
+          COMPOSE=(docker compose -f docker-compose.production.yml -p dapp)
           for i in $(seq 1 30); do
             if "${COMPOSE[@]}" exec -T dapp-api true 2>/dev/null; then
               break

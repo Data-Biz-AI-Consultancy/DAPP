@@ -21,7 +21,7 @@
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.
 - Never log plain-text API keys, MotherDuck tokens, DB credentials, or `LAKE_S3_*` secrets.
-- In production, secrets live on the self-hosted machine (e.g. `/opt/dapp/.env`); never in git or workflow logs.
+- In production, secrets live in GitHub Actions (Environment `production` / repo secrets) and are injected into the self-hosted deploy job; never commit secrets or write them to a host `.env`.
 
 ### 4. Code Quality
 - Prefer exact dependency pins in `requirements.txt` / `pyproject.toml`.
