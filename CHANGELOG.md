@@ -1,3 +1,10 @@
+## [1.2.3](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.2...v1.2.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **release:** create memories DB before VectorDB migrate ([0aef896](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/0aef896cd5b4740c11543875de41eae5984a2213))
+
 ## [1.2.2](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.1...v1.2.2) (2026-12-12)
 
 
