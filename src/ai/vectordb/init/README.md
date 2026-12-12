@@ -27,19 +27,19 @@ Memory follows a **distillion-style** pipeline. External content lands in stagin
 
 ```mermaid
 flowchart TD
-  sources["External sources\nNotion / Substack / LinkedIn / ..."]
+  sources["External sources\nNotion / Substack / LinkedIn / agents"]
   staging["staging\ncleaned + content_hash"]
   embeddings["embeddings\n768-dim vectors for RAG"]
   fact["fact\nstatic entity knowledge"]
   episodic["episodic\nevents / touchpoints"]
 
-  sources -->|"ingest + clean + hash"| staging
+  sources -->|"CLI connectors or POST /memory/ingest"| staging
   staging -->|"embed pending rows"| embeddings
-  staging -->|"LLM distill"| fact
-  staging -->|"LLM event extract"| episodic
+  staging -->|"POST /memory/distill OpenAI"| fact
+  staging -->|"POST /memory/episodic OpenAI"| episodic
 ```
 
-Callers should go through authenticated DAPP `/memory/*` APIs (not raw SQL from n8n long-term).
+Callers should go through authenticated DAPP `/memory/*` APIs (not raw SQL from n8n). Agents use `POST /memory/ingest` → `staging.agent_memories`.
 
 ### 1. `staging`
 

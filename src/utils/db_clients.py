@@ -24,18 +24,27 @@ def setup_logging(name: str) -> logging.Logger:
     return logger
 
 
-def get_source_db_engine(
-    default_url: str = "postgresql://jager:jager@db:5432/jager",
-    env_var: str = "SOURCE_DATABASE_URL",
-):
+def require_source_database_url(env_var: str = "SOURCE_DATABASE_URL") -> str:
+    """Return SOURCE_DATABASE_URL or raise. Never falls back to DATABASE_URL or host ``db``."""
+    pg_url = (os.getenv(env_var) or "").strip()
+    if not pg_url:
+        raise RuntimeError(
+            f"{env_var} is required for ops/source Postgres "
+            "(OLAP sync / reverse ETL). Set it to a reachable host "
+            "(e.g. Jager service `db` on jager_network, or host.docker.internal). "
+            "Do not use DATABASE_URL — that points at DAPP VectorDB (memories)."
+        )
+    return pg_url
+
+
+def get_source_db_engine(env_var: str = "SOURCE_DATABASE_URL"):
     """
     SQLAlchemy engine for *ops/source* Postgres (Jager OLTP / landing schemas).
 
-    Prefer SOURCE_DATABASE_URL. Falls back to DATABASE_URL for local compatibility.
-    For DAPP VectorDB (memory schemas), use ``get_vector_db_engine()`` instead.
+    Requires SOURCE_DATABASE_URL. Does not fall back to DATABASE_URL or a legacy
+    ``@db`` default. For DAPP VectorDB (memory schemas), use ``get_vector_db_engine()``.
     """
-    pg_url = os.getenv(env_var) or os.getenv("DATABASE_URL") or default_url
-    return create_engine(pg_url)
+    return create_engine(require_source_database_url(env_var))
 
 
 def get_vector_db_engine(
@@ -88,11 +97,7 @@ def create_source_postgres_pipeline(pipeline_name: str, dataset_name: str):
     from dlt.destinations import postgres
 
     os.environ["SCHEMA__MAX_TABLE_NESTING"] = "0"
-    db_url = (
-        os.getenv("SOURCE_DATABASE_URL")
-        or os.getenv("DATABASE_URL")
-        or "postgresql://jager:jager@db:5432/jager"
-    )
+    db_url = require_source_database_url()
     return dlt.pipeline(
         pipeline_name=pipeline_name,
         destination=postgres(credentials=db_url),

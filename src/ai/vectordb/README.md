@@ -14,7 +14,7 @@ Connection for migrations: `DATABASE_URL` or `VECTOR_DATABASE_URL` — **not** `
 
 ## Init SQL vs Alembic
 
-- **New Docker volume:** [`init/00_create_memories_db.sh`](init/00_create_memories_db.sh) creates database `memories` (keeps `dapp` empty) and applies [`init/memory/`](init/memory/) SQL. Alembic’s initial revision [`0001_vector_memory`](alembic/versions/0001_vector_memory_bootstrap.py) applies the same SQL when `DATABASE_URL` points at `memories`.
+- **New Docker volume:** [`init/00_create_memories_db.sh`](init/00_create_memories_db.sh) creates database `memories` (keeps `dapp` empty) and applies [`init/memory/`](init/memory/) SQL. Alembic’s initial revision [`0001_vector_memory`](alembic/versions/0001_vector_memory_bootstrap.py) applies the same SQL when `DATABASE_URL` points at `memories`; [`0002_agent_memories`](alembic/versions/0002_agent_memories.py) adds `staging`/`embeddings.agent_memories` for existing volumes.
 - **Existing DB after Docker first boot:** stamp Alembic without re-running DDL:
 
   ```bash

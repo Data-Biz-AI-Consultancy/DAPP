@@ -8,6 +8,19 @@ import pytest
 SRC = Path(__file__).resolve().parents[1] / "src"
 DI = SRC / "olap" / "data_ingestion"
 CONNECTORS = SRC / "ai" / "connectors"
+MEMORY = SRC / "ai" / "memory"
+
+MEMORY_MODULES = [
+    "ingest",
+    "distill",
+    "episodic",
+    "llm",
+    "embeddings",
+    "embed_job",
+    "search",
+    "sources",
+    "errors",
+]
 
 OLAP_MODULES = [
     "ingest_buffer",
@@ -30,6 +43,32 @@ def test_import_olap_module(name):
     assert path.is_file()
     if name == "schema_sync":
         importlib.import_module("src.olap.data_ingestion.schema_sync")
+
+
+@pytest.mark.parametrize("name", MEMORY_MODULES)
+def test_import_memory_module(name):
+    path = MEMORY / f"{name}.py"
+    assert path.is_file(), name
+    importlib.import_module(f"src.ai.memory.{name}")
+
+
+def test_memory_pipeline_entrypoints_exist():
+    import ast
+
+    expected = {
+        "ingest.py": {"ingest_memories"},
+        "distill.py": {"run_distill_job"},
+        "episodic.py": {"run_episodic_job"},
+        "llm.py": {"chat_json", "require_openai_api_key"},
+    }
+    for filename, fns in expected.items():
+        tree = ast.parse((MEMORY / filename).read_text(encoding="utf-8"))
+        names = {
+            n.name
+            for n in tree.body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        assert fns <= names, filename
 
 
 def test_reverse_etl_script_present():

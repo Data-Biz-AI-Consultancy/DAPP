@@ -211,7 +211,12 @@ def run_reverse_etl():
     logger.info("Starting DLT pipeline with postgres destination")
     os.environ["SCHEMA__MAX_TABLE_NESTING"] = "0"
     
-    postgres_url = os.getenv("DATABASE_URL", "postgresql://jager:jager@db:5432/jager")
+    postgres_url = (os.getenv("SOURCE_DATABASE_URL") or "").strip()
+    if not postgres_url:
+        logger.error(
+            "SOURCE_DATABASE_URL is required for reverse ETL export destination"
+        )
+        sys.exit(1)
 
     pipeline = dlt.pipeline(
         pipeline_name="reverse_etl_motherduck",

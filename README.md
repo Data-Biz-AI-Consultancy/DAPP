@@ -18,11 +18,11 @@ Docker definitions live at the repo root: [`Dockerfile`](Dockerfile), [`docker-c
 
 ```bash
 cp .env.example .env
-# Optional while dual-running with Jager: set SOURCE_DATABASE_URL to Jager Postgres
+# Required for OLAP sync/export: set SOURCE_DATABASE_URL to reachable Jager Postgres
 docker network create jager_network || true
 docker compose up -d --build
 # VectorDB: localhost:5432 ; API: localhost:8000
-./src/ai/vectordb/migrate.sh stamp head   # first volume only
+./src/ai/vectordb/migrate.sh stamp head   # first volume only (or upgrade head for schema deltas)
 curl http://localhost:8000/healthz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
 ```
@@ -50,7 +50,15 @@ All non-health routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorizati
 
 ## Memory
 
-`POST /memory/embed` and `POST /memory/search` run a local `all-mpnet-base-v2` model (768-d) against `dapp-db`. The model loads on first use and unloads after `EMBEDDING_IDLE_UNLOAD_SEC` (default 900). `/memory/distill` and `/memory/episodic` stay stubs. Source → staging scripts under [`src/ai/connectors/`](src/ai/connectors/) are CLI-only (no HTTP trigger).
+| Method | Path | Role |
+|--------|------|------|
+| `POST` | `/memory/ingest` | Agents write free-text → `staging`/`embeddings.agent_memories` |
+| `POST` | `/memory/embed` | Pending staging → embeddings (local `all-mpnet-base-v2`, 768-d) |
+| `POST` | `/memory/search` | Cosine search over embeddings |
+| `POST` | `/memory/distill` | OpenAI → `fact.memory_facts` (`OPENAI_API_KEY`) |
+| `POST` | `/memory/episodic` | OpenAI → `episodic.memory_events` |
+
+The embedder loads on first use and unloads after `EMBEDDING_IDLE_UNLOAD_SEC` (default 900). Notion/Substack → staging scripts under [`src/ai/connectors/`](src/ai/connectors/) remain CLI-only; agents should use `/memory/ingest`.
 
 On an 8 GB DAPP-only host, keep `TORCH_NUM_THREADS=4` and embed batch 16.
 
@@ -73,7 +81,7 @@ Copied from Jager `src/dapp` (Jager left unchanged for now):
 
 ML routes (`src/ml/`) are **retired** for now — no active use case.
 
-`SOURCE_DATABASE_URL` points at the Jager ops Postgres for sync/export during the extract. `DATABASE_URL` is DAPP’s own VectorDB.
+`SOURCE_DATABASE_URL` is **required** for ops Postgres sync/export (no silent `@db` fallback). `DATABASE_URL` is DAPP’s own VectorDB only.
 
 ## Layout
 

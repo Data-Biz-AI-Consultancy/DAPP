@@ -19,6 +19,10 @@ class EmbeddingDimError(ValueError):
     """Encoder returned a vector that is not 768-dimensional."""
 
 
+class LlmNotConfiguredError(RuntimeError):
+    """OPENAI_API_KEY (or equivalent) is missing for LLM memory jobs."""
+
+
 def redact(value: object) -> str:
     """Strip URLs (they can carry DB passwords) from a message."""
     text = _URL_RE.sub("[redacted]", str(value))

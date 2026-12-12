@@ -12,7 +12,10 @@ MEMORY_SOURCES: tuple[str, ...] = (
     "notion_pages",
     "substack_posts",
     "linkedin_posts",
+    "agent_memories",
 )
+
+DEFAULT_SEARCH_SOURCES: list[str] = list(MEMORY_SOURCES)
 
 # Extra columns normalized to a shared shape for the embed job.
 _SOURCE_EXTRAS: dict[str, str] = {
@@ -29,6 +32,11 @@ _SOURCE_EXTRAS: dict[str, str] = {
     "linkedin_posts": (
         "NULL::varchar AS database_id, "
         "s.author AS author, "
+        "NULL::varchar AS feed_name"
+    ),
+    "agent_memories": (
+        "NULL::varchar AS database_id, "
+        "NULL::varchar AS author, "
         "NULL::varchar AS feed_name"
     ),
 }

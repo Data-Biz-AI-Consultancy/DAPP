@@ -29,8 +29,8 @@ def test_alembic_ini_and_single_head():
     cfg.set_main_option("script_location", str(DB_DIR / "alembic"))
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["0001_vector_memory"]
-    assert script.get_current_head() == "0001_vector_memory"
+    assert heads == ["0002_agent_memories"]
+    assert script.get_current_head() == "0002_agent_memories"
 
 
 def test_get_database_url_prefers_vector_env(monkeypatch):
@@ -59,3 +59,9 @@ def test_initial_revision_reads_init_sql():
     for name in ("01_extensions_and_schemas.sql", "02_memory_tables.sql"):
         assert (DB_DIR / "init" / "memory" / name).is_file()
     assert ' / "memory"' in text or "/memory" in text
+    agent_sql = (DB_DIR / "init" / "memory" / "02_memory_tables.sql").read_text(
+        encoding="utf-8"
+    )
+    assert "staging.agent_memories" in agent_sql
+    assert "embeddings.agent_memories" in agent_sql
+    assert (DB_DIR / "alembic" / "versions" / "0002_agent_memories.py").is_file()

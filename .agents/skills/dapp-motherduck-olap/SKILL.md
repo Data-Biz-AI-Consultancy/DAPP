@@ -23,12 +23,12 @@ src/olap/
 
 | Variable | Use |
 |----------|-----|
-| `SOURCE_DATABASE_URL` | Ops Postgres source for PG→MD sync and export destination preference |
-| `DATABASE_URL` | DAPP VectorDB (memories). Fallback for OLAP helpers if `SOURCE_DATABASE_URL` is unset |
+| `SOURCE_DATABASE_URL` | **Required** ops Postgres for PG→MD sync and reverse ETL export. No fallback to `DATABASE_URL` or legacy host `db`. |
+| `DATABASE_URL` | DAPP VectorDB (memories) only — never used as ops/source fallback |
 | `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination (`staging` default) |
 | `CDB_SERVICE_URL` / `CDB_API_KEY` | REST source for [`ingest_cdb.py`](../../../src/olap/data_ingestion/ingest_cdb.py) |
 
-Helpers: [`src/utils/db_clients.py`](../../../src/utils/db_clients.py) (`get_source_db_engine`, MotherDuck pipelines). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
+Helpers: [`src/utils/db_clients.py`](../../../src/utils/db_clients.py) (`get_source_db_engine` / `require_source_database_url`, MotherDuck pipelines). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
 
 ## Data ingestion (`src/olap/data_ingestion/`)
 

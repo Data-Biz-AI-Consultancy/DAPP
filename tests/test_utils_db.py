@@ -28,12 +28,18 @@ def test_get_source_db_engine_prefers_source_url(monkeypatch):
     mocked.assert_called_once_with("postgresql://src/db")
 
 
-def test_get_source_db_engine_falls_back_to_database_url(monkeypatch):
+def test_get_source_db_engine_requires_source_url(monkeypatch):
     monkeypatch.delenv("SOURCE_DATABASE_URL", raising=False)
     monkeypatch.setenv("DATABASE_URL", "postgresql://vector/db")
-    with patch("src.utils.db_clients.create_engine") as mocked:
+    with pytest.raises(RuntimeError, match="SOURCE_DATABASE_URL"):
         db.get_source_db_engine()
-    mocked.assert_called_once_with("postgresql://vector/db")
+
+
+def test_create_source_postgres_pipeline_requires_source_url(monkeypatch):
+    monkeypatch.delenv("SOURCE_DATABASE_URL", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://vector/db")
+    with pytest.raises(RuntimeError, match="SOURCE_DATABASE_URL"):
+        db.create_source_postgres_pipeline("p", "ds")
 
 
 def test_get_db_engine_alias(monkeypatch):

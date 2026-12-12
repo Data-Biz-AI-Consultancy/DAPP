@@ -23,6 +23,7 @@ dependencies = [
     "numpy==1.26.4",
     "pyarrow==17.0.0",
     "sentence-transformers==5.7.0",
+    "openai==1.75.0",
     "torch==2.6.0 ; sys_platform == 'darwin'",
     "torch==2.6.0+cpu ; sys_platform == 'linux' or sys_platform == 'win32'",
 ]

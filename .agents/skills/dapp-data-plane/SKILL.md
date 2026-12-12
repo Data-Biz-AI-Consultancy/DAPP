@@ -48,9 +48,10 @@ Local and production compose both attach to external **`jager_network`** so Jage
 | Variable | Role |
 |----------|------|
 | `DATABASE_URL` | DAPP VectorDB URL — database **`memories`** (schemas staging/embeddings/fact/episodic); `dapp` DB left empty |
-| `SOURCE_DATABASE_URL` | Ops Postgres for OLAP sync / export (Jager DB during extract) |
+| `SOURCE_DATABASE_URL` | **Required** ops Postgres for OLAP sync / export (no `@db` / `DATABASE_URL` fallback) |
 | `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination (OLAP) |
 | `DAPP_API_KEY` | Shared secret for callers (`X-API-Key` or Bearer); never commit real values |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | Memory distill / episodic (default model `gpt-4o-mini`) |
 | `EMBEDDING_MODEL` / `EMBEDDING_DEVICE` | Local embedder (default `all-mpnet-base-v2` / `cpu`) |
 | `TORCH_NUM_THREADS` / `OMP_NUM_THREADS` | Torch thread cap (Pavilion default 4) |
 | `EMBEDDING_BATCH_SIZE` / `EMBEDDING_MAX_ROWS` | Embed batch (16) and row budget (200) |

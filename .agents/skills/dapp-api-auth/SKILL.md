@@ -35,7 +35,7 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 2. Send `X-API-Key: $DAPP_API_KEY` or `Authorization: Bearer $DAPP_API_KEY` on every non-health request.
 3. Base URL (local): `http://localhost:8000` (compose maps host `8000` → container `8000`).
 4. Prefer stable paths:
-   - Memory: `/memory/embed` and `/memory/search` (distill/episodic still stubs)
+   - Memory: `/memory/ingest`, `/memory/embed`, `/memory/search`, `/memory/distill`, `/memory/episodic`
    - OLAP: `GET /run/ingest/sources`, `POST /run/ingest`, `POST /run/transform`, `POST /run/export`
 5. CDB sync into MotherDuck is initiated **from DAPP** (`POST /run/ingest` with `source=cdb` calling `CDB_SERVICE_URL` + `CDB_API_KEY`), not by granting CDB MotherDuck access.
 

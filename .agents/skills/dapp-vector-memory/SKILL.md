@@ -2,13 +2,13 @@
 name: dapp-vector-memory
 description: >-
   Use this skill when working on DAPP pgvector VectorDB: src/ai/vectordb/init schemas (staging,
-  embeddings, fact, episodic), /memory embed and search, embedding
+  embeddings, fact, episodic), /memory ingest embed search distill episodic, embedding
   dimensions, or the fresh re-ingest policy (no Jager m_* migration).
 ---
 
 # DAPP Vector Memory (pgvector)
 
-Dedicated VectorDB for Notion and other sources: staging → embeddings → distilled facts / episodic events. Owned entirely by DAPP; callers use authenticated `/memory/*` routes only.
+Dedicated VectorDB for Notion, agent HTTP ingest, and other sources: staging → embeddings → distilled facts / episodic events. Owned entirely by DAPP; callers use authenticated `/memory/*` routes only.
 
 ## Fresh store policy
 
@@ -31,14 +31,19 @@ Lineage (staging → embeddings / fact / episodic): **[`src/ai/vectordb/init/REA
 
 Init scripts run only on first volume create. To apply a fresh schema locally: `docker compose down -v` then `up` (destroys VectorDB data), or `./src/ai/vectordb/migrate.sh upgrade head` on an empty database (no init mount).
 
-## Source → staging (`src/ai/connectors/`)
+## Source → staging
 
-Writers into VectorDB `staging` live under [`src/ai/connectors/`](../../../src/ai/connectors/) — **not** `src/olap/` / MotherDuck. Run as CLI (cwd=`src/`); there is **no** HTTP trigger for connectors (removed like MCP).
+| Path | Role |
+|------|------|
+| `POST /memory/ingest` | Agents / n8n → `staging.agent_memories` (+ optional embed) |
+| [`src/ai/connectors/`](../../../src/ai/connectors/) | CLI writers (Notion / Substack) — **not** MotherDuck; no HTTP trigger |
 
 | Script | Role |
 |--------|------|
 | [`notion/vectordb.py`](../../../src/ai/connectors/notion/vectordb.py) | Ops `s_notion.pages` → `staging.notion_pages` |
 | [`substack.py`](../../../src/ai/connectors/substack.py) | Substack RSS → `staging.substack_posts` |
+
+Allowlisted sources (`MEMORY_SOURCES`): `notion_pages`, `substack_posts`, `linkedin_posts`, `agent_memories`.
 
 ## Memory API
 
@@ -46,17 +51,27 @@ Router: [`src/api/routes/memory.py`](../../../src/api/routes/memory.py), mounted
 
 | Method | Path | Status |
 |--------|------|--------|
-| `POST` | `/memory/embed` | Implemented → `embeddings` (local all-mpnet-base-v2, 768-d) |
-| `POST` | `/memory/distill` | Stub → `fact` |
-| `POST` | `/memory/episodic` | Stub → `episodic` |
-| `POST` | `/memory/search` | Implemented cosine search over `embeddings` |
+| `POST` | `/memory/ingest` | Agent write → `staging`/`embeddings.agent_memories` |
+| `POST` | `/memory/embed` | Pending staging → `embeddings` (local all-mpnet-base-v2, 768-d) |
+| `POST` | `/memory/distill` | OpenAI → `fact.memory_facts` (`OPENAI_API_KEY`) |
+| `POST` | `/memory/episodic` | OpenAI → `episodic.memory_events` (`OPENAI_API_KEY`) |
+| `POST` | `/memory/search` | Cosine search over `embeddings` |
+
+### Ingest body shape
+
+```json
+{
+  "items": [{"content": "string", "title": "optional", "category": "optional", "id": "optional", "metadata": {}}],
+  "embed": true
+}
+```
 
 ### Search body shape
 
 ```json
 {
   "query": "string",
-  "sources": ["notion_pages", "substack_posts", "linkedin_posts"],
+  "sources": ["notion_pages", "substack_posts", "linkedin_posts", "agent_memories"],
   "limit": 8
 }
 ```
@@ -65,6 +80,7 @@ Router: [`src/api/routes/memory.py`](../../../src/api/routes/memory.py), mounted
 
 - Use `get_vector_db_engine()` (`DATABASE_URL` / `VECTOR_DATABASE_URL`) for VectorDB — **not** `get_source_db_engine()` / `SOURCE_DATABASE_URL` (ops Postgres).
 - Embedder: [`src/ai/memory/embeddings.py`](../../../src/ai/memory/embeddings.py) lazy-loads `EMBEDDING_MODEL` (default `sentence-transformers/all-mpnet-base-v2`) on CPU. Idle unload is `EMBEDDING_IDLE_UNLOAD_SEC` (default 900; `0` keeps the model warm). Batch size 16, `TORCH_NUM_THREADS` default 4, row budget `EMBEDDING_MAX_ROWS` (default 200). Tests mock the embedder so CI does not download weights.
+- Distill/episodic: [`src/ai/memory/llm.py`](../../../src/ai/memory/llm.py) + OpenAI (`OPENAI_API_KEY`, optional `OPENAI_MODEL=gpt-4o-mini`). Missing key → HTTP 503.
 - Memory is HTTP-only (`/memory/*`); MCP is retired ([dapp-mcp](../dapp-mcp/SKILL.md)).
-- Keep schema changes in Alembic revisions under `src/ai/vectordb/alembic/versions/`, mirror bootstrap in `src/ai/vectordb/init/` for Docker first-boot, and document here + root [`AGENTS.md`](../../../AGENTS.md).
+- Keep schema changes in Alembic revisions under `src/ai/vectordb/alembic/versions/` (head includes `0002_agent_memories`), mirror bootstrap in `src/ai/vectordb/init/` for Docker first-boot, and document here + root [`AGENTS.md`](../../../AGENTS.md).
 - Auth details: [dapp-api-auth](../dapp-api-auth/SKILL.md). Architecture overview: [dapp-data-plane](../dapp-data-plane/SKILL.md).
