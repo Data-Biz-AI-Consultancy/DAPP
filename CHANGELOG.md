@@ -1,3 +1,10 @@
+## [1.2.2](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.1...v1.2.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* set PYTHONPATH so VectorDB migrate.sh finds db_url ([db83251](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/db83251deb01e2080c9312890b2b35a94e36b97b))
+
 ## [1.2.1](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.0...v1.2.1) (2026-12-12)
 
 
