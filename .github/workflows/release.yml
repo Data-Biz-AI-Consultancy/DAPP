@@ -220,6 +220,12 @@ jobs:
             fi
             sleep 2
           done
+          # Heal glibc collation drift on reused volumes (CREATE DATABASE needs a fresh template1).
+          for db in template1 postgres "$PGDB"; do
+            "${COMPOSE[@]}" exec -T dapp-db \
+              psql -U "$PGUSER" -d "$db" -c "ALTER DATABASE ${db} REFRESH COLLATION VERSION;" \
+              >/dev/null 2>&1 || true
+          done
           # Init scripts only run on first empty volume; ensure memories exists for upgrades.
           exists="$("${COMPOSE[@]}" exec -T dapp-db \
             psql -U "$PGUSER" -d "$PGDB" -Atc "SELECT 1 FROM pg_database WHERE datname='${MEMDB}'" | tr -d '[:space:]')"
