@@ -1,4 +1,4 @@
-"""Unit tests for Substack RSS → m_staging (no network / no DB)."""
+"""Unit tests for Substack RSS → staging (no network / no DB)."""
 
 from datetime import datetime, timedelta, timezone
 

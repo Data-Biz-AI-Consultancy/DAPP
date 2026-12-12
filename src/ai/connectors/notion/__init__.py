@@ -4,7 +4,7 @@ Run modes via ``python -m ai.connectors.notion <mode>`` (cwd=``src/``):
 
 * ``ops`` — Notion API → ``s_notion``
 * ``manual`` — Notion API → ``s_manual``
-* ``vectordb`` — ops ``s_notion.pages`` → VectorDB ``m_staging.notion_pages``
+* ``vectordb`` — ops ``s_notion.pages`` → VectorDB ``staging.notion_pages``
 """
 
 from .manual import run_ingestion as run_manual_ingestion

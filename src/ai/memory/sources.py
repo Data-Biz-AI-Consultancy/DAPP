@@ -6,7 +6,7 @@ from typing import Mapping
 
 from src.ai.memory.errors import UnknownSourceError
 
-# Table name in both m_staging and m_embeddings. Identifiers are never taken
+# Table name in both staging and embeddings. Identifiers are never taken
 # from caller input; SQL is built only from this map.
 MEMORY_SOURCES: tuple[str, ...] = (
     "notion_pages",
@@ -69,11 +69,11 @@ def pending_select_sql(source: str) -> str:
             s.category,
             s.processed,
             {extra}
-        FROM m_staging.{source} AS s
+        FROM staging.{source} AS s
         WHERE COALESCE(s.processed, 0) = 0
            OR NOT EXISTS (
                 SELECT 1
-                FROM m_embeddings.{source} AS e
+                FROM embeddings.{source} AS e
                 WHERE e.metadata->>'content_hash' = s.content_hash
            )
         ORDER BY s.created_at NULLS LAST

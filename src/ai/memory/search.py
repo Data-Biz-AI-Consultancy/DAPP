@@ -1,4 +1,4 @@
-"""Cosine similarity search over m_embeddings."""
+"""Cosine similarity search over embeddings."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def _query_source(conn, source: str, literal: str, limit: int) -> list[dict[str,
             content,
             metadata,
             (1 - (embedding <=> CAST(:query_vec AS extensions.vector))) AS score
-        FROM m_embeddings.{chosen}
+        FROM embeddings.{chosen}
         WHERE embedding IS NOT NULL
         ORDER BY embedding <=> CAST(:query_vec AS extensions.vector)
         LIMIT :limit

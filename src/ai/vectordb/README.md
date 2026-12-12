@@ -1,7 +1,7 @@
 # DAPP VectorDB schema (`src/ai/vectordb/`)
 
 Schema assets for the DAPP pgvector Postgres (`dapp-db`), colocated under `src/ai/`
-with memory + connectors. This is **DDL / migrations**, not runtime connection
+with memory + CLI staging scripts. This is **DDL / migrations**, not runtime connection
 helpers — those live in [`../../utils/db_clients.py`](../../utils/db_clients.py).
 
 | Path | Role |
@@ -14,7 +14,7 @@ Connection for migrations: `DATABASE_URL` or `VECTOR_DATABASE_URL` — **not** `
 
 ## Init SQL vs Alembic
 
-- **New Docker volume:** [`init/`](init/) scripts run once and create the memory schemas. Alembic’s initial revision [`0001_vector_memory`](alembic/versions/0001_vector_memory_bootstrap.py) applies the same SQL for non-Docker or manual installs.
+- **New Docker volume:** [`init/00_create_memories_db.sh`](init/00_create_memories_db.sh) creates database `memories` (keeps `dapp` empty) and applies [`init/memory/`](init/memory/) SQL. Alembic’s initial revision [`0001_vector_memory`](alembic/versions/0001_vector_memory_bootstrap.py) applies the same SQL when `DATABASE_URL` points at `memories`.
 - **Existing DB after Docker first boot:** stamp Alembic without re-running DDL:
 
   ```bash

@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$ROOT/src/ai/vectordb"
 
 if [[ -z "${DATABASE_URL:-}" && -z "${VECTOR_DATABASE_URL:-}" ]]; then
-  export DATABASE_URL="postgresql://dapp:dapp@localhost:5434/dapp"
+  export DATABASE_URL="postgresql://dapp:dapp@localhost:5432/memories"
 fi
 
 exec alembic -c alembic.ini "$@"

@@ -3,98 +3,124 @@
 from pathlib import Path
 from unittest.mock import patch
 
-from src.api.pipeline_runner import OLAP_PIPELINES
+from src.api.pipeline_runner import INGEST_SOURCES
 
-EXPECTED_OLAP = {
-    "ingest_buffer",
-    "ingest_zernio",
-    "ingest_linkedin",
-    "ingest_nager",
-    "ingest_cdb",
-    "ingest_cdp",
-    "ingest_reddit",
-    "ingest_meetup",
-    "ingest_eurostat",
-    "ingest_yahoo_finance_md",
-    "ingest_manual",
-    "reverse_etl",
+EXPECTED_SOURCES = {
+    "buffer",
+    "zernio",
+    "linkedin",
+    "nager",
+    "cdb",
+    "reddit",
+    "meetup",
+    "eurostat",
+    "yahoo_finance",
+    "manual",
 }
 
 
-def test_olap_pipeline_map_covers_expected():
-    assert EXPECTED_OLAP.issubset(set(OLAP_PIPELINES))
+def test_ingest_sources_cover_expected():
+    assert set(INGEST_SOURCES) == EXPECTED_SOURCES
+    assert "cdp" not in INGEST_SOURCES
 
 
-def test_olap_pipeline_scripts_exist():
+def test_ingest_source_scripts_exist():
     src = Path(__file__).resolve().parents[1] / "src"
-    for name, cmd in OLAP_PIPELINES.items():
-        # cmd like ["python", "olap/data_ingestion/ingest_buffer.py"]
-        script = src / cmd[1]
+    for name, meta in INGEST_SOURCES.items():
+        script = src / meta["script"]
         assert script.is_file(), f"{name} missing script {script}"
-        if name != "reverse_etl":
-            assert "data_ingestion" in cmd[1], name
+        assert "data_ingestion" in meta["script"], name
 
-def test_list_pipelines_includes_new_sources(client, auth_headers):
-    response = client.get("/run/pipelines", headers=auth_headers)
+
+def test_list_ingest_sources(client, auth_headers):
+    response = client.get("/run/ingest/sources", headers=auth_headers)
     assert response.status_code == 200
-    olap = set(response.json()["olap"])
-    for name in (
-        "ingest_reddit",
-        "ingest_meetup",
-        "ingest_eurostat",
-        "ingest_manual",
-    ):
-        assert name in olap
-    assert "ingest_notion_md" not in olap
+    payload = response.json()
+    ids = {item["source"] for item in payload["sources"]}
+    assert EXPECTED_SOURCES.issubset(ids)
+    assert "cdp" not in ids
+    assert "reverse_etl" not in ids
 
 
-def test_unknown_pipeline_404(client, auth_headers):
-    response = client.post("/run/ingest/does_not_exist", headers=auth_headers)
+def test_unknown_ingest_source_404(client, auth_headers):
+    response = client.post(
+        "/run/ingest",
+        headers=auth_headers,
+        json={"source": "does_not_exist"},
+    )
     assert response.status_code == 404
 
 
-def test_ingest_alias_invokes_runner(client, auth_headers):
+def test_post_ingest_invokes_runner(client, auth_headers):
     fake = {
         "status": "success",
-        "pipeline": "ingest_buffer",
+        "pipeline": "buffer",
         "duration_seconds": 0.01,
         "stdout": "ok",
         "stderr": "",
     }
-    with patch(
-        "src.api.routes.olap.run_olap_pipeline", return_value=fake
-    ) as mocked:
-        response = client.post("/run/ingest_buffer", headers=auth_headers)
+    with patch("src.api.routes.olap.run_ingest", return_value=fake) as mocked:
+        response = client.post(
+            "/run/ingest",
+            headers=auth_headers,
+            json={"source": "buffer", "table": "posts", "options": {"lookback": 7}},
+        )
     assert response.status_code == 200
-    assert response.json()["status"] == "success"
-    mocked.assert_called_once_with("ingest_buffer")
+    assert response.json()["pipeline"] == "buffer"
+    mocked.assert_called_once_with(
+        "buffer",
+        table="posts",
+        options={"lookback": 7},
+    )
 
 
-def test_generic_ingest_path(client, auth_headers):
+def test_old_ingest_aliases_gone(client, auth_headers):
+    for path in (
+        "/run/ingest_buffer",
+        "/run/ingest_cdb",
+        "/run/ingest/ingest_cdb",
+        "/run/pipelines",
+        "/run/dbt_build",
+        "/run/dbt_transform",
+        "/run/reverse_etl",
+    ):
+        if path == "/run/pipelines":
+            response = client.get(path, headers=auth_headers)
+        else:
+            response = client.post(path, headers=auth_headers)
+        assert response.status_code == 404, path
+
+
+def test_export_route(client, auth_headers):
     fake = {
         "status": "success",
-        "pipeline": "ingest_cdb",
+        "pipeline": "export",
         "duration_seconds": 0.01,
         "stdout": "",
         "stderr": "",
     }
-    with patch(
-        "src.api.routes.olap.run_olap_pipeline", return_value=fake
-    ) as mocked:
-        response = client.post("/run/ingest/ingest_cdb", headers=auth_headers)
+    with patch("src.api.routes.olap.run_export", return_value=fake) as mocked:
+        response = client.post("/run/export", headers=auth_headers)
     assert response.status_code == 200
-    mocked.assert_called_once_with("ingest_cdb")
-
-
-def test_dbt_transform_alias(client, auth_headers):
-    fake = {
-        "status": "success",
-        "pipeline": "dbt_build",
-        "duration_seconds": 0.01,
-        "stdout": "",
-        "stderr": "",
-    }
-    with patch("src.api.routes.olap.run_dbt_build", return_value=fake) as mocked:
-        response = client.post("/run/dbt_transform", headers=auth_headers)
-    assert response.status_code == 200
+    assert response.json()["pipeline"] == "export"
     mocked.assert_called_once()
+
+
+def test_transform_route(client, auth_headers):
+    fake = {
+        "status": "success",
+        "pipeline": "transform",
+        "duration_seconds": 0.01,
+        "stdout": "",
+        "stderr": "",
+    }
+    with patch("src.api.routes.olap.run_transform", return_value=fake) as mocked:
+        response = client.post("/run/transform", headers=auth_headers)
+    assert response.status_code == 200
+    assert response.json()["pipeline"] == "transform"
+    mocked.assert_called_once()
+
+
+def test_mcp_gone(client):
+    response = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"})
+    assert response.status_code == 404

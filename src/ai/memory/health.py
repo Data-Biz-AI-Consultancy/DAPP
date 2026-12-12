@@ -1,4 +1,4 @@
-"""VectorDB readiness for /memory callers and the memory_health MCP tool."""
+"""VectorDB readiness for /memory callers."""
 
 from __future__ import annotations
 

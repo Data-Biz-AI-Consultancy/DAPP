@@ -12,7 +12,7 @@ class MemoryStoreError(RuntimeError):
 
 
 class UnknownSourceError(ValueError):
-    """Caller named a memory source outside the m_* allowlist."""
+    """Caller named a memory source outside the memory allowlist."""
 
 
 class EmbeddingDimError(ValueError):

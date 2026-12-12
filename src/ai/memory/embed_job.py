@@ -1,4 +1,4 @@
-"""Embed pending m_staging rows into the matching m_embeddings tables."""
+"""Embed pending staging rows into the matching embeddings tables."""
 
 from __future__ import annotations
 
@@ -144,7 +144,7 @@ def _upsert_embedding(conn, source: str, content_hash: str, content: str, row: M
         raise MemoryStoreError("Refusing to write an unknown embedding table")
     statement = text(
         f"""
-        INSERT INTO m_embeddings.{source} (id, content, metadata, embedding)
+        INSERT INTO embeddings.{source} (id, content, metadata, embedding)
         VALUES (
             :id,
             :content,
@@ -174,7 +174,7 @@ def _mark_processed(conn, source: str, content_hash: str) -> None:
     conn.execute(
         text(
             f"""
-            UPDATE m_staging.{source}
+            UPDATE staging.{source}
             SET processed = 1
             WHERE content_hash = :content_hash
             """

@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("manual", help="Notion API → ops Postgres s_manual")
     sub.add_parser(
         "vectordb",
-        help="Ops s_notion.pages → VectorDB m_staging.notion_pages",
+        help="Ops s_notion.pages → VectorDB staging.notion_pages",
     )
 
     args = parser.parse_args(argv)

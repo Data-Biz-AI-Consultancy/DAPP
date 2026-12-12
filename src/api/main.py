@@ -1,14 +1,13 @@
 import logging
 import os
 import time
-from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Request
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
-from src.api.auth import enforce_api_key, require_api_key
-from src.api.routes import connectors, memory, olap
-from src.mcp.server import mcp, mcp_http_app
+from src.api.auth import require_api_key
+from src.api.routes import memory, olap
 
 logging.basicConfig(
     level=logging.INFO,
@@ -16,24 +15,78 @@ logging.basicConfig(
 )
 logger = logging.getLogger("dapp")
 
-
-def _is_mcp_path(path: str) -> bool:
-    return path == "/mcp" or path.startswith("/mcp/")
-
-
-@asynccontextmanager
-async def _lifespan(_app: FastAPI):
-    # Mounted MCP sub-apps do not run their own lifespan.
-    async with mcp.session_manager.run():
-        yield
-
+OPENAPI_TAGS = [
+    {
+        "name": "Data Ingestion",
+        "description": "MotherDuck OLAP ingest (`GET /run/ingest/sources`, `POST /run/ingest`).",
+    },
+    {
+        "name": "Data Transformation",
+        "description": "OLAP transformation against MotherDuck (`POST /run/transform`).",
+    },
+    {
+        "name": "export",
+        "description": "MotherDuck → ops Postgres export (`POST /run/export`).",
+    },
+    {
+        "name": "memory",
+        "description": "Vector memory embed and search over pgvector.",
+    },
+    {
+        "name": "health",
+        "description": "Liveness and readiness probes (no API key).",
+    },
+]
 
 app = FastAPI(
     title="DAPP",
-    description="Headless data control plane: PG Vector memories, MCP, and MotherDuck OLAP",
+    description=(
+        "Headless data control plane: pgvector memories and MotherDuck OLAP.\n\n"
+        "Authenticate with `X-API-Key` or `Authorization: Bearer` using `DAPP_API_KEY` "
+        "(except `/healthz` and `/readyz`).\n\n"
+        "Groups: **Data Ingestion**, **Data Transformation**, **export**, "
+        "**memory**, **health**. Memory is HTTP-only (`/memory/*`); no MCP, connectors HTTP, or ML."
+    ),
     version=os.getenv("DAPP_VERSION", "0.1.0"),
-    lifespan=_lifespan,
+    openapi_tags=OPENAPI_TAGS,
 )
+
+
+def custom_openapi():
+    if app.openapi_schema:
+        return app.openapi_schema
+    schema = get_openapi(
+        title=app.title,
+        version=app.version,
+        description=app.description,
+        routes=app.routes,
+        tags=app.openapi_tags,
+    )
+    components = schema.setdefault("components", {})
+    components["securitySchemes"] = {
+        "ApiKeyAuth": {
+            "type": "apiKey",
+            "in": "header",
+            "name": "X-API-Key",
+            "description": "Shared secret from DAPP_API_KEY",
+        },
+        "BearerAuth": {
+            "type": "http",
+            "scheme": "bearer",
+            "description": "Same DAPP_API_KEY as a Bearer token",
+        },
+    }
+    schema["security"] = [{"ApiKeyAuth": []}, {"BearerAuth": []}]
+    for path in ("/healthz", "/readyz"):
+        path_item = schema.get("paths", {}).get(path) or {}
+        for operation in path_item.values():
+            if isinstance(operation, dict):
+                operation["security"] = []
+    app.openapi_schema = schema
+    return schema
+
+
+app.openapi = custom_openapi
 
 
 @app.middleware("http")
@@ -41,24 +94,6 @@ async def log_requests(request: Request, call_next):
     start = time.time()
     path = request.url.path
     method = request.method
-    if _is_mcp_path(path):
-        try:
-            enforce_api_key(
-                request.headers.get("x-api-key"),
-                request.headers.get("authorization"),
-            )
-        except HTTPException as exc:
-            logger.info(
-                "%s %s -> %s (%.3fs)",
-                method,
-                path,
-                exc.status_code,
-                time.time() - start,
-            )
-            return JSONResponse(
-                status_code=exc.status_code,
-                content={"detail": exc.detail},
-            )
     try:
         response = await call_next(request)
         logger.info(
@@ -74,7 +109,7 @@ async def log_requests(request: Request, call_next):
         raise
 
 
-@app.get("/healthz")
+@app.get("/healthz", tags=["health"])
 async def healthz():
     """Liveness — process is up (no dependency checks)."""
     return {
@@ -84,7 +119,7 @@ async def healthz():
     }
 
 
-@app.get("/readyz")
+@app.get("/readyz", tags=["health"])
 async def readyz():
     """Readiness — VectorDB reachable when DATABASE_URL is set."""
     database_url = os.getenv("DATABASE_URL", "").strip()
@@ -117,16 +152,5 @@ app.include_router(
 app.include_router(
     olap.router,
     prefix="/run",
-    tags=["olap"],
     dependencies=[Depends(require_api_key)],
 )
-app.include_router(
-    connectors.router,
-    prefix="/run/connectors",
-    tags=["connectors"],
-    dependencies=[Depends(require_api_key)],
-)
-# FastMCP serves streamable HTTP at /mcp. Mounting the sub-app at "/" keeps
-# that path (a mount at /mcp would publish /mcp/mcp). Registered last so
-# /healthz, /memory, and /run match first.
-app.mount("/", mcp_http_app)
