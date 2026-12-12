@@ -2,9 +2,9 @@
 name: dapp-data-plane
 description: >-
   Use this skill when orienting on DAPP architecture: ownership boundary (VectorDB,
-  MotherDuck OLAP, file-based skills, authenticated API), local ports, env contract
-  overview, and which sibling skill to open for vector memory, MotherDuck, skills,
-  API auth, or ML work.
+  MotherDuck OLAP, file-based skills, private lake, authenticated API), local ports,
+  env contract overview, and which sibling skill to open for vector memory, MotherDuck,
+  skills, private lake, API auth, or ML work.
 ---
 
 # DAPP Data Plane (Overview)
@@ -15,10 +15,11 @@ Slim orientation skill. For actionable runbooks, open the sibling skills linked 
 
 1. **PG Vector memories** — dedicated `dapp-db` (pgvector). See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
 2. **MotherDuck control plane** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/) (OLAP-only). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
-3. **Agent skills volume** — file packages on `dapp_skills` → `/data/skills`. See [dapp-skills](../dapp-skills/SKILL.md).
-4. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
-5. **MCP** — retired ([dapp-mcp](../dapp-mcp/SKILL.md)); memory is `/memory/*` HTTP only.
-6. **ML** — retired for now ([dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md)); do not re-add without an explicit decision.
+3. **Agent skills** — file packages on `dapp_skills` → `/data/skills` or lake `skills/` via `SKILLS_BACKEND`. See [dapp-skills](../dapp-skills/SKILL.md).
+4. **Private data lake** — MinIO/R2 (`LAKE_S3_*`): Iceberg `warehouse/`, Hermes zone, landing `raw/`, optional S3 skills. See [dapp-private-lake](../dapp-private-lake/SKILL.md).
+5. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
+6. **MCP** — retired ([dapp-mcp](../dapp-mcp/SKILL.md)); memory is `/memory/*` HTTP only.
+7. **ML** — retired for now ([dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md)); do not re-add without an explicit decision.
 
 ## What DAPP does not own
 
@@ -34,6 +35,7 @@ Callers (n8n, CDB, AI clients) use **HTTP + `DAPP_API_KEY`** (`X-API-Key` and/or
 |---------|------|-----------|
 | `dapp-api` | `8000` | `8000` |
 | `dapp-db` | `5432` | `5432` |
+| `dapp-minio` (optional lake) | `9000` / `9001` | `9000` / `9001` |
 
 Local and production compose both attach to external **`jager_network`** so Jager n8n resolves `http://dapp-api:8000`. Create the network once (`docker network create jager_network || true`) before `docker compose up`. Canonical compose/Dockerfile at repo root: [`Dockerfile`](../../../Dockerfile), [`docker-compose.yml`](../../../docker-compose.yml), [`docker-compose.production.yml`](../../../docker-compose.production.yml).
 
@@ -61,16 +63,19 @@ Local and production compose both attach to external **`jager_network`** so Jage
 | `HF_HOME` | Hugging Face cache (compose volume `/models/huggingface`) |
 | `CDB_SERVICE_URL` / `CDB_API_KEY` | CDB REST for ingest `source=cdb` |
 | `SKILLS_ROOT` | Agent skills directory (compose default `/data/skills` on volume `dapp_skills`) |
+| `SKILLS_BACKEND` | `local` (volume) or `s3` (lake prefix `skills/{name}/`) |
+| `LAKE_S3_*` | Private data lake (MinIO locally; R2/S3-swappable). Helpers: [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py) |
+| `LAKEKEEPER_URL` | Optional Iceberg REST catalog (not started in compose) |
 
-Full local template: [`.env.example`](../../../.env.example). Details: [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md), [dapp-skills](../dapp-skills/SKILL.md).
+Full local template: [`.env.example`](../../../.env.example). Details: [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md), [dapp-skills](../dapp-skills/SKILL.md), [dapp-private-lake](../dapp-private-lake/SKILL.md).
 
 ## Layout map
 
 ```
-src/api/          FastAPI control plane (auth, /memory, /skills, /run)
+src/api/          FastAPI control plane (auth, /memory, /skills, /lake, /run)
 src/olap/         MotherDuck: data_ingestion/ + dbt/ + reverse_etl.py
 src/ai/           AI workloads: connectors/, memory/, skills/ (file packages)
-src/utils/        Runtime clients (`db_clients.py`: source PG / VectorDB / MotherDuck)
+src/utils/        Runtime clients (db_clients.py, lake_s3.py when present)
 src/ai/vectordb/init/          first-boot VectorDB bootstrap (Docker)
 src/ai/vectordb/alembic/       Alembic migrations (DATABASE_URL); see src/ai/vectordb/README.md
 Dockerfile + docker-compose*.yml   container definitions (build context = repo root)

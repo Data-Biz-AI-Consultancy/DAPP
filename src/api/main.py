@@ -7,7 +7,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from src.api.auth import require_api_key
-from src.api.routes import memory, olap, skills
+from src.api.routes import lake, memory, olap, skills
 
 logging.basicConfig(
     level=logging.INFO,
@@ -37,6 +37,13 @@ OPENAPI_TAGS = [
         "description": "File-based agent skill packages (list/get/upsert/download/delete).",
     },
     {
+        "name": "lake",
+        "description": (
+            "Private data lake: Hermes backups, landing objects under raw/, "
+            "and Iceberg query scaffold."
+        ),
+    },
+    {
         "name": "health",
         "description": "Liveness and readiness probes (no API key).",
     },
@@ -49,8 +56,9 @@ app = FastAPI(
         "Authenticate with `X-API-Key` or `Authorization: Bearer` using `DAPP_API_KEY` "
         "(except `/healthz` and `/readyz`).\n\n"
         "Groups: **Data Ingestion**, **Data Transformation**, **export**, "
-        "**memory**, **skills**, **health**. Memory is HTTP-only (`/memory/*`); "
-        "skills are file packages under `/skills`; no MCP, connectors HTTP, or ML."
+        "**memory**, **skills**, **lake**, **health**. Memory is HTTP-only (`/memory/*`); "
+        "skills are file packages under `/skills`; private lake under `/lake`; "
+        "no MCP, connectors HTTP, or ML."
     ),
     version=os.getenv("DAPP_VERSION", "0.1.0"),
     openapi_tags=OPENAPI_TAGS,
@@ -158,6 +166,12 @@ app.include_router(
     skills.router,
     prefix="/skills",
     tags=["skills"],
+    dependencies=[Depends(require_api_key)],
+)
+app.include_router(
+    lake.router,
+    prefix="/lake",
+    tags=["lake"],
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(

@@ -17,7 +17,7 @@ class SkillPackage(TypedDict):
 
 
 class SkillsStore(Protocol):
-    """Backend for skill packages (local volume now; object store later)."""
+    """Backend for skill packages (local volume or S3 ``skills/{name}/``)."""
 
     def list(self) -> list[SkillSummary]:
         """List skills with name + description from SKILL.md frontmatter."""

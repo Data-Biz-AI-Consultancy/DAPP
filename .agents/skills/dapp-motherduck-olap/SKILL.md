@@ -76,4 +76,12 @@ Optional `table` / `options` are passed to the subprocess as `DAPP_INGEST_TABLE`
 2. Register the public `source` id in `INGEST_SOURCES` in [`pipeline_runner.py`](../../../src/api/pipeline_runner.py).
 3. Update this skill + [`src/olap/data_ingestion/README.md`](../../../src/olap/data_ingestion/README.md).
 
+## Private lake Iceberg extension (not `/run`)
+
+MotherDuck remains the OLAP control plane for ingest/transform/export. The private lake `warehouse/` prefix is an **owned Iceberg extension** on MinIO/R2 (see [dapp-private-lake](../dapp-private-lake/SKILL.md)):
+
+- Query path today: authenticated **`POST /lake/query`** (DuckDB against `LAKE_S3_*`; optional `LAKEKEEPER_URL`).
+- Do **not** route lake queries through `/run/*`; do not give callers raw lake credentials.
+- Native MotherDuck Iceberg attach may come later; Phase 1 is DAPP-mediated only.
+
 Auth: [dapp-api-auth](../dapp-api-auth/SKILL.md). Overview: [dapp-data-plane](../dapp-data-plane/SKILL.md).

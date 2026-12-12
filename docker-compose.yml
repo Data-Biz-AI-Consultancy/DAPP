@@ -70,6 +70,17 @@ services:
       HF_HOME: /models/huggingface
       SENTENCE_TRANSFORMERS_HOME: /models/huggingface
       SKILLS_ROOT: ${SKILLS_ROOT:-/data/skills}
+      # Private data lake (optional at boot — no depends_on dapp-minio).
+      # LAKE_S3_* is R2/S3-swappable; local default points at dapp-minio.
+      SKILLS_BACKEND: ${SKILLS_BACKEND:-local}
+      LAKE_S3_ENDPOINT: ${LAKE_S3_ENDPOINT:-http://dapp-minio:9000}
+      LAKE_S3_ACCESS_KEY: ${LAKE_S3_ACCESS_KEY:-dappminio}
+      LAKE_S3_SECRET_KEY: ${LAKE_S3_SECRET_KEY:-dappminio-secret}
+      LAKE_S3_BUCKET: ${LAKE_S3_BUCKET:-dapp-private}
+      LAKE_S3_REGION: ${LAKE_S3_REGION:-us-east-1}
+      LAKE_S3_PATH_STYLE: ${LAKE_S3_PATH_STYLE:-true}
+      # Optional Iceberg REST catalog (not started locally — stub only).
+      LAKEKEEPER_URL: ${LAKEKEEPER_URL:-}
     volumes:
       - dapp_hf_cache:/models/huggingface
       - dapp_skills:/data/skills
@@ -80,8 +91,77 @@ services:
     depends_on:
       dapp-db:
         condition: service_healthy
+    # Lake is optional: do NOT depends_on dapp-minio.
+
+  # Private data lake — S3-compatible object store (MinIO single-node).
+  # Official docker.io/minio/minio and minio/mc were removed from Docker Hub
+  # (pull access denied / 404). Use alpine/minio RELEASE mirror + Bitnami Legacy mc.
+  # LAKE_S3_* swaps to R2/S3. Bucket layout on LAKE_S3_BUCKET (default dapp-private):
+  #   warehouse/                         Iceberg (MotherDuck extension; Phase 1 scaffold)
+  #   hermes/{instance_id}/backups|memories|skills
+  #   raw/                               landing files
+  #   skills/{name}/                     live SkillsStore (when SKILLS_BACKEND=s3)
+  dapp-minio:
+    image: alpine/minio:RELEASE.2025-10-15T17-29-55Z
+    # Image defaults to uid minio; named volume /data is root-owned.
+    user: "0:0"
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${LAKE_S3_ACCESS_KEY:-dappminio}
+      MINIO_ROOT_PASSWORD: ${LAKE_S3_SECRET_KEY:-dappminio-secret}
+    ports:
+      - "${DAPP_MINIO_API_PORT:-9000}:9000"
+      - "${DAPP_MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - dapp_minio_data:/data
+    networks:
+      - jager_network
+    # alpine/minio ships wget (busybox), not curl.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # One-shot bucket bootstrap (idempotent). Manual alternative with host mc:
+  #   mc alias set local http://127.0.0.1:9000 "$LAKE_S3_ACCESS_KEY" "$LAKE_S3_SECRET_KEY"
+  #   mc mb --ignore-existing local/dapp-private
+  dapp-minio-init:
+    image: bitnamilegacy/minio-client:2025.7.21-debian-12-r3
+    depends_on:
+      - dapp-minio
+    environment:
+      LAKE_S3_ACCESS_KEY: ${LAKE_S3_ACCESS_KEY:-dappminio}
+      LAKE_S3_SECRET_KEY: ${LAKE_S3_SECRET_KEY:-dappminio-secret}
+      LAKE_S3_BUCKET: ${LAKE_S3_BUCKET:-dapp-private}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        i=0
+        until mc alias set local http://dapp-minio:9000 "$$LAKE_S3_ACCESS_KEY" "$$LAKE_S3_SECRET_KEY"; do
+          i=$$((i+1))
+          if [ $$i -gt 30 ]; then echo "minio not ready"; exit 1; fi
+          sleep 1
+        done
+        mc mb --ignore-existing "local/$$LAKE_S3_BUCKET"
+        # Zone prefixes (empty markers keep layout discoverable in consoles).
+        printf '' | mc pipe "local/$$LAKE_S3_BUCKET/warehouse/.keep" || true
+        printf '' | mc pipe "local/$$LAKE_S3_BUCKET/raw/.keep" || true
+        printf '' | mc pipe "local/$$LAKE_S3_BUCKET/skills/.keep" || true
+        printf '' | mc pipe "local/$$LAKE_S3_BUCKET/hermes/.keep" || true
+        echo "lake bucket ready: $$LAKE_S3_BUCKET"
+    networks:
+      - jager_network
+    restart: "no"
+
+  # Lakekeeper (Iceberg REST catalog) is not started here — set LAKEKEEPER_URL when
+  # an external catalog is available. Adding it would need Postgres + config that
+  # complicates CI smoke; Phase 1 uses warehouse/ keys via S3 only.
 
 volumes:
   dapp_pgdata:
   dapp_hf_cache:
   dapp_skills:
+  dapp_minio_data:
