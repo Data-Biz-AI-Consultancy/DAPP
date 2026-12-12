@@ -1,7 +1,7 @@
 # DAPP VectorDB schema (`src/ai/vectordb/`)
 
 Schema assets for the DAPP pgvector Postgres (`dapp-db`), colocated under `src/ai/`
-with memory + connectors. This is **DDL / migrations**, not runtime connection
+with memory + CLI staging scripts. This is **DDL / migrations**, not runtime connection
 helpers — those live in [`../../utils/db_clients.py`](../../utils/db_clients.py).
 
 | Path | Role |

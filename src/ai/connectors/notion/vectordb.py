@@ -1,7 +1,7 @@
 """Stage Notion pages into VectorDB `m_staging` for AI memory (not MotherDuck).
 
 Reads ops Postgres `s_notion.pages` via SOURCE_DATABASE_URL (filled by
-`POST /run/connectors/notion?mode=ops`), then upserts into DAPP VectorDB
+``python -m ai.connectors.notion ops``), then upserts into DAPP VectorDB
 `m_staging.notion_pages` via DATABASE_URL / VECTOR_DATABASE_URL.
 """
 

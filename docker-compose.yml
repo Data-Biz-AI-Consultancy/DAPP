@@ -1,4 +1,77 @@
-# Thin wrapper so `docker compose up` works from the repo root.
-# Canonical files live under docker/.
-include:
-  - path: docker/docker-compose.yml
+# Run from repo root:
+#   docker network create jager_network || true
+#   docker compose up -d --build
+#
+# Joins external jager_network so Jager n8n can resolve http://dapp-api:8000
+# (same contract as docker-compose.production.yml).
+
+networks:
+  jager_network:
+    external: true
+
+services:
+  dapp-db:
+    image: pgvector/pgvector:pg15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dapp}
+      POSTGRES_DB: ${POSTGRES_DB:-dapp}
+    ports:
+      - "5434:5432"
+    volumes:
+      - dapp_pgdata:/var/lib/postgresql/data
+      - ./src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - jager_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dapp} -d ${POSTGRES_DB:-dapp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  dapp-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8000"
+    environment:
+      # DAPP VectorDB (memories) — owned by this stack
+      DATABASE_URL: ${DATABASE_URL:-postgresql://dapp:dapp@dapp-db:5432/dapp}
+      # Source Postgres for OLAP sync / reverse ETL (Jager ops DB during extract)
+      SOURCE_DATABASE_URL: ${SOURCE_DATABASE_URL:-}
+      MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN:-}
+      MOTHERDUCK_DATABASE: ${MOTHERDUCK_DATABASE:-staging}
+      DAPP_API_KEY: ${DAPP_API_KEY:-change-me-local-only}
+      CDB_SERVICE_URL: ${CDB_SERVICE_URL:-http://cdb-api:8000}
+      CDB_API_KEY: ${CDB_API_KEY:-}
+      NOTION_API_KEY: ${NOTION_API_KEY:-}
+      NOTION_MANUAL_INGESTION_PAGE_ID: ${NOTION_MANUAL_INGESTION_PAGE_ID:-}
+      BUFFER_API_KEY: ${BUFFER_API_KEY:-}
+      ZERNIO_API_KEY: ${ZERNIO_API_KEY:-}
+      LINKEDIN_ACCESS_TOKEN: ${LINKEDIN_ACCESS_TOKEN:-}
+      LINKEDIN_MEMBER_DATA_PORTABILITY_API_TOKEN: ${LINKEDIN_MEMBER_DATA_PORTABILITY_API_TOKEN:-}
+      LINKEDIN_API_VERSION: ${LINKEDIN_API_VERSION:-202312}
+      LINKEDIN_RESTLI_PROTOCOL_VERSION: ${LINKEDIN_RESTLI_PROTOCOL_VERSION:-2.0.0}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-mpnet-base-v2}
+      EMBEDDING_DEVICE: ${EMBEDDING_DEVICE:-cpu}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-16}
+      EMBEDDING_IDLE_UNLOAD_SEC: ${EMBEDDING_IDLE_UNLOAD_SEC:-900}
+      EMBEDDING_MAX_ROWS: ${EMBEDDING_MAX_ROWS:-200}
+      TORCH_NUM_THREADS: ${TORCH_NUM_THREADS:-4}
+      OMP_NUM_THREADS: ${OMP_NUM_THREADS:-4}
+      HF_HOME: /models/huggingface
+      SENTENCE_TRANSFORMERS_HOME: /models/huggingface
+    volumes:
+      - dapp_hf_cache:/models/huggingface
+    # Optional cap for an 8 GB DAPP-only host. Raise with DAPP_API_MEM_LIMIT.
+    mem_limit: ${DAPP_API_MEM_LIMIT:-4g}
+    networks:
+      - jager_network
+    depends_on:
+      dapp-db:
+        condition: service_healthy
+
+volumes:
+  dapp_pgdata:
+  dapp_hf_cache:

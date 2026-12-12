@@ -16,10 +16,6 @@ beautifulsoup4==4.12.3
 pandas==2.2.2
 numpy==1.26.4
 pyarrow==17.0.0
-mcp==1.10.1
-sse-starlette==1.8.2
-pydantic-settings==2.11.0
-sqlglot==30.33.0
 sentence-transformers==5.7.0
 # CPU wheels. Linux/Windows resolve +cpu from the PyTorch CPU index
 # (UV_TORCH_BACKEND=cpu). macOS uses the PyPI wheel.

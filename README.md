@@ -1,78 +1,87 @@
 # DAPP
 
-Headless data control plane for the Jager ecosystem (VectorDB, MotherDuck OLAP, authenticated API, and MCP).
+Headless data control plane for the Jager ecosystem (VectorDB, MotherDuck OLAP, authenticated HTTP API).
 
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
 
 ## Responsibilities
 
 1. **PG Vector** — dedicated VectorDB (Notion and other sources; distillation + episodic memories)
-2. **MotherDuck control plane** — dlt / dbt ownership of OLAP
+2. **MotherDuck control plane** — dlt ingest, OLAP transformation, reverse export
 3. **API** — the only way other apps (Jager n8n, CDB, etc.) interact with (1) and (2)
 
-Callers use authenticated HTTP only. Memory data is **not** migrated from Jager — re-ingest into the empty VectorDB.
+Callers use authenticated HTTP only. Memory data is **not** migrated from Jager — re-ingest into the empty VectorDB. No MCP; no ML in the active surface.
 
 ## Local stack
 
-Docker files live under [`docker/`](docker/) (see [`docker/README.md`](docker/README.md)). A root [`docker-compose.yml`](docker-compose.yml) includes that stack so `docker compose up` still works from the repo root.
+Docker definitions live at the repo root: [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`docker-compose.production.yml`](docker-compose.production.yml). Build context is the repository root.
 
 ```bash
 cp .env.example .env
 # Optional while dual-running with Jager: set SOURCE_DATABASE_URL to Jager Postgres
 docker network create jager_network || true
 docker compose up -d --build
-# VectorDB: localhost:5434 ; API + MCP: localhost:8002
+# VectorDB: localhost:5434 ; API: localhost:8002
 ./src/ai/vectordb/migrate.sh stamp head   # first volume only
 curl http://localhost:8002/healthz
-curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/pipelines
+curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/ingest/sources
 ```
 
-Local compose attaches `dapp-api` / `dapp-db` to external `jager_network` so Jager n8n can call `http://dapp-api:8000` (use the same `DAPP_API_KEY` in both stacks). Details: [`docker/README.md`](docker/README.md).
+Local compose attaches `dapp-api` / `dapp-db` to external `jager_network` so Jager n8n can call `http://dapp-api:8000` (use the same `DAPP_API_KEY` in both stacks).
 
 | Service | Host port | Notes |
 |---------|-----------|--------|
 | `dapp-api` | `8002` | FastAPI (`src/api`); bridge DNS `dapp-api:8000` |
 | `dapp-db` | `5434` | pgvector Postgres; first boot [`src/ai/vectordb/init/`](src/ai/vectordb/init/), upgrades via [`src/ai/vectordb/alembic/`](src/ai/vectordb/alembic/) |
 
+`dapp-api` lazy-loads the local embedding model. Weights cache in the `dapp_hf_cache` volume (`HF_HOME=/models/huggingface`). `mem_limit` defaults to `4g` (`DAPP_API_MEM_LIMIT`). The image installs CPU torch (`uv --torch-backend cpu`).
+
+### Alongside Jager n8n
+
+1. Create `jager_network` (once).
+2. Start Jager app stack (`db` + `n8n`) so n8n is on that network.
+3. Start this DAPP stack (above).
+4. Set the **same** `DAPP_API_KEY` in Jager `.env` (n8n) and DAPP `.env`.
+5. From n8n: `wget -qO- http://dapp-api:8000/healthz`.
+
 ## Auth
 
-All non-health routes, including `/mcp`, require `DAPP_API_KEY` via `X-API-Key` and/or `Authorization: Bearer`.
+All non-health routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorization: Bearer`. Swagger `/docs` exposes Authorize for both schemes.
 
-## Memory and MCP
+## Memory
 
-`POST /memory/embed` and `POST /memory/search` run a local `all-mpnet-base-v2` model (768-d) against `dapp-db`. The model loads on first use and unloads after `EMBEDDING_IDLE_UNLOAD_SEC` (default 900). `/memory/distill` and `/memory/episodic` stay stubs.
+`POST /memory/embed` and `POST /memory/search` run a local `all-mpnet-base-v2` model (768-d) against `dapp-db`. The model loads on first use and unloads after `EMBEDDING_IDLE_UNLOAD_SEC` (default 900). `/memory/distill` and `/memory/episodic` stay stubs. Source → staging scripts under [`src/ai/connectors/`](src/ai/connectors/) are CLI-only (no HTTP trigger).
 
-MCP is on the same API: streamable HTTP `http://localhost:8002/mcp`, or stdio `python -m src.mcp` from the repo root (`PYTHONPATH=.`). Tools and the guarded SQL contract: [`.agents/skills/dapp-mcp/SKILL.md`](.agents/skills/dapp-mcp/SKILL.md).
+On an 8 GB DAPP-only host, keep `TORCH_NUM_THREADS=4` and embed batch 16.
 
-On an 8 GB DAPP-only host, keep `TORCH_NUM_THREADS=4` and embed batch 16. Compose sets `dapp-api` `mem_limit` from `DAPP_API_MEM_LIMIT` (default `4g`). The Hugging Face cache is the `dapp_hf_cache` volume.
+## MotherDuck HTTP surface
 
-## MotherDuck batch (in repo now)
+| Method | Path | Role |
+|--------|------|------|
+| `GET` | `/run/ingest/sources` | Catalog of ingest `source` ids |
+| `POST` | `/run/ingest` | Body `{ "source", "table?", "options?" }` |
+| `POST` | `/run/transform` | OLAP data transformation |
+| `POST` | `/run/export` | MotherDuck → ops Postgres |
+
+Ingest sources: `buffer`, `zernio`, `linkedin`, `nager`, `cdb`, `reddit`, `meetup`, `eurostat`, `yahoo_finance`, `manual` (`cdb` covers CDB/CDP; no separate `cdp`).
 
 Copied from Jager `src/dapp` (Jager left unchanged for now):
 
 - [`src/olap/`](src/olap/) — dlt ingest + reverse ETL
-- [`src/olap/dbt/`](src/olap/dbt/) — MotherDuck transforms (OLAP-only; not used by AI connectors)
-- [`src/utils/db_clients.py`](src/utils/db_clients.py) — runtime engines / dlt destinations (`get_source_db_engine`, `get_vector_db_engine`, …)
-
-Jager-compatible triggers (also under auth):
-
-- `POST /run/ingest_buffer`, `/run/ingest_cdb`, `/run/ingest_linkedin`, …
-- `POST /run/dbt_build` (alias `/run/dbt_transform`)
-- `POST /run/ingest/{pipeline}` — generic form
-- `GET /run/pipelines` — list known jobs
+- [`src/olap/dbt/`](src/olap/dbt/) — MotherDuck transforms (engine behind `/run/transform`; not used by AI staging scripts)
+- [`src/utils/db_clients.py`](src/utils/db_clients.py) — runtime engines / dlt destinations
 
 ML routes (`src/ml/`) are **retired** for now — no active use case.
 
-`SOURCE_DATABASE_URL` points at the Jager ops Postgres for sync/reverse-ETL during the extract. `DATABASE_URL` is DAPP’s own VectorDB.
+`SOURCE_DATABASE_URL` points at the Jager ops Postgres for sync/export during the extract. `DATABASE_URL` is DAPP’s own VectorDB.
 
 ## Layout
 
-- `src/api/` — FastAPI control plane (`/memory`, `/run`, `/mcp`)
-- `src/mcp/` — MCP tools (streamable HTTP and `python -m src.mcp`)
-- `src/ai/` — source connectors (`connectors/` → staging) and post-staging memory jobs (`memory/`)
+- `src/api/` — FastAPI control plane (`/memory`, `/run`)
+- `src/ai/` — CLI staging scripts (`connectors/`) and post-staging memory jobs (`memory/`)
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
-- `src/ai/vectordb/` — VectorDB [init bootstrap](src/ai/vectordb/init/README.md) + [Alembic migrations](src/ai/vectordb/README.md) (`m_staging` → embeddings / fact / episodic)
-- `docker/` — Dockerfile + compose ([`docker/README.md`](docker/README.md))
+- `src/ai/vectordb/` — VectorDB [init bootstrap](src/ai/vectordb/init/README.md) + [Alembic migrations](src/ai/vectordb/README.md)
+- `Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml` — container definitions at repo root
 - [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/)
 
 ## Tests & CI
@@ -91,6 +100,20 @@ GitHub Actions:
 
 Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
+### Production / Den
+
+Den (or any VPS) should **pull** the GHCR image — not rebuild the API. Compose path moved to repo root (update Den/Jager-Deployment if it still points at `docker/docker-compose.production.yml`):
+
+```bash
+# Sparse checkout needs compose files + src/ai/vectordb/
+docker network create jager_network || true
+export DAPP_IMAGE_TAG=v1.0.0   # or production
+# set DAPP_API_KEY, MOTHERDUCK_TOKEN, POSTGRES_PASSWORD (see .env.production.example)
+docker compose -f docker-compose.production.yml -p dapp up -d
+curl -fsS http://localhost:8002/healthz
+curl -fsS http://localhost:8002/readyz
+```
+
 ### Production checklist (before cutting a release)
 
 1. CI green on `main` (pytest + Docker validate + staging publish).
@@ -98,10 +121,15 @@ Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 3. GHCR package readable by Den runner PAT (org package permissions).
 4. Run **Actions → Release (production) → Run workflow** (Conventional Commits since last tag).
 5. Deploy separately via **Jager-Deployment** (manual dispatch / pin `DAPP_IMAGE_TAG=vX.Y.Z`) — DAPP Release does not auto-dispatch.
-6. Den pulls `docker/docker-compose.production.yml` with **pinned** `DAPP_IMAGE_TAG=vX.Y.Z` on `jager_network` (`:production` is a floating alias only).
+6. Den pulls `docker-compose.production.yml` with **pinned** `DAPP_IMAGE_TAG=vX.Y.Z` on `jager_network` (`:production` is a floating alias only).
 7. Smoke: `/healthz` + `/readyz` on the API.
 
 **Tag policy:** merge to `main` → GHCR `:staging` (float); production release → pin `vX.Y.Z` on the VPS (store in Jager-Deployment `DAPP_IMAGE_TAG` variable for rollbacks).
+
+| Tag | When |
+|-----|------|
+| `staging`, `sha-<short>`, `sha-<full>` | After CI passes on push to `main` |
+| `production`, `latest`, `vX.Y.Z` | After manual [Release](.github/workflows/release.yml) |
 
 ## License
 

@@ -110,7 +110,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/Dockerfile
+          file: Dockerfile
           push: true
           platforms: linux/amd64
           build-args: |
@@ -128,4 +128,4 @@ jobs:
           echo "    docker pull ${IMAGE}:production"
           echo "    docker pull ${IMAGE}:v${VER}"
           echo "==> Compose (manual / Jager-Deployment):"
-          echo "    DAPP_IMAGE_TAG=v${VER} docker compose -f docker/docker-compose.production.yml -p dapp up -d"
+          echo "    DAPP_IMAGE_TAG=v${VER} docker compose -f docker-compose.production.yml -p dapp up -d"

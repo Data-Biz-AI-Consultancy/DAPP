@@ -23,13 +23,8 @@ def api_key(monkeypatch):
     return key
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def client():
-    """One TestClient for the session.
-
-    The MCP session manager rejects a second ``run()``, and each TestClient
-    enter/exit drives the FastAPI lifespan.
-    """
     with TestClient(app) as test_client:
         yield test_client
 

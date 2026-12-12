@@ -1,8 +1,10 @@
+import json
 import logging
+import os
 import subprocess
 import time
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException
 
@@ -13,23 +15,64 @@ SRC_ROOT = REPO_ROOT / "src"
 
 _DI = "olap/data_ingestion"
 
-OLAP_PIPELINES = {
-    "ingest_buffer": ["python", f"{_DI}/ingest_buffer.py"],
-    "ingest_zernio": ["python", f"{_DI}/ingest_zernio.py"],
-    "ingest_linkedin": ["python", f"{_DI}/ingest_linkedin.py"],
-    "ingest_nager": ["python", f"{_DI}/ingest_nager.py"],
-    "ingest_cdb": ["python", f"{_DI}/ingest_cdb.py"],
-    "ingest_cdp": ["python", f"{_DI}/ingest_cdb.py"],
-    "ingest_reddit": ["python", f"{_DI}/ingest_reddit.py"],
-    "ingest_meetup": ["python", f"{_DI}/ingest_meetup.py"],
-    "ingest_eurostat": ["python", f"{_DI}/ingest_eurostat.py"],
-    "ingest_yahoo_finance_md": ["python", f"{_DI}/ingest_yahoo_finance_md.py"],
-    "ingest_manual": ["python", f"{_DI}/ingest_manual.py"],
-    "reverse_etl": ["python", "olap/reverse_etl.py"],
+# MotherDuck ingest sources (public API ids → internal scripts).
+INGEST_SOURCES: Dict[str, Dict[str, str]] = {
+    "buffer": {
+        "description": "Buffer → MotherDuck",
+        "dataset": "s_buffer",
+        "script": f"{_DI}/ingest_buffer.py",
+    },
+    "zernio": {
+        "description": "Zernio → MotherDuck",
+        "dataset": "s_zernio",
+        "script": f"{_DI}/ingest_zernio.py",
+    },
+    "linkedin": {
+        "description": "LinkedIn Member Data Portability → MotherDuck",
+        "dataset": "s_linkedin",
+        "script": f"{_DI}/ingest_linkedin.py",
+    },
+    "nager": {
+        "description": "Nager.Date holidays → MotherDuck",
+        "dataset": "s_nager",
+        "script": f"{_DI}/ingest_nager.py",
+    },
+    "cdb": {
+        "description": "CDB/CDP REST → MotherDuck (use source=cdb; cdp alias removed)",
+        "dataset": "s_cdb",
+        "script": f"{_DI}/ingest_cdb.py",
+    },
+    "reddit": {
+        "description": "Reddit RSS → MotherDuck",
+        "dataset": "s_reddit",
+        "script": f"{_DI}/ingest_reddit.py",
+    },
+    "meetup": {
+        "description": "Meetup.com → MotherDuck",
+        "dataset": "s_meetup",
+        "script": f"{_DI}/ingest_meetup.py",
+    },
+    "eurostat": {
+        "description": "Eurostat JSON-stat → MotherDuck",
+        "dataset": "s_euro_stat",
+        "script": f"{_DI}/ingest_eurostat.py",
+    },
+    "yahoo_finance": {
+        "description": "Yahoo Finance chart API → MotherDuck",
+        "dataset": "s_yahoo_finance",
+        "script": f"{_DI}/ingest_yahoo_finance_md.py",
+    },
+    "manual": {
+        "description": "Manual ops landing → MotherDuck",
+        "dataset": "s_manual",
+        "script": f"{_DI}/ingest_manual.py",
+    },
 }
 
-# dbt is OLAP-only — project lives under src/olap/dbt
-DBT_CMD = [
+EXPORT_CMD = ["python", "olap/reverse_etl.py"]
+
+# Internal engine for Data Transformation (not part of the public API contract).
+_TRANSFORM_CMD = [
     "dbt",
     "build",
     "--project-dir",
@@ -38,7 +81,13 @@ DBT_CMD = [
     "olap/dbt",
 ]
 
-def run_pipeline_command(cmd: List[str], pipeline_name: str) -> Dict:
+
+def run_pipeline_command(
+    cmd: List[str],
+    pipeline_name: str,
+    *,
+    extra_env: Optional[Dict[str, str]] = None,
+) -> Dict:
     logger.info(
         "===> [DAPP EXECUTION START] pipeline=%s cmd=%s cwd=%s",
         pipeline_name,
@@ -53,7 +102,7 @@ def run_pipeline_command(cmd: List[str], pipeline_name: str) -> Dict:
             capture_output=True,
             text=True,
             check=True,
-            env=_pipeline_env(),
+            env=_pipeline_env(extra_env),
         )
         duration = time.time() - start_time
         logger.info(
@@ -99,29 +148,48 @@ def run_pipeline_command(cmd: List[str], pipeline_name: str) -> Dict:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-def run_olap_pipeline(pipeline: str) -> Dict:
-    cmd = OLAP_PIPELINES.get(pipeline)
-    if not cmd:
-        known = ", ".join(sorted(OLAP_PIPELINES))
+def run_ingest(
+    source: str,
+    *,
+    table: Optional[str] = None,
+    options: Optional[Dict[str, Any]] = None,
+) -> Dict:
+    meta = INGEST_SOURCES.get(source)
+    if not meta:
+        known = ", ".join(sorted(INGEST_SOURCES))
         raise HTTPException(
             status_code=404,
-            detail=f"Unknown OLAP pipeline '{pipeline}'. Known: {known}",
+            detail=f"Unknown ingest source '{source}'. Known: {known}",
         )
-    return run_pipeline_command(cmd, pipeline)
+    extra: Dict[str, str] = {}
+    if table:
+        extra["DAPP_INGEST_TABLE"] = table
+    if options:
+        extra["DAPP_INGEST_OPTIONS"] = json.dumps(options)
+    return run_pipeline_command(
+        ["python", meta["script"]],
+        source,
+        extra_env=extra or None,
+    )
 
 
-def run_dbt_build() -> Dict:
-    return run_pipeline_command(DBT_CMD, "dbt_build")
+def run_export() -> Dict:
+    return run_pipeline_command(EXPORT_CMD, "export")
 
 
-def _pipeline_env() -> Dict[str, str]:
-    import os
+def run_transform() -> Dict:
+    """Run OLAP data transformation against MotherDuck (internal dbt build)."""
+    return run_pipeline_command(_TRANSFORM_CMD, "transform")
 
+
+def _pipeline_env(extra: Optional[Dict[str, str]] = None) -> Dict[str, str]:
     env = os.environ.copy()
     # Ensure olap/ai scripts resolve `utils` via sys.path (cwd=src).
     pythonpath = env.get("PYTHONPATH", "")
     parts = [str(SRC_ROOT)] + ([pythonpath] if pythonpath else [])
     env["PYTHONPATH"] = ":".join(parts)
+    if extra:
+        env.update(extra)
     return env
 
 

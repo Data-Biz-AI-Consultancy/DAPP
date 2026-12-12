@@ -1,86 +1,68 @@
 from fastapi import APIRouter
 
-from src.api.pipeline_runner import OLAP_PIPELINES, run_dbt_build, run_olap_pipeline
+from src.api.pipeline_runner import INGEST_SOURCES, run_export, run_ingest, run_transform
+from src.api.schemas import (
+    IngestRequest,
+    IngestSourceInfo,
+    IngestSourcesResponse,
+    PipelineRunResponse,
+)
 
 router = APIRouter()
 
 
-@router.get("/pipelines")
-async def list_pipelines():
-    return {
-        "olap": sorted(OLAP_PIPELINES.keys()),
-        "transforms": ["dbt_build", "dbt_transform"],
-    }
+@router.get(
+    "/ingest/sources",
+    response_model=IngestSourcesResponse,
+    tags=["Data Ingestion"],
+    summary="List MotherDuck ingest sources",
+)
+async def list_ingest_sources() -> IngestSourcesResponse:
+    """Catalog of allowed ``source`` values for ``POST /run/ingest``."""
+    sources = [
+        IngestSourceInfo(
+            source=source_id,
+            description=meta["description"],
+            dataset=meta.get("dataset"),
+        )
+        for source_id, meta in sorted(INGEST_SOURCES.items())
+    ]
+    return IngestSourcesResponse(sources=sources)
 
 
-@router.post("/ingest/{pipeline}")
-async def run_ingest(pipeline: str):
-    """Trigger a MotherDuck dlt ingest / reverse-ETL pipeline."""
-    return run_olap_pipeline(pipeline)
+@router.post(
+    "/ingest",
+    response_model=PipelineRunResponse,
+    tags=["Data Ingestion"],
+    summary="Run one MotherDuck ingest",
+)
+async def ingest(body: IngestRequest) -> PipelineRunResponse:
+    """Run a single MotherDuck ingest selected by ``source``."""
+    payload = run_ingest(
+        body.source,
+        table=body.table,
+        options=body.options or None,
+    )
+    return PipelineRunResponse(**payload)
 
 
-# Jager-compatible aliases (n8n can point at DAPP without path rewrites yet)
-@router.post("/ingest_buffer")
-async def run_ingest_buffer():
-    return run_olap_pipeline("ingest_buffer")
+@router.post(
+    "/export",
+    response_model=PipelineRunResponse,
+    tags=["export"],
+    summary="Export analytics back to ops Postgres",
+)
+async def export() -> PipelineRunResponse:
+    """MotherDuck → ops Postgres reverse ETL."""
+    return PipelineRunResponse(**run_export())
 
 
-@router.post("/ingest_zernio")
-async def run_ingest_zernio():
-    return run_olap_pipeline("ingest_zernio")
-
-
-@router.post("/ingest_linkedin")
-async def run_ingest_linkedin():
-    return run_olap_pipeline("ingest_linkedin")
-
-
-@router.post("/ingest_nager")
-async def run_ingest_nager():
-    return run_olap_pipeline("ingest_nager")
-
-
-@router.post("/ingest_cdb")
-async def run_ingest_cdb():
-    return run_olap_pipeline("ingest_cdb")
-
-
-@router.post("/ingest_cdp")
-async def run_ingest_cdp():
-    return run_olap_pipeline("ingest_cdb")
-
-
-@router.post("/ingest_reddit")
-async def run_ingest_reddit():
-    return run_olap_pipeline("ingest_reddit")
-
-
-@router.post("/ingest_meetup")
-async def run_ingest_meetup():
-    return run_olap_pipeline("ingest_meetup")
-
-
-@router.post("/ingest_eurostat")
-async def run_ingest_eurostat():
-    return run_olap_pipeline("ingest_eurostat")
-
-
-@router.post("/ingest_yahoo_finance_md")
-async def run_ingest_yahoo_finance_md():
-    return run_olap_pipeline("ingest_yahoo_finance_md")
-
-
-@router.post("/ingest_manual")
-async def run_ingest_manual():
-    return run_olap_pipeline("ingest_manual")
-
-
-@router.post("/reverse_etl")
-async def run_reverse_etl():
-    return run_olap_pipeline("reverse_etl")
-
-@router.post("/dbt_build")
-@router.post("/dbt_transform")
-async def run_dbt_transform():
-    """Trigger dbt build against MotherDuck (alias: dbt_transform for Jager parity)."""
-    return run_dbt_build()
+@router.post(
+    "/transform",
+    response_model=PipelineRunResponse,
+    tags=["Data Transformation"],
+    summary="Run OLAP data transformation",
+)
+async def transform() -> PipelineRunResponse:
+    """Run OLAP data transformation against MotherDuck."""
+    return PipelineRunResponse(**run_transform())

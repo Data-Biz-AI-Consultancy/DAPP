@@ -42,7 +42,7 @@ Callers should go through authenticated DAPP `/memory/*` APIs (not raw SQL from 
 - One table per source family: `notion_pages`, `substack_posts`, `linkedin_posts`.
 - Dedup key: SHA-256 `content_hash` (primary key).
 - Holds `cleaned_content`, optional `executive_summary`, and `processed` for job cursors.
-- **Upstream:** ingest from APIs / exports (future: `POST /memory/ingest/{source}`).
+- **Upstream:** CLI staging scripts under [`../../connectors/`](../../connectors/) (no HTTP ingest trigger).
 - **Downstream:** embeddings, fact distillation, episodic extraction.
 
 ### 2. `m_fact`

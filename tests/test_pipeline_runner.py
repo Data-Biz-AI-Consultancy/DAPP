@@ -1,5 +1,6 @@
 """pipeline_runner unit tests (subprocess mocked)."""
 
+import json
 import subprocess
 from unittest.mock import MagicMock, patch
 
@@ -9,9 +10,9 @@ from fastapi import HTTPException
 from src.api import pipeline_runner as runner
 
 
-def test_run_olap_pipeline_unknown():
+def test_run_ingest_unknown():
     with pytest.raises(HTTPException) as exc:
-        runner.run_olap_pipeline("nope")
+        runner.run_ingest("nope")
     assert exc.value.status_code == 404
 
 
@@ -30,24 +31,38 @@ def test_run_pipeline_command_success():
     assert mocked.call_args.kwargs["cwd"] == str(runner.SRC_ROOT)
 
 
-def test_run_olap_pipeline_known_success():
+def test_run_ingest_known_success():
     completed = MagicMock()
     completed.stdout = "done"
     completed.stderr = ""
-    with patch("src.api.pipeline_runner.subprocess.run", return_value=completed):
-        result = runner.run_olap_pipeline("ingest_buffer")
+    with patch("src.api.pipeline_runner.subprocess.run", return_value=completed) as mocked:
+        result = runner.run_ingest("buffer", table="posts", options={"x": 1})
     assert result["status"] == "success"
-    assert result["pipeline"] == "ingest_buffer"
+    assert result["pipeline"] == "buffer"
+    env = mocked.call_args.kwargs["env"]
+    assert env["DAPP_INGEST_TABLE"] == "posts"
+    assert json.loads(env["DAPP_INGEST_OPTIONS"]) == {"x": 1}
 
 
-def test_run_dbt_build_invokes_dbt_cmd():
+def test_run_transform_invokes_internal_engine():
     completed = MagicMock()
     completed.stdout = ""
     completed.stderr = ""
     with patch("src.api.pipeline_runner.subprocess.run", return_value=completed) as mocked:
-        runner.run_dbt_build()
+        result = runner.run_transform()
+    assert result["pipeline"] == "transform"
     assert mocked.call_args.args[0][0] == "dbt"
     assert mocked.call_args.kwargs["cwd"] == str(runner.SRC_ROOT)
+
+
+def test_run_export_invokes_reverse_etl_script():
+    completed = MagicMock()
+    completed.stdout = ""
+    completed.stderr = ""
+    with patch("src.api.pipeline_runner.subprocess.run", return_value=completed) as mocked:
+        result = runner.run_export()
+    assert result["pipeline"] == "export"
+    assert mocked.call_args.args[0] == runner.EXPORT_CMD
 
 
 def test_pipeline_env_prepends_src_on_pythonpath(monkeypatch):
