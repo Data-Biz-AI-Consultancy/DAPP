@@ -217,7 +217,9 @@ jobs:
             fi
             sleep 2
           done
-          "${COMPOSE[@]}" exec -T dapp-api bash /app/src/ai/vectordb/migrate.sh upgrade head
+          "${COMPOSE[@]}" exec -T \
+            -e PYTHONPATH=/app/src/ai/vectordb/alembic \
+            dapp-api bash /app/src/ai/vectordb/migrate.sh upgrade head
 
       - name: Smoke healthz / readyz
         run: |
