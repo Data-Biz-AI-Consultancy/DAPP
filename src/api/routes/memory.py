@@ -1,8 +1,12 @@
+import asyncio
 from typing import Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from src.ai.memory.embed_job import run_embed_job
+from src.ai.memory.errors import MemoryStoreError, UnknownSourceError
+from src.ai.memory.search import search_memories
 from src.api.pipeline_runner import run_pipeline_command
 
 router = APIRouter()
@@ -19,9 +23,32 @@ class MemorySearchRequest(BaseModel):
     limit: int = Field(default=8, ge=1, le=50)
 
 
+class MemorySearchHit(BaseModel):
+    id: str
+    source: str
+    content: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+    score: float
+
+
+class MemorySearchResponse(BaseModel):
+    status: str = "success"
+    query: str
+    results: list[MemorySearchHit]
+
+
 class StubJobResponse(BaseModel):
     status: str = "not_implemented"
     detail: str
+
+
+class EmbedJobResponse(BaseModel):
+    status: str
+    detail: str
+    embedded: dict[str, int] = Field(default_factory=dict)
+    skipped_empty: int = 0
+    duration_seconds: Optional[float] = None
+    limit: Optional[int] = None
 
 
 class JobResponse(BaseModel):
@@ -64,10 +91,14 @@ async def ingest_source(source: str) -> JobResponse:
     )
 
 
-@router.post("/embed", response_model=StubJobResponse)
-async def embed_pending() -> StubJobResponse:
-    """Embed pending m_staging rows into m_embeddings."""
-    return StubJobResponse(detail="Memory embed job is stubbed.")
+@router.post("/embed", response_model=EmbedJobResponse)
+async def embed_pending() -> EmbedJobResponse:
+    """Embed pending m_staging rows into m_embeddings (local all-mpnet-base-v2)."""
+    try:
+        payload = await asyncio.to_thread(run_embed_job)
+    except MemoryStoreError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return EmbedJobResponse(**payload)
 
 
 @router.post("/distill", response_model=StubJobResponse)
@@ -82,9 +113,18 @@ async def extract_episodic() -> StubJobResponse:
     return StubJobResponse(detail="Memory episodic job is stubbed.")
 
 
-@router.post("/search", response_model=StubJobResponse)
-async def search_memories(body: MemorySearchRequest) -> StubJobResponse:
-    """Semantic / hybrid memory search (stub)."""
-    return StubJobResponse(
-        detail=f"Memory search stubbed for query={body.query!r} limit={body.limit}."
-    )
+@router.post("/search", response_model=MemorySearchResponse)
+async def search_memory_route(body: MemorySearchRequest) -> MemorySearchResponse:
+    """Cosine similarity search over m_embeddings."""
+    try:
+        payload = await asyncio.to_thread(
+            search_memories,
+            body.query,
+            body.sources,
+            body.limit,
+        )
+    except UnknownSourceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except MemoryStoreError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return MemorySearchResponse(**payload)

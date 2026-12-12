@@ -6,6 +6,17 @@ ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app
 ENV DAPP_VERSION=${DAPP_VERSION}
+# Pavilion (DAPP-only, ~8 GB): half the cores for torch, unload the model when idle.
+ENV TORCH_NUM_THREADS=4
+ENV OMP_NUM_THREADS=4
+ENV EMBEDDING_MODEL=sentence-transformers/all-mpnet-base-v2
+ENV EMBEDDING_DEVICE=cpu
+ENV EMBEDDING_BATCH_SIZE=16
+ENV EMBEDDING_IDLE_UNLOAD_SEC=900
+ENV EMBEDDING_MAX_ROWS=200
+ENV HF_HOME=/models/huggingface
+ENV SENTENCE_TRANSFORMERS_HOME=/models/huggingface
+ENV HF_HUB_DISABLE_TELEMETRY=1
 
 LABEL org.opencontainers.image.title="DAPP" \
       org.opencontainers.image.description="Headless data control plane (pgvector + MotherDuck)" \
@@ -24,8 +35,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Build context is the repository root (see docker-compose.yml).
+# CPU torch (--torch-backend cpu) avoids the multi-GB CUDA wheel.
 COPY pyproject.toml requirements.txt ./
-RUN uv pip install --system --no-cache -r requirements.txt
+RUN mkdir -p /models/huggingface \
+    && uv pip install --system --no-cache --torch-backend cpu -r requirements.txt
 
 COPY src ./src
 

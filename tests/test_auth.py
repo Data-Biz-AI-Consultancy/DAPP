@@ -20,6 +20,22 @@ def test_valid_api_key(client, auth_headers):
     assert response.status_code == 200
 
 
+def test_bearer_api_key(client, api_key):
+    response = client.get(
+        "/run/pipelines",
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    assert response.status_code == 200
+
+
+def test_bearer_and_header_either_may_match(client, api_key):
+    response = client.get(
+        "/run/pipelines",
+        headers={"X-API-Key": "wrong", "Authorization": f"Bearer {api_key}"},
+    )
+    assert response.status_code == 200
+
+
 def test_production_rejects_each_weak_key(client, monkeypatch):
     monkeypatch.setenv("DAPP_ENV", "production")
     for weak in _WEAK_KEYS:

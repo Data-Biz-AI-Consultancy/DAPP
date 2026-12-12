@@ -2,8 +2,8 @@
 name: dapp-data-plane
 description: >-
   Use this skill when orienting on DAPP architecture: ownership boundary (VectorDB,
-  MotherDuck OLAP/ML, authenticated API), local ports, env contract overview, and
-  which sibling skill to open for vector memory, MotherDuck, API auth, or ML work.
+  MotherDuck OLAP, authenticated API, and MCP), local ports, env contract overview, and
+  which sibling skill to open for vector memory, MotherDuck, API auth, MCP, or ML work.
 ---
 
 # DAPP Data Plane (Overview)
@@ -15,16 +15,16 @@ Slim orientation skill. For actionable runbooks, open the sibling skills linked 
 1. **PG Vector memories** — dedicated `dapp-db` (pgvector). See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
 2. **MotherDuck control plane** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), dbt under [`src/olap/dbt/`](../../../src/olap/dbt/) (OLAP-only). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
 3. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
-4. **ML** — retired for now ([dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md)); do not re-add without an explicit decision.
+4. **MCP** — streamable HTTP `/mcp` on `dapp-api` and stdio `python -m src.mcp`. See [dapp-mcp](../dapp-mcp/SKILL.md).
+5. **ML** — retired for now ([dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md)); do not re-add without an explicit decision.
 
 ## What DAPP does not own
 
 - n8n orchestration / Jager app workflows
 - CDB CRM product (call CDB via its REST API; DAPP only syncs CDB → MotherDuck via `ingest_cdb`)
 - Shared DB credentials with Jager or CDB
-- MCP servers (deferred)
 
-Callers must use **HTTP + `X-API-Key` only**. Do not give Jager or CDB direct Postgres/MotherDuck credentials for DAPP-owned planes.
+Callers (n8n, CDB, MCP clients) use **HTTP + `DAPP_API_KEY`** (`X-API-Key` and/or `Authorization: Bearer`). Do not give Jager or CDB direct Postgres/MotherDuck credentials for DAPP-owned planes.
 
 ## Ports (local `docker compose`)
 
@@ -50,7 +50,12 @@ Local and production compose both attach to external **`jager_network`** so Jage
 | `DATABASE_URL` | DAPP pgvector Postgres (memories / VectorDB) |
 | `SOURCE_DATABASE_URL` | Ops Postgres for OLAP sync / reverse ETL / stock ML (Jager DB during extract) |
 | `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination (OLAP + LinkedIn timeslot ML) |
-| `DAPP_API_KEY` | Shared secret for callers; never commit real values |
+| `DAPP_API_KEY` | Shared secret for callers (`X-API-Key` or Bearer); never commit real values |
+| `EMBEDDING_MODEL` / `EMBEDDING_DEVICE` | Local embedder (default `all-mpnet-base-v2` / `cpu`) |
+| `TORCH_NUM_THREADS` / `OMP_NUM_THREADS` | Torch thread cap (Pavilion default 4) |
+| `EMBEDDING_BATCH_SIZE` / `EMBEDDING_MAX_ROWS` | Embed batch (16) and row budget (200) |
+| `EMBEDDING_IDLE_UNLOAD_SEC` | Unload the model after idle seconds (`0` keeps it warm; default 900) |
+| `HF_HOME` | Hugging Face cache (compose volume `/models/huggingface`) |
 | `CDB_SERVICE_URL` / `CDB_API_KEY` | CDB REST for `ingest_cdb` |
 
 Full local template: [`.env.example`](../../../.env.example). Details: [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md).
@@ -58,9 +63,10 @@ Full local template: [`.env.example`](../../../.env.example). Details: [dapp-mot
 ## Layout map
 
 ```
-src/api/          FastAPI control plane (auth, /memory, /run, ML mount)
+src/api/          FastAPI control plane (auth, /memory, /run, /mcp)
+src/mcp/          MCP tools (streamable HTTP + stdio)
 src/olap/         MotherDuck: data_ingestion/ + dbt/ + reverse_etl.py
-src/ai/           AI workloads: connectors/ (sources → staging), memory/ (embed/distill/search)
+src/ai/           AI workloads: connectors/ (sources → staging), memory/ (embed/search)
 src/utils/        Runtime clients (`db_clients.py`: source PG / VectorDB / MotherDuck)
 src/ai/vectordb/init/          first-boot VectorDB bootstrap (Docker)
 src/ai/vectordb/alembic/       Alembic migrations (DATABASE_URL); see src/ai/vectordb/README.md

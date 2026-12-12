@@ -1,6 +1,6 @@
 # DAPP
 
-Headless data control plane for the Jager ecosystem (VectorDB, MotherDuck OLAP, and API). MCP is deferred.
+Headless data control plane for the Jager ecosystem (VectorDB, MotherDuck OLAP, authenticated API, and MCP).
 
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
 
@@ -21,6 +21,8 @@ cp .env.example .env
 # Optional while dual-running with Jager: set SOURCE_DATABASE_URL to Jager Postgres
 docker network create jager_network || true
 docker compose up -d --build
+# VectorDB: localhost:5434 ; API + MCP: localhost:8002
+./src/ai/vectordb/migrate.sh stamp head   # first volume only
 curl http://localhost:8002/healthz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/pipelines
 ```
@@ -34,7 +36,15 @@ Local compose attaches `dapp-api` / `dapp-db` to external `jager_network` so Jag
 
 ## Auth
 
-All non-health routes require `X-API-Key: $DAPP_API_KEY`.
+All non-health routes, including `/mcp`, require `DAPP_API_KEY` via `X-API-Key` and/or `Authorization: Bearer`.
+
+## Memory and MCP
+
+`POST /memory/embed` and `POST /memory/search` run a local `all-mpnet-base-v2` model (768-d) against `dapp-db`. The model loads on first use and unloads after `EMBEDDING_IDLE_UNLOAD_SEC` (default 900). `/memory/distill` and `/memory/episodic` stay stubs.
+
+MCP is on the same API: streamable HTTP `http://localhost:8002/mcp`, or stdio `python -m src.mcp` from the repo root (`PYTHONPATH=.`). Tools and the guarded SQL contract: [`.agents/skills/dapp-mcp/SKILL.md`](.agents/skills/dapp-mcp/SKILL.md).
+
+On an 8 GB DAPP-only host, keep `TORCH_NUM_THREADS=4` and embed batch 16. Compose sets `dapp-api` `mem_limit` from `DAPP_API_MEM_LIMIT` (default `4g`). The Hugging Face cache is the `dapp_hf_cache` volume.
 
 ## MotherDuck batch (in repo now)
 
@@ -57,7 +67,8 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 
 ## Layout
 
-- `src/api/` — FastAPI control plane
+- `src/api/` — FastAPI control plane (`/memory`, `/run`, `/mcp`)
+- `src/mcp/` — MCP tools (streamable HTTP and `python -m src.mcp`)
 - `src/ai/` — source connectors (`connectors/` → staging) and post-staging memory jobs (`memory/`)
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `src/ai/vectordb/` — VectorDB [init bootstrap](src/ai/vectordb/init/README.md) + [Alembic migrations](src/ai/vectordb/README.md) (`m_staging` → embeddings / fact / episodic)
