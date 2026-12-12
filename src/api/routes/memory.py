@@ -49,7 +49,7 @@ class EmbedJobResponse(BaseModel):
 
 @router.post("/embed", response_model=EmbedJobResponse)
 async def embed_pending() -> EmbedJobResponse:
-    """Embed pending m_staging rows into m_embeddings (local all-mpnet-base-v2)."""
+    """Embed pending staging rows into embeddings (local all-mpnet-base-v2)."""
     try:
         payload = await asyncio.to_thread(run_embed_job)
     except MemoryStoreError as exc:
@@ -59,19 +59,19 @@ async def embed_pending() -> EmbedJobResponse:
 
 @router.post("/distill", response_model=StubJobResponse)
 async def distill_facts() -> StubJobResponse:
-    """Write distillation facts into m_fact."""
+    """Write distillation facts into fact."""
     return StubJobResponse(detail="Memory distill job is stubbed.")
 
 
 @router.post("/episodic", response_model=StubJobResponse)
 async def extract_episodic() -> StubJobResponse:
-    """Write episodic events into m_episodic."""
+    """Write episodic events into episodic."""
     return StubJobResponse(detail="Memory episodic job is stubbed.")
 
 
 @router.post("/search", response_model=MemorySearchResponse)
 async def search_memory_route(body: MemorySearchRequest) -> MemorySearchResponse:
-    """Cosine similarity search over m_embeddings."""
+    """Cosine similarity search over embeddings."""
     try:
         payload = await asyncio.to_thread(
             search_memories,

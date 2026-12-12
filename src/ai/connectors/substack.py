@@ -1,4 +1,4 @@
-"""Substack RSS feeds → VectorDB `m_staging.substack_posts` (not MotherDuck)."""
+"""Substack RSS feeds → VectorDB `staging.substack_posts` (not MotherDuck)."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ HEADERS = {
 
 UPSERT_STAGING = text(
     """
-    INSERT INTO m_staging.substack_posts (
+    INSERT INTO staging.substack_posts (
         id, feed_id, feed_name, author, title, content, cleaned_content,
         category, content_hash, published_at, processed
     ) VALUES (
@@ -227,7 +227,7 @@ def run_ingestion(lookback_days: Optional[int] = None) -> Dict[str, int]:
     )
     feeds = load_feeds()
     logger.info(
-        "Substack RSS → VectorDB m_staging (feeds=%s lookback_days=%s)",
+        "Substack RSS → VectorDB staging (feeds=%s lookback_days=%s)",
         len(feeds),
         days,
     )

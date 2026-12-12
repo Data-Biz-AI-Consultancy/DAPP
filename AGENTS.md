@@ -37,8 +37,8 @@
 
 Operational procedures and deep runbooks live as progressive skills:
 
-- **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: Overall architecture, ownership boundary, ports (`8002`/`5434`), env contract overview, and pointers to sibling skills.
-- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: pgvector VectorDB, `m_*` schemas in `src/ai/vectordb/init/`, embed/search, fresh re-ingest policy.
+- **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: Overall architecture, ownership boundary, ports (`8000`/`5432`), env contract overview, and pointers to sibling skills.
+- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: pgvector VectorDB, `staging` / `embeddings` / `fact` / `episodic` schemas in `src/ai/vectordb/init/`, embed/search, fresh re-ingest policy.
 - **[dapp-mcp](.agents/skills/dapp-mcp/SKILL.md)**: MCP is **retired** (no `/mcp`); skill kept as a restore checklist.
 - **[dapp-motherduck-olap](.agents/skills/dapp-motherduck-olap/SKILL.md)**: dlt OLAP pipelines, transform engine, `SOURCE_DATABASE_URL` vs `DATABASE_URL`, `/run/ingest` + `/run/transform` + `/run/export`.
 - **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` or Bearer auth, `/healthz` vs protected routes (`/memory`, `/run`), caller contract for n8n/CDB.

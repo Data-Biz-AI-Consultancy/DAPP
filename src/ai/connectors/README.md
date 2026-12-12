@@ -12,8 +12,8 @@ policy as retired MCP). Run them locally or from ops automation with cwd=`src/`.
 |--------|-----|--------|
 | [`notion/`](notion/) (`ops`) | `python -m ai.connectors.notion ops` | Notion API → ops `s_notion.*` |
 | [`notion/`](notion/) (`manual`) | `python -m ai.connectors.notion manual` | Notion API → ops `s_manual.*` |
-| [`notion/`](notion/) (`vectordb`) | `python -m ai.connectors.notion vectordb` | Ops `s_notion.pages` → VectorDB `m_staging.notion_pages` |
-| [`substack.py`](substack.py) | `python ai/connectors/substack.py` | Substack RSS → VectorDB `m_staging.substack_posts` |
+| [`notion/`](notion/) (`vectordb`) | `python -m ai.connectors.notion vectordb` | Ops `s_notion.pages` → VectorDB `staging.notion_pages` |
+| [`substack.py`](substack.py) | `python ai/connectors/substack.py` | Substack RSS → VectorDB `staging.substack_posts` |
 
 ```bash
 python -m ai.connectors.notion ops [--full] [--lookback-days=7] [database_id]

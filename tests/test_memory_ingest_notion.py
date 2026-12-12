@@ -1,4 +1,4 @@
-"""Unit tests for Notion → VectorDB m_staging (no DB)."""
+"""Unit tests for Notion → VectorDB staging (no DB)."""
 
 from src.ai.connectors.notion.vectordb import (
     _content_hash,

@@ -15,9 +15,12 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dapp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dapp}
+      # Default DB left empty; memory DDL applied to MEMORIES_DATABASE via init script.
       POSTGRES_DB: ${POSTGRES_DB:-dapp}
+      MEMORIES_DATABASE: ${MEMORIES_DATABASE:-memories}
     ports:
-      - "5434:5432"
+      # Host port matches container (override with DAPP_DB_PORT if 5432 is taken).
+      - "${DAPP_DB_PORT:-5432}:5432"
     volumes:
       - dapp_pgdata:/var/lib/postgresql/data
       - ./src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
@@ -34,10 +37,12 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8002:8000"
+      # Host port matches container (override with DAPP_API_PORT if 8000 is taken).
+      - "${DAPP_API_PORT:-8000}:8000"
     environment:
       # DAPP VectorDB (memories) — owned by this stack
-      DATABASE_URL: ${DATABASE_URL:-postgresql://dapp:dapp@dapp-db:5432/dapp}
+      # Memory schemas live in database `memories`; `dapp` stays empty for now.
+      DATABASE_URL: ${DATABASE_URL:-postgresql://dapp:dapp@dapp-db:5432/memories}
       # Source Postgres for OLAP sync / reverse ETL (Jager ops DB during extract)
       SOURCE_DATABASE_URL: ${SOURCE_DATABASE_URL:-}
       MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN:-}

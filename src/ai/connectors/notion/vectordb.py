@@ -1,8 +1,8 @@
-"""Stage Notion pages into VectorDB `m_staging` for AI memory (not MotherDuck).
+"""Stage Notion pages into VectorDB `staging` for AI memory (not MotherDuck).
 
 Reads ops Postgres `s_notion.pages` via SOURCE_DATABASE_URL (filled by
 ``python -m ai.connectors.notion ops``), then upserts into DAPP VectorDB
-`m_staging.notion_pages` via DATABASE_URL / VECTOR_DATABASE_URL.
+`staging.notion_pages` via DATABASE_URL / VECTOR_DATABASE_URL.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ logger = setup_logging("connectors-notion-vectordb")
 
 UPSERT_STAGING = text(
     """
-    INSERT INTO m_staging.notion_pages (
+    INSERT INTO staging.notion_pages (
         id, database_id, title, content, cleaned_content,
         category, content_hash, created_time, last_edited_time, processed
     ) VALUES (
@@ -99,7 +99,7 @@ def upsert_staging(rows: List[Dict[str, Any]]) -> int:
 
 
 def run_ingestion(limit: Optional[int] = None) -> Dict[str, int]:
-    logger.info("Notion → VectorDB m_staging.notion_pages")
+    logger.info("Notion → VectorDB staging.notion_pages")
     pages = fetch_ops_notion_pages(limit=limit)
     rows = pages_to_staging_rows(pages)
     written = upsert_staging(rows)

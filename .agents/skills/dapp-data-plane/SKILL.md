@@ -30,8 +30,8 @@ Callers (n8n, CDB, AI clients) use **HTTP + `DAPP_API_KEY`** (`X-API-Key` and/or
 
 | Service | Host | Container |
 |---------|------|-----------|
-| `dapp-api` | `8002` | `8000` |
-| `dapp-db` | `5434` | `5432` |
+| `dapp-api` | `8000` | `8000` |
+| `dapp-db` | `5432` | `5432` |
 
 Local and production compose both attach to external **`jager_network`** so Jager n8n resolves `http://dapp-api:8000`. Create the network once (`docker network create jager_network || true`) before `docker compose up`. Canonical compose/Dockerfile at repo root: [`Dockerfile`](../../../Dockerfile), [`docker-compose.yml`](../../../docker-compose.yml), [`docker-compose.production.yml`](../../../docker-compose.production.yml).
 
@@ -47,7 +47,7 @@ Local and production compose both attach to external **`jager_network`** so Jage
 
 | Variable | Role |
 |----------|------|
-| `DATABASE_URL` | DAPP pgvector Postgres (memories / VectorDB) |
+| `DATABASE_URL` | DAPP VectorDB URL — database **`memories`** (schemas staging/embeddings/fact/episodic); `dapp` DB left empty |
 | `SOURCE_DATABASE_URL` | Ops Postgres for OLAP sync / export (Jager DB during extract) |
 | `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination (OLAP) |
 | `DAPP_API_KEY` | Shared secret for callers (`X-API-Key` or Bearer); never commit real values |

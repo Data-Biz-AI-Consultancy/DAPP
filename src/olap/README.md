@@ -20,13 +20,13 @@ src/olap/
 ## Trigger via API
 
 ```bash
-curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/ingest/sources
-curl -X POST http://localhost:8002/run/ingest \
+curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
+curl -X POST http://localhost:8000/run/ingest \
   -H "X-API-Key: $DAPP_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"source":"cdb"}'
-curl -X POST http://localhost:8002/run/transform -H "X-API-Key: $DAPP_API_KEY"
-curl -X POST http://localhost:8002/run/export -H "X-API-Key: $DAPP_API_KEY"
+curl -X POST http://localhost:8000/run/transform -H "X-API-Key: $DAPP_API_KEY"
+curl -X POST http://localhost:8000/run/export -H "X-API-Key: $DAPP_API_KEY"
 ```
 
 `GET /run/ingest/sources` lists registered ingest sources. Details: [`data_ingestion/README.md`](data_ingestion/README.md).

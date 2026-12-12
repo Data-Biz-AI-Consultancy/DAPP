@@ -32,17 +32,17 @@ def get_source_db_engine(
     SQLAlchemy engine for *ops/source* Postgres (Jager OLTP / landing schemas).
 
     Prefer SOURCE_DATABASE_URL. Falls back to DATABASE_URL for local compatibility.
-    For DAPP VectorDB (m_*), use ``get_vector_db_engine()`` instead.
+    For DAPP VectorDB (memory schemas), use ``get_vector_db_engine()`` instead.
     """
     pg_url = os.getenv(env_var) or os.getenv("DATABASE_URL") or default_url
     return create_engine(pg_url)
 
 
 def get_vector_db_engine(
-    default_url: str = "postgresql://dapp:dapp@dapp-db:5432/dapp",
+    default_url: str = "postgresql://dapp:dapp@dapp-db:5432/memories",
 ):
     """
-    SQLAlchemy engine for DAPP VectorDB (m_* memory schemas).
+    SQLAlchemy engine for DAPP VectorDB (staging / embeddings / fact / episodic).
 
     Prefer VECTOR_DATABASE_URL, then DATABASE_URL. Never use SOURCE_DATABASE_URL
     (that is ops/source Postgres for OLAP / AI connectors).

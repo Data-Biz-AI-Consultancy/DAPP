@@ -23,6 +23,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-dapp}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-dapp}
+      MEMORIES_DATABASE: ${MEMORIES_DATABASE:-memories}
     volumes:
       - dapp_pgdata:/var/lib/postgresql/data
       - ./src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
@@ -40,10 +41,11 @@ services:
     restart: unless-stopped
     ports:
       # Reachable on host for smoke tests; prefer jager_network DNS from n8n.
-      - "${DAPP_HOST_PORT:-8002}:8000"
+      - "${DAPP_API_PORT:-8000}:8000"
     environment:
       DAPP_ENV: production
-      DATABASE_URL: ${DATABASE_URL:-postgresql://dapp:${POSTGRES_PASSWORD}@dapp-db:5432/${POSTGRES_DB:-dapp}}
+      # Memory schemas live in database `memories`; POSTGRES_DB (`dapp`) stays empty.
+      DATABASE_URL: ${DATABASE_URL:-postgresql://dapp:${POSTGRES_PASSWORD}@dapp-db:5432/memories}
       SOURCE_DATABASE_URL: ${SOURCE_DATABASE_URL:-}
       MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN:?MOTHERDUCK_TOKEN is required}
       MOTHERDUCK_DATABASE: ${MOTHERDUCK_DATABASE:-production}

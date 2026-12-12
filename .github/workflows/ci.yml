@@ -79,9 +79,9 @@ jobs:
           docker network create jager_network || true
           docker compose -f docker-compose.yml up -d --build
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8002/healthz | grep -q '"status":"ok"'; then
+            if curl -fsS http://localhost:8000/healthz | grep -q '"status":"ok"'; then
               echo "healthz ok"
-              curl -fsS http://localhost:8002/readyz | grep -q '"status":"ok"'
+              curl -fsS http://localhost:8000/readyz | grep -q '"status":"ok"'
               echo "readyz ok"
               exit 0
             fi

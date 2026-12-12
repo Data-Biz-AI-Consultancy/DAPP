@@ -6,11 +6,11 @@ extraction stay stubs. This is **not** source connectors and **not** MotherDuck 
 | Path | Role |
 |------|------|
 | [`embeddings.py`](embeddings.py) | Lazy `all-mpnet-base-v2` (768-d). Not loaded at boot. |
-| [`embed_job.py`](embed_job.py) | Pending `m_staging` rows → `m_embeddings` |
-| [`search.py`](search.py) | Cosine search (`<=>`) over `m_embeddings` |
+| [`embed_job.py`](embed_job.py) | Pending `staging` rows → `embeddings` |
+| [`search.py`](search.py) | Cosine search (`<=>`) over `embeddings` |
 | API | `POST /memory/embed`, `/search` (implemented); `/distill`, `/episodic` (stubs) |
 
-Source → `m_staging` writers live under [`../connectors/`](../connectors/)
+Source → `staging` writers live under [`../connectors/`](../connectors/)
 (CLI only; no HTTP trigger).
 
 VectorDB connection: `DATABASE_URL` / `VECTOR_DATABASE_URL` via `get_vector_db_engine()`.

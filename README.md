@@ -21,18 +21,18 @@ cp .env.example .env
 # Optional while dual-running with Jager: set SOURCE_DATABASE_URL to Jager Postgres
 docker network create jager_network || true
 docker compose up -d --build
-# VectorDB: localhost:5434 ; API: localhost:8002
+# VectorDB: localhost:5432 ; API: localhost:8000
 ./src/ai/vectordb/migrate.sh stamp head   # first volume only
-curl http://localhost:8002/healthz
-curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/ingest/sources
+curl http://localhost:8000/healthz
+curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
 ```
 
 Local compose attaches `dapp-api` / `dapp-db` to external `jager_network` so Jager n8n can call `http://dapp-api:8000` (use the same `DAPP_API_KEY` in both stacks).
 
 | Service | Host port | Notes |
 |---------|-----------|--------|
-| `dapp-api` | `8002` | FastAPI (`src/api`); bridge DNS `dapp-api:8000` |
-| `dapp-db` | `5434` | pgvector Postgres; first boot [`src/ai/vectordb/init/`](src/ai/vectordb/init/), upgrades via [`src/ai/vectordb/alembic/`](src/ai/vectordb/alembic/) |
+| `dapp-api` | `8000` | FastAPI (`src/api`); bridge DNS `dapp-api:8000` |
+| `dapp-db` | `5432` | pgvector Postgres; first boot [`src/ai/vectordb/init/`](src/ai/vectordb/init/), upgrades via [`src/ai/vectordb/alembic/`](src/ai/vectordb/alembic/) |
 
 `dapp-api` lazy-loads the local embedding model. Weights cache in the `dapp_hf_cache` volume (`HF_HOME=/models/huggingface`). `mem_limit` defaults to `4g` (`DAPP_API_MEM_LIMIT`). The image installs CPU torch (`uv --torch-backend cpu`).
 
@@ -110,8 +110,8 @@ docker network create jager_network || true
 export DAPP_IMAGE_TAG=v1.0.0   # or production
 # set DAPP_API_KEY, MOTHERDUCK_TOKEN, POSTGRES_PASSWORD (see .env.production.example)
 docker compose -f docker-compose.production.yml -p dapp up -d
-curl -fsS http://localhost:8002/healthz
-curl -fsS http://localhost:8002/readyz
+curl -fsS http://localhost:8000/healthz
+curl -fsS http://localhost:8000/readyz
 ```
 
 ### Production checklist (before cutting a release)

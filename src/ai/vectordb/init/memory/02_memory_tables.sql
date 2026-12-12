@@ -1,5 +1,5 @@
--- m_staging: cleaned/processed content ready for embedding
-CREATE TABLE IF NOT EXISTS m_staging.notion_pages (
+-- staging: cleaned/processed content ready for embedding
+CREATE TABLE IF NOT EXISTS staging.notion_pages (
 	id VARCHAR(255),
 	database_id VARCHAR(255),
 	title VARCHAR(1024),
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS m_staging.notion_pages (
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS m_staging.substack_posts (
+CREATE TABLE IF NOT EXISTS staging.substack_posts (
 	id VARCHAR(255),
 	feed_id INTEGER,
 	feed_name VARCHAR(255),
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS m_staging.substack_posts (
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS m_staging.linkedin_posts (
+CREATE TABLE IF NOT EXISTS staging.linkedin_posts (
 	id VARCHAR(255),
 	author VARCHAR(255),
 	content TEXT,
@@ -43,9 +43,9 @@ CREATE TABLE IF NOT EXISTS m_staging.linkedin_posts (
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- m_embeddings: vector embeddings for RAG (768-dim, HuggingFace-compatible)
+-- embeddings: vector embeddings for RAG (768-dim, HuggingFace-compatible)
 -- Types/functions live in schema `extensions` (see 01_extensions_and_schemas.sql).
-CREATE TABLE IF NOT EXISTS m_embeddings.notion_pages (
+CREATE TABLE IF NOT EXISTS embeddings.notion_pages (
 	id VARCHAR(255) PRIMARY KEY DEFAULT gen_random_uuid()::text,
 	content TEXT,
 	metadata JSONB,
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS m_embeddings.notion_pages (
 	source_id VARCHAR(255) GENERATED ALWAYS AS (metadata->>'id') STORED
 );
 
-CREATE TABLE IF NOT EXISTS m_embeddings.substack_posts (
+CREATE TABLE IF NOT EXISTS embeddings.substack_posts (
 	id VARCHAR(255) PRIMARY KEY DEFAULT gen_random_uuid()::text,
 	content TEXT,
 	metadata JSONB,
@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS m_embeddings.substack_posts (
 	source_id VARCHAR(255) GENERATED ALWAYS AS (metadata->>'id') STORED
 );
 
-CREATE TABLE IF NOT EXISTS m_embeddings.linkedin_posts (
+CREATE TABLE IF NOT EXISTS embeddings.linkedin_posts (
 	id VARCHAR(255) PRIMARY KEY DEFAULT gen_random_uuid()::text,
 	content TEXT,
 	metadata JSONB,
@@ -69,8 +69,8 @@ CREATE TABLE IF NOT EXISTS m_embeddings.linkedin_posts (
 	source_id VARCHAR(255) GENERATED ALWAYS AS (metadata->>'id') STORED
 );
 
--- m_fact: distillation / static entity knowledge
-CREATE TABLE IF NOT EXISTS m_fact.memory_facts (
+-- fact: distillation / static entity knowledge
+CREATE TABLE IF NOT EXISTS fact.memory_facts (
 	id SERIAL PRIMARY KEY,
 	entity_name VARCHAR(255) NOT NULL,
 	entity_type VARCHAR(100) NOT NULL,
@@ -82,8 +82,8 @@ CREATE TABLE IF NOT EXISTS m_fact.memory_facts (
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- m_episodic: event / touchpoint log
-CREATE TABLE IF NOT EXISTS m_episodic.memory_events (
+-- episodic: event / touchpoint log
+CREATE TABLE IF NOT EXISTS episodic.memory_events (
 	id SERIAL PRIMARY KEY,
 	event_name VARCHAR(255) NOT NULL,
 	event_description TEXT NOT NULL,

@@ -33,7 +33,7 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 
 1. **HTTP only** — no shared Postgres or MotherDuck credentials with Jager or CDB for DAPP-owned planes.
 2. Send `X-API-Key: $DAPP_API_KEY` or `Authorization: Bearer $DAPP_API_KEY` on every non-health request.
-3. Base URL (local): `http://localhost:8002` (compose maps host `8002` → container `8000`).
+3. Base URL (local): `http://localhost:8000` (compose maps host `8000` → container `8000`).
 4. Prefer stable paths:
    - Memory: `/memory/embed` and `/memory/search` (distill/episodic still stubs)
    - OLAP: `GET /run/ingest/sources`, `POST /run/ingest`, `POST /run/transform`, `POST /run/export`
@@ -42,8 +42,8 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 ### Smoke checks
 
 ```bash
-curl http://localhost:8002/healthz
-curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8002/run/ingest/sources
+curl http://localhost:8000/healthz
+curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
 ```
 
 Production: `DAPP_API_KEY` must be the **same** GitHub secret on Jager-Deployment for both `dapp-api` and n8n. After rotating it, redeploy **Jager + DAPP** together — a DAPP-only deploy leaves n8n on the old key (`401 Invalid or missing X-API-Key`).

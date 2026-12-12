@@ -1,1 +1,1 @@
-"""AI / VectorDB memory pipelines (m_staging → embeddings; fact / episodic stubs)."""
+"""AI / VectorDB memory pipelines (staging → embeddings; fact / episodic stubs)."""
