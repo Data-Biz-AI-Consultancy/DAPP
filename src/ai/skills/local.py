@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -15,12 +14,14 @@ from src.ai.skills.errors import (
 )
 from src.ai.skills.frontmatter import parse_skill_frontmatter
 from src.ai.skills.protocol import SkillPackage, SkillSummary
-
-NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$|^[a-z0-9]$")
-MAX_FILES = 20
-MAX_FILE_BYTES = 256 * 1024
-MAX_TOTAL_BYTES = 1024 * 1024
-SKILL_MD = "SKILL.md"
+from src.ai.skills.validation import (
+    MAX_FILE_BYTES,
+    SKILL_MD,
+    assert_safe_relpath,
+    enforce_read_caps,
+    validate_skill_files,
+    validate_skill_name,
+)
 
 
 class LocalSkillsStore:
@@ -68,8 +69,8 @@ class LocalSkillsStore:
         return {"name": name, "description": description, "files": files}
 
     def put(self, name: str, files: dict[str, str]) -> SkillPackage:
-        self._validate_name(name)
-        normalized = self._validate_files(name, files)
+        validate_skill_name(name)
+        normalized = validate_skill_files(name, files)
         skill_dir = self._skill_dir(name)
         staging = self.root / f".tmp-{name}"
         try:
@@ -110,7 +111,7 @@ class LocalSkillsStore:
                     if not path.is_file():
                         continue
                     rel = path.relative_to(skill_dir).as_posix()
-                    self._assert_safe_relpath(rel)
+                    assert_safe_relpath(rel)
                     zf.write(path, arcname=f"{name}/{rel}")
         except SkillValidationError:
             raise
@@ -119,7 +120,7 @@ class LocalSkillsStore:
         return buf.getvalue()
 
     def _skill_dir(self, name: str) -> Path:
-        self._validate_name(name)
+        validate_skill_name(name)
         return self.root / name
 
     def _require_skill_dir(self, name: str) -> Path:
@@ -136,11 +137,13 @@ class LocalSkillsStore:
         try:
             for path in sorted(skill_dir.rglob("*")):
                 if path.is_symlink():
-                    raise SkillValidationError("Symlinks are not allowed in skill packages")
+                    raise SkillValidationError(
+                        "Symlinks are not allowed in skill packages"
+                    )
                 if not path.is_file():
                     continue
                 rel = path.relative_to(skill_dir).as_posix()
-                self._assert_safe_relpath(rel)
+                assert_safe_relpath(rel)
                 data = path.read_bytes()
                 if len(data) > MAX_FILE_BYTES:
                     raise SkillValidationError(
@@ -153,57 +156,5 @@ class LocalSkillsStore:
             raise
         except OSError as exc:
             raise SkillsStoreError(f"Failed to read skill files: {exc}") from exc
-        if len(files) > MAX_FILES:
-            raise SkillValidationError(f"Skill has more than {MAX_FILES} files")
-        total = sum(len(v.encode("utf-8")) for v in files.values())
-        if total > MAX_TOTAL_BYTES:
-            raise SkillValidationError(f"Skill exceeds {MAX_TOTAL_BYTES} bytes total")
+        enforce_read_caps(files)
         return files
-
-    def _validate_name(self, name: str) -> None:
-        if not name or not NAME_RE.match(name) or len(name) > 64:
-            raise SkillValidationError(
-                "Skill name must be lowercase letters, digits, and hyphens "
-                "(≤64 chars; cannot start/end with hyphen)"
-            )
-
-    def _validate_files(self, name: str, files: dict[str, str]) -> dict[str, str]:
-        if not isinstance(files, dict) or not files:
-            raise SkillValidationError("files must be a non-empty object")
-        if SKILL_MD not in files:
-            raise SkillValidationError(f"files must include {SKILL_MD}")
-        if len(files) > MAX_FILES:
-            raise SkillValidationError(f"At most {MAX_FILES} files allowed")
-
-        normalized: dict[str, str] = {}
-        total = 0
-        for rel, content in files.items():
-            if not isinstance(rel, str) or not isinstance(content, str):
-                raise SkillValidationError("files keys and values must be strings")
-            self._assert_safe_relpath(rel)
-            encoded = content.encode("utf-8")
-            if len(encoded) > MAX_FILE_BYTES:
-                raise SkillValidationError(
-                    f"File '{rel}' exceeds {MAX_FILE_BYTES} bytes"
-                )
-            total += len(encoded)
-            if total > MAX_TOTAL_BYTES:
-                raise SkillValidationError(f"Skill exceeds {MAX_TOTAL_BYTES} bytes total")
-            normalized[rel] = content
-
-        fm_name, _ = parse_skill_frontmatter(normalized[SKILL_MD])
-        if fm_name is not None and fm_name != name:
-            raise SkillValidationError(
-                f"Frontmatter name '{fm_name}' must match skill name '{name}'"
-            )
-        return normalized
-
-    def _assert_safe_relpath(self, rel: str) -> None:
-        if not rel or rel.startswith("/") or rel.startswith("\\"):
-            raise SkillValidationError(f"Invalid path '{rel}'")
-        parts = Path(rel).parts
-        if ".." in parts or any(p.startswith("/") for p in parts):
-            raise SkillValidationError(f"Invalid path '{rel}'")
-        # Reject absolute Windows-style and empty segments.
-        if Path(rel).is_absolute() or any(p == "" for p in parts):
-            raise SkillValidationError(f"Invalid path '{rel}'")

@@ -11,7 +11,7 @@
   - Synchronize code, documentation, and skill definitions within the same change/PR.
 
 ### 2. Architectural Boundary (Mandatory)
-- **DAPP owns**: dedicated pgvector Postgres (memories), MotherDuck control plane (OLAP), file-based agent skills volume, and the public HTTP API for those planes.
+- **DAPP owns**: dedicated pgvector Postgres (memories), MotherDuck control plane (OLAP), file-based agent skills (local volume or lake S3), private data lake (MinIO/R2), and the public HTTP API for those planes.
 - **DAPP does not own**: n8n orchestration, CDB CRM UI/API product surface, or Jager application workflows.
 - Other apps (Jager n8n, CDB, etc.) interact **only via authenticated HTTP** (`X-API-Key` or `Authorization: Bearer`). No shared DB credentials with Jager or CDB.
 - Do **not** modify the Jager or Jager-Deployment repos from DAPP work unless the user explicitly asks.
@@ -20,7 +20,7 @@
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.
-- Never log plain-text API keys, MotherDuck tokens, or DB credentials.
+- Never log plain-text API keys, MotherDuck tokens, DB credentials, or `LAKE_S3_*` secrets.
 - In production, secrets are injected by Jager-Deployment / the host.
 
 ### 4. Code Quality
@@ -41,6 +41,7 @@ Operational procedures and deep runbooks live as progressive skills:
 - **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: pgvector VectorDB, `staging` / `embeddings` / `fact` / `episodic` schemas in `src/ai/vectordb/init/`, `/memory` ingest/embed/search/distill/episodic, fresh re-ingest policy.
 - **[dapp-mcp](.agents/skills/dapp-mcp/SKILL.md)**: MCP is **retired** (no `/mcp`); skill kept as a restore checklist.
 - **[dapp-motherduck-olap](.agents/skills/dapp-motherduck-olap/SKILL.md)**: dlt OLAP pipelines, transform engine, `SOURCE_DATABASE_URL` vs `DATABASE_URL`, `/run/ingest` + `/run/transform` + `/run/export`.
-- **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` or Bearer auth, `/healthz` vs protected routes (`/memory`, `/run`, `/skills`), caller contract for n8n/CDB.
-- **[dapp-skills](.agents/skills/dapp-skills/SKILL.md)**: File-based agent skills on volume `dapp_skills` (`SKILLS_ROOT`), authenticated `/skills` list/get/upsert/download/delete.
+- **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` or Bearer auth, `/healthz` vs protected routes (`/memory`, `/run`, `/skills`, `/lake`), caller contract for n8n/CDB.
+- **[dapp-skills](.agents/skills/dapp-skills/SKILL.md)**: File-based agent skills on volume `dapp_skills` (`SKILLS_ROOT`) or S3 (`SKILLS_BACKEND=s3`), authenticated `/skills` list/get/upsert/download/delete.
+- **[dapp-private-lake](.agents/skills/dapp-private-lake/SKILL.md)**: Private lake zones (`warehouse/` / Hermes / `raw/`), `LAKE_S3_*`, `/lake` surface, Hermes backups, MotherDuck Iceberg extension.
 - **[dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md)**: ML under `src/ml/` is **retired** (no active use case); skill kept as a restore checklist.

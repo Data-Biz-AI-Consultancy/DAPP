@@ -280,8 +280,10 @@ def test_skills_docs_and_compose_contract():
         "/skills/{name}",
         "/skills/{name}/download",
         "SKILLS_ROOT",
+        "SKILLS_BACKEND",
         "dapp_skills",
         "LocalSkillsStore",
+        "S3SkillsStore",
     ):
         assert path in skill, path
 
@@ -289,25 +291,38 @@ def test_skills_docs_and_compose_contract():
         encoding="utf-8"
     )
     assert "/skills" in auth
+    assert "/lake" in auth
 
     data_plane = (root / ".agents" / "skills" / "dapp-data-plane" / "SKILL.md").read_text(
         encoding="utf-8"
     )
     assert "dapp_skills" in data_plane or "SKILLS_ROOT" in data_plane
+    assert "private lake" in data_plane.lower() or "dapp-private-lake" in data_plane
+
+    private_lake = (
+        root / ".agents" / "skills" / "dapp-private-lake" / "SKILL.md"
+    ).read_text(encoding="utf-8")
+    assert "LAKE_S3_" in private_lake
+    assert "warehouse/" in private_lake
+    assert "hermes/" in private_lake
 
     agents = (root / "AGENTS.md").read_text(encoding="utf-8")
     assert "dapp-skills" in agents
+    assert "dapp-private-lake" in agents
 
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "/skills" in readme
+    assert "SKILLS_BACKEND" in readme
 
     for compose_name in ("docker-compose.yml", "docker-compose.production.yml"):
         compose = (root / compose_name).read_text(encoding="utf-8")
         assert "dapp_skills" in compose
         assert "SKILLS_ROOT" in compose
+        assert "SKILLS_BACKEND" in compose
         assert "/data/skills" in compose
 
     env_example = (root / ".env.example").read_text(encoding="utf-8")
     assert "SKILLS_ROOT" in env_example
+    assert "SKILLS_BACKEND" in env_example
     prod_example = (root / ".env.production.example").read_text(encoding="utf-8")
     assert "SKILLS_ROOT" in prod_example

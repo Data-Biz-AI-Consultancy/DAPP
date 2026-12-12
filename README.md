@@ -64,15 +64,27 @@ On an 8 GB DAPP-only host, keep `TORCH_NUM_THREADS=4` and embed batch 16.
 
 ## Skills
 
-File-based Cursor-style packages on volume `dapp_skills` (`SKILLS_ROOT=/data/skills`). Not VectorDB; not repo `.agents/skills/`.
+File-based Cursor-style packages (`SKILL.md` + optional companions). Default storage: volume `dapp_skills` (`SKILLS_ROOT=/data/skills`, `SKILLS_BACKEND=local`). Set `SKILLS_BACKEND=s3` with `LAKE_S3_*` to use lake prefix `skills/{name}/`. Not VectorDB; not repo `.agents/skills/`.
 
 | Method | Path | Role |
 |--------|------|------|
 | `GET` | `/skills` | List name + description (frontmatter) |
 | `GET` | `/skills/{name}` | JSON files map |
-| `GET` | `/skills/{name}/download` | Zip of skill directory |
+| `GET` | `/skills/{name}/download` | Zip of skill package |
 | `POST` | `/skills` | Upsert `{name, files}` (must include `SKILL.md`) |
 | `DELETE` | `/skills/{name}` | Remove skill |
+
+## Private lake
+
+MinIO/R2 object lake (Hermes backups, landing `raw/`, DuckDB `/lake/query`). See [`.agents/skills/dapp-private-lake/SKILL.md`](.agents/skills/dapp-private-lake/SKILL.md).
+
+| Method | Path | Role |
+|--------|------|------|
+| `GET` | `/lake/health` | S3 / Lakekeeper readiness |
+| `POST`/`GET` | `/lake/backups` | Hermes backup upload / list |
+| `POST`/`PUT`/`GET` | `/lake/objects` | Landing put / list; `GET /lake/objects/{key}` download |
+| `POST` | `/lake/objects/json` | Small JSON put (`content_base64` / `content_text`) |
+| `GET`/`POST` | `/lake/query` | Readiness / DuckDB read-only SQL |
 
 ## MotherDuck HTTP surface
 
@@ -97,7 +109,9 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 
 ## Layout
 
-- `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/run`)
+- `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/lake`, `/run`)
+- `src/lake/` — private lake service helpers
+- `src/utils/lake_s3.py` — S3/MinIO/R2 client (`LAKE_S3_*`)
 - `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), skills store (`skills/`)
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `src/ai/vectordb/` — VectorDB [init bootstrap](src/ai/vectordb/init/README.md) + [Alembic migrations](src/ai/vectordb/README.md)
