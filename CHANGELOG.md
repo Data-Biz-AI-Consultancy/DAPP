@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.1.1...v1.2.0) (2026-12-12)
+
+
+### Features
+
+* release skills search, state KV, and self-hosted deploy ([67b8850](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/67b88503c1de3043a59bf60282950f5e6a723c70))
+
 ## [1.1.1](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.1.0...v1.1.1) (2026-11-01)
 
 
