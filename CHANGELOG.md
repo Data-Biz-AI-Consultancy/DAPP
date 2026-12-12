@@ -1,3 +1,10 @@
+## [1.2.1](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.0...v1.2.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* cut patch release for Actions-secrets self-hosted deploy ([e4c68f7](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/e4c68f7070101ddbf26cbcabd7d7d5936c6c985f)), closes [#14](https://github.com/Data-Biz-AI-Consultancy/DAPP/issues/14)
+
 # [1.2.0](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.1.1...v1.2.0) (2026-12-12)
 
 
