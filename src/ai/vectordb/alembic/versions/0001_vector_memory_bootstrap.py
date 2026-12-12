@@ -34,7 +34,7 @@ def _run_init_sql() -> None:
             # Docker init runs each file in a new session; mirror search_path for 02_*.
             connection.exec_driver_sql(
                 'SET search_path TO "$user", extensions, staging, '
-                "embeddings, fact, episodic"
+                "embeddings, fact, episodic, state"
             )
 
 

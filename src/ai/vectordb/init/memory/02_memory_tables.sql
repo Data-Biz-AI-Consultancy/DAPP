@@ -27,6 +27,15 @@ CREATE TABLE IF NOT EXISTS embeddings.agent_memories (
 	source_id VARCHAR(255) GENERATED ALWAYS AS (metadata->>'id') STORED
 );
 
+-- embeddings.skills: semantic index for /skills/search (not a MEMORY_SOURCES table)
+CREATE TABLE IF NOT EXISTS embeddings.skills (
+	name TEXT PRIMARY KEY,
+	content TEXT,
+	embedding extensions.vector(768),
+	metadata JSONB,
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
 -- fact: distillation / static entity knowledge
 CREATE TABLE IF NOT EXISTS fact.memory_facts (
 	id SERIAL PRIMARY KEY,

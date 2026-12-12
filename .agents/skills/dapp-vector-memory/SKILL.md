@@ -2,13 +2,13 @@
 name: dapp-vector-memory
 description: >-
   Use this skill when working on DAPP pgvector VectorDB: src/ai/vectordb/init schemas (staging,
-  embeddings, fact, episodic), /memory ingest embed search distill episodic, embedding
-  dimensions, or the fresh re-ingest policy (no Jager m_* migration).
+  embeddings, fact, episodic, state), /memory ingest embed search distill episodic, durable
+  /state KV, embedding dimensions, or the fresh re-ingest policy (no Jager m_* migration).
 ---
 
 # DAPP Vector Memory (pgvector)
 
-Dedicated VectorDB for Notion, agent HTTP ingest, and other sources: staging → embeddings → distilled facts / episodic events. Owned entirely by DAPP; callers use authenticated `/memory/*` routes only.
+Dedicated VectorDB for Notion, agent HTTP ingest, and other sources: staging → embeddings → distilled facts / episodic events. The same `memories` database also hosts durable agent KV (`state.agent_kv` via authenticated `/state/*`). Owned entirely by DAPP; memory callers use `/memory/*` only.
 
 ## Fresh store policy
 
@@ -26,8 +26,9 @@ Lineage (staging → embeddings / fact / episodic): **[`src/ai/vectordb/init/REA
 | File | Purpose |
 |------|---------|
 | [`00_create_memories_db.sh`](../../../src/ai/vectordb/init/00_create_memories_db.sh) | Create `memories`; apply `memory/*.sql` |
-| [`memory/01_extensions_and_schemas.sql`](../../../src/ai/vectordb/init/memory/01_extensions_and_schemas.sql) | `pgcrypto`/`vector` in `extensions`; memory schemas; **drops default `public` on `memories`** |
-| [`memory/02_memory_tables.sql`](../../../src/ai/vectordb/init/memory/02_memory_tables.sql) | Staging / embedding / fact / episodic tables |
+| [`memory/01_extensions_and_schemas.sql`](../../../src/ai/vectordb/init/memory/01_extensions_and_schemas.sql) | `pgcrypto`/`vector` in `extensions`; memory + `state` schemas; **drops default `public` on `memories`** |
+| [`memory/02_memory_tables.sql`](../../../src/ai/vectordb/init/memory/02_memory_tables.sql) | Staging / embedding / fact / episodic tables (+ `embeddings.skills` for skill search) |
+| [`memory/03_state_tables.sql`](../../../src/ai/vectordb/init/memory/03_state_tables.sql) | `state.agent_kv` durable agent working-memory KV (`/state`) |
 
 Init scripts run only on first volume create. To apply a fresh schema locally: `docker compose down -v` then `up` (destroys VectorDB data), or `./src/ai/vectordb/migrate.sh upgrade head` on an empty database (no init mount).
 
@@ -38,6 +39,8 @@ Init scripts run only on first volume create. To apply a fresh schema locally: `
 | `POST /memory/ingest` | Agents / n8n → `staging.agent_memories` (+ optional embed) |
 
 Allowlisted sources (`MEMORY_SOURCES`): `agent_memories` only. Legacy `notion_pages` / `substack_posts` / `linkedin_posts` staging tables were removed (`0003_drop_legacy_memory_sources`). Notion/Substack CLI connectors under [`src/ai/connectors/`](../../../src/ai/connectors/) no longer write into VectorDB staging until rewired.
+
+`embeddings.skills` indexes installed skill packages for `GET /skills/search` only — it is **not** in `MEMORY_SOURCES` and is never queried by `/memory/search`. See [dapp-skills](../dapp-skills/SKILL.md).
 
 ## Memory API
 
@@ -76,5 +79,5 @@ GET /memory/search?query=string&sources=agent_memories&limit=8
 - Embedder: [`src/ai/memory/embeddings.py`](../../../src/ai/memory/embeddings.py) lazy-loads `EMBEDDING_MODEL` (default `sentence-transformers/all-mpnet-base-v2`) on CPU. Idle unload is `EMBEDDING_IDLE_UNLOAD_SEC` (default 900; `0` keeps the model warm). Batch size 16, `TORCH_NUM_THREADS` default 4, row budget `EMBEDDING_MAX_ROWS` (default 200). Tests mock the embedder so CI does not download weights.
 - Distill/episodic: [`src/ai/memory/llm.py`](../../../src/ai/memory/llm.py) + OpenAI (`OPENAI_API_KEY`, optional `OPENAI_MODEL=gpt-4o-mini`). Missing key → HTTP 503.
 - Memory is HTTP-only (`/memory/*`); MCP is retired ([dapp-mcp](../dapp-mcp/SKILL.md)).
-- Keep schema changes in Alembic revisions under `src/ai/vectordb/alembic/versions/` (head `0004_agent_memories_ingested_by`), mirror bootstrap in `src/ai/vectordb/init/` for Docker first-boot, and document here + root [`AGENTS.md`](../../../AGENTS.md).
+- Keep schema changes in Alembic revisions under `src/ai/vectordb/alembic/versions/` (`0005_embeddings_skills` → skill search index; `0006_state_agent_kv` → `state.agent_kv`), mirror bootstrap in `src/ai/vectordb/init/` for Docker first-boot, and document here + root [`AGENTS.md`](../../../AGENTS.md).
 - Auth details: [dapp-api-auth](../dapp-api-auth/SKILL.md). Architecture overview: [dapp-data-plane](../dapp-data-plane/SKILL.md).

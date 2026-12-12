@@ -64,15 +64,28 @@ On an 8 GB DAPP-only host, keep `TORCH_NUM_THREADS=4` and embed batch 16.
 
 ## Skills
 
-File-based Cursor-style packages (`SKILL.md` + optional companions). Default storage: volume `dapp_skills` (`SKILLS_ROOT=/data/skills`, `SKILLS_BACKEND=local`). Set `SKILLS_BACKEND=s3` with `LAKE_S3_*` to use lake prefix `skills/{name}/`. Not VectorDB; not repo `.agents/skills/`.
+File-based Cursor-style packages (`SKILL.md` + optional companions). Default storage: volume `dapp_skills` (`SKILLS_ROOT=/data/skills`, `SKILLS_BACKEND=local`). Set `SKILLS_BACKEND=s3` with `LAKE_S3_*` to use lake prefix `skills/{name}/`. Package bytes are not in VectorDB; semantic discovery uses `embeddings.skills` via `/skills/search` (separate from `/memory/search`). Not repo `.agents/skills/`.
 
 | Method | Path | Role |
 |--------|------|------|
 | `GET` | `/skills` | List name + description (frontmatter) |
+| `GET` | `/skills/search` | Semantic search → name, description, score |
+| `POST` | `/skills/reindex` | Rebuild `embeddings.skills` from the store |
 | `GET` | `/skills/{name}` | JSON files map |
 | `GET` | `/skills/{name}/download` | Zip of skill package |
-| `POST` | `/skills` | Upsert `{name, files}` (must include `SKILL.md`) |
-| `DELETE` | `/skills/{name}` | Remove skill |
+| `POST` | `/skills` | Upsert `{name, files}` (must include `SKILL.md`) + index sync |
+| `DELETE` | `/skills/{name}` | Remove skill + index row |
+
+## State
+
+Durable agent working-memory KV on the memories DB (`state.agent_kv` via `DATABASE_URL`). Separate from `/memory` (vectors) and `/skills` (files). Namespace/key are lowercase slugs; values capped at ~256 KiB.
+
+| Method | Path | Role |
+|--------|------|------|
+| `PUT` | `/state/{namespace}/{key}` | Upsert `{ "value": ..., "ttl_seconds"?: int }` |
+| `GET` | `/state/{namespace}/{key}` | Fetch one key (404 if missing/expired; lazy-deletes expired) |
+| `DELETE` | `/state/{namespace}/{key}` | Delete one key |
+| `GET` | `/state/{namespace}` | List keys (+ `updated_at`); `?include_values=true` optional |
 
 ## Private lake
 
@@ -109,7 +122,7 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 
 ## Layout
 
-- `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/lake`, `/run`)
+- `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/state`, `/lake`, `/run`)
 - `src/lake/` — private lake service helpers
 - `src/utils/lake_s3.py` — S3/MinIO/R2 client (`LAKE_S3_*`)
 - `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), skills store (`skills/`)

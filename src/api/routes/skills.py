@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -15,6 +15,12 @@ from src.ai.skills.errors import (
     SkillsStoreError,
 )
 from src.ai.skills.factory import get_skills_store
+from src.ai.skills.index import (
+    delete_skill_embedding,
+    reindex_skills,
+    upsert_skill_embedding,
+)
+from src.ai.skills.search import search_skills
 
 router = APIRouter()
 
@@ -40,6 +46,24 @@ class SkillDeleteResponse(BaseModel):
     name: str
 
 
+class SkillSearchHit(BaseModel):
+    name: str
+    description: Optional[str] = None
+    score: float
+
+
+class SkillSearchResponse(BaseModel):
+    status: str = "success"
+    query: str
+    results: list[SkillSearchHit]
+
+
+class SkillReindexResponse(BaseModel):
+    status: str = "success"
+    indexed: int = 0
+    removed: int = 0
+
+
 def _store():
     return get_skills_store()
 
@@ -52,6 +76,29 @@ def _map_errors(exc: Exception) -> HTTPException:
     if isinstance(exc, SkillsStoreError):
         return HTTPException(status_code=503, detail=str(exc))
     raise exc
+
+
+@router.get("/search", response_model=SkillSearchResponse)
+async def search_skill_packages(
+    query: str = Query(..., min_length=1, description="Natural-language skill query"),
+    limit: int = Query(default=8, ge=1, le=50),
+) -> SkillSearchResponse:
+    """Cosine search over embeddings.skills (name + description + SKILL.md)."""
+    try:
+        payload = await asyncio.to_thread(search_skills, query, limit)
+    except SkillsStoreError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return SkillSearchResponse(**payload)
+
+
+@router.post("/reindex", response_model=SkillReindexResponse)
+async def reindex_skill_embeddings() -> SkillReindexResponse:
+    """Rebuild embeddings.skills from the current skills store."""
+    try:
+        payload = await asyncio.to_thread(reindex_skills, _store())
+    except (SkillValidationError, SkillNotFoundError, SkillsStoreError) as exc:
+        raise _map_errors(exc) from exc
+    return SkillReindexResponse(**payload)
 
 
 @router.get("", response_model=list[SkillSummaryResponse])
@@ -93,6 +140,7 @@ async def upsert_skill(body: SkillUpsertRequest) -> SkillPackageResponse:
     """Upsert a skill package (JSON files map; must include SKILL.md)."""
     try:
         package = await asyncio.to_thread(_store().put, body.name, body.files)
+        await asyncio.to_thread(upsert_skill_embedding, package["name"], package["files"])
     except (SkillValidationError, SkillNotFoundError, SkillsStoreError) as exc:
         raise _map_errors(exc) from exc
     return SkillPackageResponse(**package)
@@ -100,9 +148,10 @@ async def upsert_skill(body: SkillUpsertRequest) -> SkillPackageResponse:
 
 @router.delete("/{name}", response_model=SkillDeleteResponse)
 async def delete_skill(name: str) -> SkillDeleteResponse:
-    """Remove a skill directory."""
+    """Remove a skill directory and its search index row."""
     try:
         await asyncio.to_thread(_store().delete, name)
+        await asyncio.to_thread(delete_skill_embedding, name)
     except (SkillValidationError, SkillNotFoundError, SkillsStoreError) as exc:
         raise _map_errors(exc) from exc
     return SkillDeleteResponse(name=name)

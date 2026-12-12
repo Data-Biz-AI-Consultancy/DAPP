@@ -5,7 +5,7 @@ Postgres on `dapp-db` has two databases:
 | Database | Role |
 |----------|------|
 | `dapp` (`POSTGRES_DB`) | Reserved / empty for now |
-| `memories` (`MEMORIES_DATABASE`) | All memory schemas (`staging`, `embeddings`, `fact`, `episodic`) |
+| `memories` (`MEMORIES_DATABASE`) | Memory schemas (`staging`, `embeddings`, `fact`, `episodic`) + durable agent KV (`state`) |
 
 Docker first-boot mounts this folder at `/docker-entrypoint-initdb.d`. Only **top-level** scripts run automatically:
 
@@ -13,7 +13,8 @@ Docker first-boot mounts this folder at `/docker-entrypoint-initdb.d`. Only **to
 |------|------|
 | [`00_create_memories_db.sh`](00_create_memories_db.sh) | `CREATE DATABASE memories`; apply [`memory/`](memory/) SQL there |
 | [`memory/01_extensions_and_schemas.sql`](memory/01_extensions_and_schemas.sql) | `extensions` + memory schemas; drop unused `public` on `memories` |
-| [`memory/02_memory_tables.sql`](memory/02_memory_tables.sql) | Staging / embeddings / fact / episodic tables |
+| [`memory/02_memory_tables.sql`](memory/02_memory_tables.sql) | Staging / embeddings / fact / episodic tables (+ `embeddings.skills` for `/skills/search`) |
+| [`memory/03_state_tables.sql`](memory/03_state_tables.sql) | `state.agent_kv` durable agent working-memory KV |
 
 **Alembic:** versioned upgrades under [`../alembic/`](../alembic/) use `DATABASE_URL` → **`memories`**. After Docker first boot: `./src/ai/vectordb/migrate.sh stamp head`. New changes → `revision` + `upgrade head`. Keep [`memory/`](memory/) aligned for fresh volumes.
 

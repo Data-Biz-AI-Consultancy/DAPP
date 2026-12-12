@@ -51,7 +51,7 @@ def get_vector_db_engine(
     default_url: str = "postgresql://dapp:dapp@dapp-db:5432/memories",
 ):
     """
-    SQLAlchemy engine for DAPP VectorDB (staging / embeddings / fact / episodic).
+    SQLAlchemy engine for DAPP VectorDB (staging / embeddings / fact / episodic / state).
 
     Prefer VECTOR_DATABASE_URL, then DATABASE_URL. Never use SOURCE_DATABASE_URL
     (that is ops/source Postgres for OLAP / AI connectors).

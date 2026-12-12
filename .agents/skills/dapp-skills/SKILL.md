@@ -3,18 +3,19 @@ name: dapp-skills
 description: >-
   Use this skill when working on DAPP file-based agent skills: LocalSkillsStore
   under SKILLS_ROOT or S3SkillsStore on the private lake (SKILLS_BACKEND=local|s3),
-  authenticated /skills HTTP CRUD + zip download, validation rules, and backend swap.
+  authenticated /skills HTTP CRUD + zip download, semantic /skills/search via
+  embeddings.skills, validation rules, and backend swap.
 ---
 
 # DAPP Skills (file packages)
 
-Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + optional companions such as `SOUL.md` / `DESIGN.md`). Agents ingest and download via API. Storage is either a Docker volume on `dapp-api` or the private lake `skills/` prefix — not VectorDB, not repo `.agents/skills/`.
+Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + optional companions such as `SOUL.md` / `DESIGN.md`). Agents ingest and download via API. Storage is either a Docker volume on `dapp-api` or the private lake `skills/` prefix — not repo `.agents/skills/`. Package bytes stay on the volume/lake; a separate pgvector index (`embeddings.skills`) powers semantic discovery.
 
 ## Ownership
 
 - **Runtime registry** — `SKILLS_BACKEND=local` (default): named volume `dapp_skills` → `/data/skills` (`SKILLS_ROOT`). `SKILLS_BACKEND=s3`: objects under `skills/{name}/` on `LAKE_S3_BUCKET`.
 - **Coding-agent runbooks** — repo [`.agents/skills/`](../../) stay in git; they are **not** synced into the volume or lake.
-- No Postgres / Alembic for skills.
+- **Search index** — `embeddings.skills` on memories VectorDB (Alembic `0005_embeddings_skills`); not a `MEMORY_SOURCES` table; not mixed into `/memory/search`.
 
 ## Storage
 
@@ -25,6 +26,8 @@ Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + option
 | [`src/ai/skills/s3.py`](../../../src/ai/skills/s3.py) | `S3SkillsStore` (boto3 / `LAKE_S3_*`; reuses [`lake_s3`](../../../src/utils/lake_s3.py) when present) |
 | [`src/ai/skills/factory.py`](../../../src/ai/skills/factory.py) | `get_skills_store()` from `SKILLS_BACKEND` + env |
 | [`src/ai/skills/validation.py`](../../../src/ai/skills/validation.py) | Shared name/path/size caps (`SKILL.md` required; companions allowed) |
+| [`src/ai/skills/index.py`](../../../src/ai/skills/index.py) | Upsert/delete/reindex rows in `embeddings.skills` (`encode_texts` / `to_pgvector`) |
+| [`src/ai/skills/search.py`](../../../src/ai/skills/search.py) | Cosine search over `embeddings.skills` (`<=>`, `1 - distance AS score`) |
 | Compose | `dapp_skills:/data/skills` + `SKILLS_ROOT=/data/skills` + `SKILLS_BACKEND` (default `local`) |
 
 ### Switch to S3
@@ -43,10 +46,16 @@ Router: [`src/api/routes/skills.py`](../../../src/api/routes/skills.py), mounted
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/skills` | List `name` + `description` (frontmatter) |
+| `GET` | `/skills/search` | Semantic search → `name`, `description`, `score` (register before `/{name}`) |
+| `POST` | `/skills/reindex` | Rebuild `embeddings.skills` from the store |
 | `GET` | `/skills/{name}` | JSON `{name, description, files}` |
 | `GET` | `/skills/{name}/download` | Zip of the skill package |
-| `POST` | `/skills` | Upsert `{name, files: {"SKILL.md": "...", ...}}` |
-| `DELETE` | `/skills/{name}` | Remove skill package |
+| `POST` | `/skills` | Upsert `{name, files: {"SKILL.md": "...", ...}}` + index sync |
+| `DELETE` | `/skills/{name}` | Remove skill package + index row |
+
+### Search index sync
+
+On upsert, embed `name` + frontmatter description + truncated `SKILL.md` body (cap ~8k chars) into `embeddings.skills`. On delete, remove that row. Optional `POST /skills/reindex` rebuilds from the store. Search is **not** part of `/memory/search`.
 
 ### Validation
 
@@ -66,6 +75,8 @@ curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/skills
 curl -H "X-API-Key: $DAPP_API_KEY" -X POST http://localhost:8000/skills \
   -H 'Content-Type: application/json' \
   -d '{"name":"demo-skill","files":{"SKILL.md":"---\nname: demo-skill\ndescription: Demo\n---\n\n# Demo\n"}}'
+curl -H "X-API-Key: $DAPP_API_KEY" \
+  "http://localhost:8000/skills/search?query=demo&limit=5"
 ```
 
 Related: [dapp-api-auth](../dapp-api-auth/SKILL.md), [dapp-data-plane](../dapp-data-plane/SKILL.md), [dapp-private-lake](../dapp-private-lake/SKILL.md).

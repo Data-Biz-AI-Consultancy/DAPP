@@ -7,7 +7,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from src.api.auth import require_api_key
-from src.api.routes import lake, memory, olap, skills
+from src.api.routes import lake, memory, olap, skills, state
 
 logging.basicConfig(
     level=logging.INFO,
@@ -34,7 +34,17 @@ OPENAPI_TAGS = [
     },
     {
         "name": "skills",
-        "description": "File-based agent skill packages (list/get/upsert/download/delete).",
+        "description": (
+            "File-based agent skill packages "
+            "(list/get/upsert/download/delete/search/reindex)."
+        ),
+    },
+    {
+        "name": "state",
+        "description": (
+            "Durable agent working-memory KV (`state.agent_kv` on memories DB); "
+            "separate from /memory and /skills."
+        ),
     },
     {
         "name": "lake",
@@ -56,8 +66,9 @@ app = FastAPI(
         "Authenticate with `X-API-Key` or `Authorization: Bearer` using `DAPP_API_KEY` "
         "(except `/healthz` and `/readyz`).\n\n"
         "Groups: **Data Ingestion**, **Data Transformation**, **export**, "
-        "**memory**, **skills**, **lake**, **health**. Memory is HTTP-only (`/memory/*`); "
-        "skills are file packages under `/skills`; private lake under `/lake`; "
+        "**memory**, **skills**, **state**, **lake**, **health**. "
+        "Memory is HTTP-only (`/memory/*`); skills are file packages under `/skills`; "
+        "durable agent KV under `/state`; private lake under `/lake`; "
         "no MCP, connectors HTTP, or ML."
     ),
     version=os.getenv("DAPP_VERSION", "0.1.0"),
@@ -166,6 +177,12 @@ app.include_router(
     skills.router,
     prefix="/skills",
     tags=["skills"],
+    dependencies=[Depends(require_api_key)],
+)
+app.include_router(
+    state.router,
+    prefix="/state",
+    tags=["state"],
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(

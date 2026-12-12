@@ -29,8 +29,11 @@ def test_alembic_ini_and_single_head():
     cfg.set_main_option("script_location", str(DB_DIR / "alembic"))
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["0004_agent_memories_ingested_by"]
-    assert script.get_current_head() == "0004_agent_memories_ingested_by"
+    assert heads == ["0006_state_agent_kv"]
+    assert script.get_current_head() == "0006_state_agent_kv"
+    assert "0005_embeddings_skills" in {
+        rev.revision for rev in script.walk_revisions()
+    }
 
 
 def test_get_database_url_prefers_vector_env(monkeypatch):
@@ -64,6 +67,7 @@ def test_initial_revision_reads_init_sql():
     )
     assert "staging.agent_memories" in agent_sql
     assert "embeddings.agent_memories" in agent_sql
+    assert "embeddings.skills" in agent_sql
     assert "ingested_by" in agent_sql
     assert "ingested_by_name" in agent_sql
     assert "staging.notion_pages" not in agent_sql
@@ -76,6 +80,7 @@ def test_initial_revision_reads_init_sql():
     assert (
         DB_DIR / "alembic" / "versions" / "0004_agent_memories_ingested_by.py"
     ).is_file()
+    assert (DB_DIR / "alembic" / "versions" / "0005_embeddings_skills.py").is_file()
 
 
 def test_revision_0003_drops_legacy_source_tables():
@@ -97,6 +102,23 @@ def test_revision_0004_adds_ingested_by_columns():
     assert "staging_agent_memories_ingested_by_idx" in text
 
 
+def test_revision_0006_adds_state_agent_kv():
+    path = DB_DIR / "alembic" / "versions" / "0006_state_agent_kv.py"
+    text = path.read_text(encoding="utf-8")
+    assert 'down_revision: Union[str, None] = "0005_embeddings_skills"' in text
+    assert "CREATE SCHEMA IF NOT EXISTS state" in text
+    assert "state.agent_kv" in text
+    assert "PRIMARY KEY (namespace, key)" in text
+    init_state = (DB_DIR / "init" / "memory" / "03_state_tables.sql").read_text(
+        encoding="utf-8"
+    )
+    assert "state.agent_kv" in init_state
+    schemas = (DB_DIR / "init" / "memory" / "01_extensions_and_schemas.sql").read_text(
+        encoding="utf-8"
+    )
+    assert "CREATE SCHEMA IF NOT EXISTS state" in schemas
+
+
 def test_alembic_revision_chain_to_head():
     cfg = Config(str(DB_DIR / "alembic.ini"))
     cfg.set_main_option("script_location", str(DB_DIR / "alembic"))
@@ -108,7 +130,18 @@ def test_alembic_revision_chain_to_head():
         "0002_agent_memories",
         "0003_drop_legacy_memory_sources",
         "0004_agent_memories_ingested_by",
+        "0005_embeddings_skills",
+        "0006_state_agent_kv",
     ]
+
+
+def test_revision_0005_adds_embeddings_skills():
+    path = DB_DIR / "alembic" / "versions" / "0005_embeddings_skills.py"
+    text = path.read_text(encoding="utf-8")
+    assert 'down_revision: Union[str, None] = "0004_agent_memories_ingested_by"' in text
+    assert "CREATE TABLE IF NOT EXISTS embeddings.skills" in text
+    assert "extensions.vector(768)" in text
+    assert "DROP TABLE IF EXISTS embeddings.skills" in text
 
 
 def test_memory_docs_cover_api_contracts():
@@ -120,10 +153,15 @@ def test_memory_docs_cover_api_contracts():
     assert "GET" in skill and "/memory/search" in skill
     assert "ingested_by" in skill and "ingested_by_name" in skill
     assert "agent_memories" in skill
+    assert "embeddings.skills" in skill
+    assert "state.agent_kv" in skill
+    assert "/state" in skill
+    assert "MEMORY_SOURCES" in skill
     assert "notion_pages" not in skill or "removed" in skill.lower()
 
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "`GET`" in readme and "/memory/search" in readme
+    assert "/state/{namespace}/{key}" in readme
 
     memory_readme = (root / "src" / "ai" / "memory" / "README.md").read_text(
         encoding="utf-8"

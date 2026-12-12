@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import io
 import zipfile
+from unittest.mock import MagicMock, patch
 
 import pytest
 
+from src.ai.memory.embeddings import EMBEDDING_DIM
 from src.ai.skills.factory import clear_skills_store_cache
 
 
@@ -20,6 +22,19 @@ def skills_root(tmp_path, monkeypatch):
     clear_skills_store_cache()
 
 
+@pytest.fixture(autouse=True)
+def stub_skill_index_sync(monkeypatch):
+    """Avoid VectorDB / embedder on CRUD paths unless a test patches explicitly."""
+    monkeypatch.setattr(
+        "src.api.routes.skills.upsert_skill_embedding",
+        lambda *args, **kwargs: None,
+    )
+    monkeypatch.setattr(
+        "src.api.routes.skills.delete_skill_embedding",
+        lambda *args, **kwargs: None,
+    )
+
+
 def _skill_md(name: str, description: str = "A test skill") -> str:
     return (
         f"---\nname: {name}\ndescription: {description}\n---\n\n"
@@ -29,6 +44,8 @@ def _skill_md(name: str, description: str = "A test skill") -> str:
 
 def test_skills_routes_require_auth(client, api_key, skills_root):
     assert client.get("/skills").status_code == 401
+    assert client.get("/skills/search", params={"query": "x"}).status_code == 401
+    assert client.post("/skills/reindex").status_code == 401
     assert client.get("/skills/demo").status_code == 401
     assert client.get("/skills/demo/download").status_code == 401
     assert client.post(
@@ -267,6 +284,261 @@ def test_list_skips_incomplete_skill_dirs(client, auth_headers, skills_root):
     assert names == [name]
 
 
+def _fake_vector(seed: float = 0.01) -> list[float]:
+    return [seed] * EMBEDDING_DIM
+
+
+def test_skills_search_returns_hits(client, auth_headers, skills_root):
+    hits = [
+        {
+            "name": "demo-skill",
+            "description": "Demo description",
+            "score": 0.87,
+        }
+    ]
+    with patch(
+        "src.api.routes.skills.search_skills",
+        return_value={"status": "success", "query": "demo", "results": hits},
+    ) as mocked:
+        response = client.get(
+            "/skills/search",
+            headers=auth_headers,
+            params={"query": "demo", "limit": 3},
+        )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "success"
+    assert body["query"] == "demo"
+    assert body["results"][0]["name"] == "demo-skill"
+    assert body["results"][0]["score"] == 0.87
+    assert "files" not in body["results"][0]
+    mocked.assert_called_once_with("demo", 3)
+
+
+def test_skills_search_not_captured_as_skill_name(client, auth_headers, skills_root):
+    """GET /skills/search must not be routed as GET /skills/{name} with name=search."""
+    with patch(
+        "src.api.routes.skills.search_skills",
+        return_value={"status": "success", "query": "x", "results": []},
+    ):
+        response = client.get(
+            "/skills/search",
+            headers=auth_headers,
+            params={"query": "x"},
+        )
+    assert response.status_code == 200
+    assert response.json()["results"] == []
+    # Contrast: a missing skill name still 404s.
+    assert client.get("/skills/search-me", headers=auth_headers).status_code == 404
+
+
+def test_skills_upsert_delete_updates_index(client, auth_headers, skills_root, monkeypatch):
+    upsert_calls: list[tuple[str, dict[str, str]]] = []
+    delete_calls: list[str] = []
+
+    def capture_upsert(name: str, files: dict[str, str]) -> None:
+        upsert_calls.append((name, files))
+
+    def capture_delete(name: str) -> None:
+        delete_calls.append(name)
+
+    monkeypatch.setattr("src.api.routes.skills.upsert_skill_embedding", capture_upsert)
+    monkeypatch.setattr("src.api.routes.skills.delete_skill_embedding", capture_delete)
+
+    name = "indexed-skill"
+    body = {"name": name, "files": {"SKILL.md": _skill_md(name, "Indexed")}}
+    assert client.post("/skills", headers=auth_headers, json=body).status_code == 200
+    assert len(upsert_calls) == 1
+    assert upsert_calls[0][0] == name
+    assert "SKILL.md" in upsert_calls[0][1]
+
+    assert client.delete(f"/skills/{name}", headers=auth_headers).status_code == 200
+    assert delete_calls == [name]
+
+
+def test_skills_reindex_rebuilds_from_store(client, auth_headers, skills_root):
+    with patch(
+        "src.api.routes.skills.reindex_skills",
+        return_value={"status": "success", "indexed": 2, "removed": 1},
+    ) as mocked:
+        response = client.post("/skills/reindex", headers=auth_headers)
+    assert response.status_code == 200
+    assert response.json() == {"status": "success", "indexed": 2, "removed": 1}
+    mocked.assert_called_once()
+
+
+def test_build_index_text_truncates_body():
+    from src.ai.skills.index import _BODY_CAP, build_index_text
+
+    name = "long-skill"
+    body = "x" * (_BODY_CAP + 500)
+    skill_md = f"---\nname: {name}\ndescription: Short desc\n---\n\n{body}\n"
+    text, description = build_index_text(name, skill_md)
+    assert description == "Short desc"
+    assert text.startswith(name)
+    assert "Short desc" in text
+    assert len(text) < len(name) + len("Short desc") + _BODY_CAP + 50
+    assert "x" * _BODY_CAP in text
+    assert "x" * (_BODY_CAP + 1) not in text
+
+
+def test_search_skills_uses_cosine_score(monkeypatch):
+    from src.ai.skills import search as skill_search
+
+    fake_vec = _fake_vector(0.02)
+    monkeypatch.setattr(skill_search, "encode_texts", lambda texts: [fake_vec])
+
+    row = {
+        "name": "demo-skill",
+        "metadata": {"description": "A test skill"},
+        "score": 0.75,
+    }
+    conn = MagicMock()
+    conn.execute.return_value.mappings.return_value = [row]
+    engine = MagicMock()
+    engine.connect.return_value.__enter__.return_value = conn
+    engine.connect.return_value.__exit__.return_value = None
+    monkeypatch.setattr(skill_search, "get_vector_db_engine", lambda: engine)
+
+    payload = skill_search.search_skills("find demo", limit=5)
+    assert payload["status"] == "success"
+    assert payload["query"] == "find demo"
+    assert payload["results"] == [
+        {"name": "demo-skill", "description": "A test skill", "score": 0.75}
+    ]
+    sql = str(conn.execute.call_args[0][0])
+    assert "embeddings.skills" in sql
+    assert "<=>" in sql
+    assert "1 -" in sql
+
+
+def test_upsert_skill_embedding_writes_row(monkeypatch):
+    from src.ai.skills import index as skill_index
+
+    fake_vec = _fake_vector(0.03)
+    monkeypatch.setattr(skill_index, "encode_texts", lambda texts: [fake_vec])
+
+    conn = MagicMock()
+    engine = MagicMock()
+    engine.begin.return_value.__enter__.return_value = conn
+    engine.begin.return_value.__exit__.return_value = None
+    monkeypatch.setattr(skill_index, "get_vector_db_engine", lambda: engine)
+
+    skill_index.upsert_skill_embedding(
+        "demo-skill",
+        {"SKILL.md": _skill_md("demo-skill", "Demo description")},
+    )
+    assert conn.execute.called
+    params = conn.execute.call_args[0][1]
+    assert params["name"] == "demo-skill"
+    assert "Demo description" in params["content"]
+    assert "demo-skill" in params["content"]
+    sql = str(conn.execute.call_args[0][0])
+    assert "embeddings.skills" in sql
+    assert "ON CONFLICT" in sql
+
+
+def test_delete_skill_embedding_removes_row(monkeypatch):
+    from src.ai.skills import index as skill_index
+
+    conn = MagicMock()
+    engine = MagicMock()
+    engine.begin.return_value.__enter__.return_value = conn
+    engine.begin.return_value.__exit__.return_value = None
+    monkeypatch.setattr(skill_index, "get_vector_db_engine", lambda: engine)
+
+    skill_index.delete_skill_embedding("demo-skill")
+    params = conn.execute.call_args[0][1]
+    assert params == {"name": "demo-skill"}
+    sql = str(conn.execute.call_args[0][0])
+    assert "DELETE FROM embeddings.skills" in sql
+
+
+def test_reindex_skills_upserts_and_removes_orphans(monkeypatch):
+    from src.ai.skills import index as skill_index
+
+    store = MagicMock()
+    store.list.return_value = [
+        {"name": "keep-a"},
+        {"name": "keep-b"},
+    ]
+    store.get.side_effect = lambda name: {
+        "name": name,
+        "files": {"SKILL.md": _skill_md(name)},
+    }
+
+    upserts: list[str] = []
+    monkeypatch.setattr(
+        skill_index,
+        "upsert_skill_embedding",
+        lambda name, files: upserts.append(name),
+    )
+
+    conn = MagicMock()
+    conn.execute.return_value.rowcount = 3
+    engine = MagicMock()
+    engine.begin.return_value.__enter__.return_value = conn
+    engine.begin.return_value.__exit__.return_value = None
+    monkeypatch.setattr(skill_index, "get_vector_db_engine", lambda: engine)
+
+    result = skill_index.reindex_skills(store)
+    assert result == {"status": "success", "indexed": 2, "removed": 3}
+    assert upserts == ["keep-a", "keep-b"]
+    params = conn.execute.call_args[0][1]
+    assert params["keep"] == ["keep-a", "keep-b"]
+
+
+def test_reindex_skills_clears_index_when_store_empty(monkeypatch):
+    from src.ai.skills import index as skill_index
+
+    store = MagicMock()
+    store.list.return_value = []
+
+    conn = MagicMock()
+    conn.execute.return_value.rowcount = 4
+    engine = MagicMock()
+    engine.begin.return_value.__enter__.return_value = conn
+    engine.begin.return_value.__exit__.return_value = None
+    monkeypatch.setattr(skill_index, "get_vector_db_engine", lambda: engine)
+
+    result = skill_index.reindex_skills(store)
+    assert result == {"status": "success", "indexed": 0, "removed": 4}
+    sql = str(conn.execute.call_args[0][0])
+    assert "DELETE FROM embeddings.skills" in sql
+    assert "NOT IN" not in sql
+
+
+def test_search_skills_rejects_empty_query():
+    from src.ai.skills import search as skill_search
+    from src.ai.skills.errors import SkillsStoreError
+
+    with pytest.raises(SkillsStoreError, match="empty"):
+        skill_search.search_skills("   ")
+
+
+def test_search_skills_clamps_limit(monkeypatch):
+    from src.ai.skills import search as skill_search
+
+    fake_vec = _fake_vector(0.04)
+    monkeypatch.setattr(skill_search, "encode_texts", lambda texts: [fake_vec])
+
+    conn = MagicMock()
+    conn.execute.return_value.mappings.return_value = []
+    engine = MagicMock()
+    engine.connect.return_value.__enter__.return_value = conn
+    engine.connect.return_value.__exit__.return_value = None
+    monkeypatch.setattr(skill_search, "get_vector_db_engine", lambda: engine)
+
+    skill_search.search_skills("q", limit=999)
+    assert conn.execute.call_args[0][1]["limit"] == 50
+
+    skill_search.search_skills("q", limit=0)
+    assert conn.execute.call_args[0][1]["limit"] == 1
+
+    skill_search.search_skills("q", limit="bad")  # type: ignore[arg-type]
+    assert conn.execute.call_args[0][1]["limit"] == 8
+
+
 def test_skills_docs_and_compose_contract():
     """Docs/skills and compose stay aligned with the live /skills surface."""
     from pathlib import Path
@@ -277,8 +549,11 @@ def test_skills_docs_and_compose_contract():
     )
     for path in (
         "/skills",
+        "/skills/search",
+        "/skills/reindex",
         "/skills/{name}",
         "/skills/{name}/download",
+        "embeddings.skills",
         "SKILLS_ROOT",
         "SKILLS_BACKEND",
         "dapp_skills",

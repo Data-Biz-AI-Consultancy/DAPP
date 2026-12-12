@@ -14,7 +14,7 @@ Connection for migrations: `DATABASE_URL` or `VECTOR_DATABASE_URL` — **not** `
 
 ## Init SQL vs Alembic
 
-- **New Docker volume:** [`init/00_create_memories_db.sh`](init/00_create_memories_db.sh) creates database `memories` (keeps `dapp` empty) and applies [`init/memory/`](init/memory/) SQL (`agent_memories` only). Alembic: [`0001`](alembic/versions/0001_vector_memory_bootstrap.py) bootstrap, [`0002`](alembic/versions/0002_agent_memories.py) agent tables on older volumes, [`0003`](alembic/versions/0003_drop_legacy_memory_sources.py) drops legacy Notion/Substack/LinkedIn VectorDB tables.
+- **New Docker volume:** [`init/00_create_memories_db.sh`](init/00_create_memories_db.sh) creates database `memories` (keeps `dapp` empty) and applies [`init/memory/`](init/memory/) SQL (`agent_memories`, `embeddings.skills`, `state.agent_kv`). Alembic head is linear through [`0005`](alembic/versions/0005_embeddings_skills.py) (skill search index) and [`0006`](alembic/versions/0006_state_agent_kv.py) (durable `/state` KV). Earlier: [`0001`](alembic/versions/0001_vector_memory_bootstrap.py) bootstrap, [`0002`](alembic/versions/0002_agent_memories.py), [`0003`](alembic/versions/0003_drop_legacy_memory_sources.py) drops legacy Notion/Substack/LinkedIn VectorDB tables, [`0004`](alembic/versions/0004_agent_memories_ingested_by.py) ingest attribution.
 - **Existing DB after Docker first boot:** stamp Alembic without re-running DDL:
 
   ```bash
