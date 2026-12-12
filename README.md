@@ -62,6 +62,18 @@ The embedder loads on first use and unloads after `EMBEDDING_IDLE_UNLOAD_SEC` (d
 
 On an 8 GB DAPP-only host, keep `TORCH_NUM_THREADS=4` and embed batch 16.
 
+## Skills
+
+File-based Cursor-style packages on volume `dapp_skills` (`SKILLS_ROOT=/data/skills`). Not VectorDB; not repo `.agents/skills/`.
+
+| Method | Path | Role |
+|--------|------|------|
+| `GET` | `/skills` | List name + description (frontmatter) |
+| `GET` | `/skills/{name}` | JSON files map |
+| `GET` | `/skills/{name}/download` | Zip of skill directory |
+| `POST` | `/skills` | Upsert `{name, files}` (must include `SKILL.md`) |
+| `DELETE` | `/skills/{name}` | Remove skill |
+
 ## MotherDuck HTTP surface
 
 | Method | Path | Role |
@@ -85,8 +97,8 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 
 ## Layout
 
-- `src/api/` — FastAPI control plane (`/memory`, `/run`)
-- `src/ai/` — CLI staging scripts (`connectors/`) and post-staging memory jobs (`memory/`)
+- `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/run`)
+- `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), skills store (`skills/`)
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `src/ai/vectordb/` — VectorDB [init bootstrap](src/ai/vectordb/init/README.md) + [Alembic migrations](src/ai/vectordb/README.md)
 - `Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml` — container definitions at repo root
