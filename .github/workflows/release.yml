@@ -127,5 +127,83 @@ jobs:
           echo "==> GHCR tags published:"
           echo "    docker pull ${IMAGE}:production"
           echo "    docker pull ${IMAGE}:v${VER}"
-          echo "==> Compose (manual / Jager-Deployment):"
-          echo "    DAPP_IMAGE_TAG=v${VER} docker compose -f docker-compose.production.yml -p dapp up -d"
+          echo "==> Next: deploy job on self-hosted runner pins DAPP_IMAGE_TAG=v${VER}"
+
+  deploy:
+    name: Deploy (self-hosted)
+    needs: [release, publish-ghcr]
+    if: needs.release.outputs.new_release_published == 'true'
+    runs-on: self-hosted
+    permissions:
+      contents: read
+      packages: read
+    env:
+      # Host-side secrets file (never commit). Override via repo variable DAPP_ENV_FILE.
+      DAPP_ENV_FILE: ${{ vars.DAPP_ENV_FILE || '/opt/dapp/.env' }}
+      DAPP_IMAGE_TAG: v${{ needs.release.outputs.new_release_version }}
+      DAPP_API_PORT: ${{ vars.DAPP_API_PORT || '8000' }}
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release.outputs.new_release_git_tag }}
+
+      - name: Require host env file
+        run: |
+          if [[ ! -f "$DAPP_ENV_FILE" ]]; then
+            echo "::error::Missing host env file at $DAPP_ENV_FILE"
+            echo "Create it from .env.production.example (secrets stay on the machine)."
+            echo "Optional: set repo variable DAPP_ENV_FILE to another path."
+            exit 1
+          fi
+          echo "Using env file: $DAPP_ENV_FILE"
+          echo "Pinning DAPP_IMAGE_TAG=$DAPP_IMAGE_TAG"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Ensure jager_network
+        run: docker network create jager_network || true
+
+      - name: Pull and start production stack
+        run: |
+          set -euo pipefail
+          COMPOSE=(docker compose --env-file "$DAPP_ENV_FILE" -f docker-compose.production.yml -p dapp)
+          # Shell DAPP_IMAGE_TAG overrides any value in the env file (pin the release).
+          export DAPP_IMAGE_TAG
+          "${COMPOSE[@]}" pull
+          "${COMPOSE[@]}" up -d --remove-orphans
+
+      - name: VectorDB migrate
+        run: |
+          set -euo pipefail
+          COMPOSE=(docker compose --env-file "$DAPP_ENV_FILE" -f docker-compose.production.yml -p dapp)
+          export DAPP_IMAGE_TAG
+          # Wait for API container; migrate uses DATABASE_URL inside the container.
+          for i in $(seq 1 30); do
+            if "${COMPOSE[@]}" exec -T dapp-api true 2>/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          "${COMPOSE[@]}" exec -T dapp-api bash /app/src/ai/vectordb/migrate.sh upgrade head
+
+      - name: Smoke healthz / readyz
+        run: |
+          set -euo pipefail
+          BASE="http://127.0.0.1:${DAPP_API_PORT}"
+          for i in $(seq 1 30); do
+            if curl -fsS "$BASE/healthz" >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS "$BASE/healthz"
+          echo
+          curl -fsS "$BASE/readyz"
+          echo
+          echo "==> Deployed DAPP_IMAGE_TAG=$DAPP_IMAGE_TAG on self-hosted runner"

@@ -1,11 +1,13 @@
-# Production stack for Den / self-hosted VPS.
+# Production stack for self-hosted VPS / Den.
 # Pulls the API image from GHCR (no local build of dapp-api).
 #
-# From a checkout of this tag (sparse checkout of compose + src/ai/vectordb/ is enough):
-#   export DAPP_IMAGE_TAG=v1.0.0   # or production
-#   export DAPP_API_KEY=... MOTHERDUCK_TOKEN=... POSTGRES_PASSWORD=...
+# Release workflow deploy job (runs-on: self-hosted) uses host secrets at
+# /opt/dapp/.env by default and pins DAPP_IMAGE_TAG=vX.Y.Z.
+#
+# Manual:
+#   export DAPP_IMAGE_TAG=v1.0.0
 #   docker network create jager_network || true
-#   docker compose -f docker-compose.production.yml -p dapp up -d
+#   docker compose --env-file /opt/dapp/.env -f docker-compose.production.yml -p dapp up -d
 #
 # Image: ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}
 

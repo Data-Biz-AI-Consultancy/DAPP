@@ -143,20 +143,26 @@ GitHub Actions:
 | Workflow | Trigger | What it does |
 |----------|---------|----------------|
 | [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest; Docker validate (incl. production compose); **on merge** push `:staging` (+ `sha-*`) |
-| [Release](.github/workflows/release.yml) | **Manual** only | Pytest gate → semantic release → GHCR `:production` / `:latest` / `:vX.Y.Z` (no auto-dispatch to Jager-Deployment) |
+| [Release](.github/workflows/release.yml) | **Manual** only | Pytest → semantic-release → GHCR `:production` / `:latest` / `:vX.Y.Z` → **deploy on `self-hosted` runner** |
 
 Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
-### Production / Den
+### Production / self-hosted
 
-Den (or any VPS) should **pull** the GHCR image — not rebuild the API. Compose path moved to repo root (update Den/Jager-Deployment if it still points at `docker/docker-compose.production.yml`):
+Release **publishes** on GitHub-hosted runners, then **deploys** on a machine registered as `runs-on: self-hosted` (Docker + compose required on that host).
+
+1. Install a [self-hosted runner](https://docs.github.com/en/actions/hosting-your-own-runners) on the private machine (label default is enough for `runs-on: self-hosted`).
+2. Put secrets on the host (not in git): copy [`.env.production.example`](.env.production.example) → **`/opt/dapp/.env`** (or set repo variable `DAPP_ENV_FILE` to another path).
+3. Ensure Docker can pull GHCR for this package (workflow logs in with `GITHUB_TOKEN`; package must allow Actions from this repo).
+4. Create the bridge once: `docker network create jager_network || true`.
+
+Manual pull (without Actions) still works:
 
 ```bash
-# Sparse checkout needs compose files + src/ai/vectordb/
 docker network create jager_network || true
-export DAPP_IMAGE_TAG=v1.0.0   # or production
-# set DAPP_API_KEY, MOTHERDUCK_TOKEN, POSTGRES_PASSWORD (see .env.production.example)
-docker compose -f docker-compose.production.yml -p dapp up -d
+export DAPP_IMAGE_TAG=v1.0.0
+# secrets from /opt/dapp/.env — see .env.production.example
+docker compose --env-file /opt/dapp/.env -f docker-compose.production.yml -p dapp up -d
 curl -fsS http://localhost:8000/healthz
 curl -fsS http://localhost:8000/readyz
 ```
@@ -164,14 +170,12 @@ curl -fsS http://localhost:8000/readyz
 ### Production checklist (before cutting a release)
 
 1. CI green on `main` (pytest + Docker validate + staging publish).
-2. Secrets ready on Den/VPS: `DAPP_API_KEY` (strong), `POSTGRES_PASSWORD`, `MOTHERDUCK_TOKEN` — see [`.env.production.example`](.env.production.example).
-3. GHCR package readable by Den runner PAT (org package permissions).
+2. Self-hosted runner online; host env at `/opt/dapp/.env` (or `DAPP_ENV_FILE`) with strong `DAPP_API_KEY`, `POSTGRES_PASSWORD`, `MOTHERDUCK_TOKEN`, `LAKE_S3_*`.
+3. GHCR package readable by the deploy job (`packages: read` + org package permissions).
 4. Run **Actions → Release (production) → Run workflow** (Conventional Commits since last tag).
-5. Deploy separately via **Jager-Deployment** (manual dispatch / pin `DAPP_IMAGE_TAG=vX.Y.Z`) — DAPP Release does not auto-dispatch.
-6. Den pulls `docker-compose.production.yml` with **pinned** `DAPP_IMAGE_TAG=vX.Y.Z` on `jager_network` (`:production` is a floating alias only).
-7. Smoke: `/healthz` + `/readyz` on the API.
+5. Deploy job pins `DAPP_IMAGE_TAG=vX.Y.Z`, `compose pull && up -d`, runs VectorDB `migrate.sh upgrade head`, smokes `/healthz` + `/readyz`.
 
-**Tag policy:** merge to `main` → GHCR `:staging` (float); production release → pin `vX.Y.Z` on the VPS (store in Jager-Deployment `DAPP_IMAGE_TAG` variable for rollbacks).
+**Tag policy:** merge to `main` → GHCR `:staging` (float); production release → pin `vX.Y.Z` on the self-hosted deploy (`:production` is a floating alias only).
 
 | Tag | When |
 |-----|------|

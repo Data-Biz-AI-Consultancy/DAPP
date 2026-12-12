@@ -43,9 +43,10 @@ Local and production compose both attach to external **`jager_network`** so Jage
 ### Release / GHCR
 
 - **Staging** (merge to `main`): [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) → `ghcr.io/.../dapp:staging` (+ `sha-*`).
-- **Production** (manual only): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → pytest gate → semantic-release → `:production` / `:latest` / `:vX.Y.Z`. Deploy via Jager-Deployment separately (no auto `repository_dispatch` from this workflow). Config: [`.releaserc.json`](../../../.releaserc.json).
-- **Staging vs production tags:** `:staging` (float, CI on `main`) vs **pinned** `vX.Y.Z` for auditable VPS deploys (`:production` is a convenience float only).
-- **Den pull path**: [`docker-compose.production.yml`](../../../docker-compose.production.yml) + [`.env.production.example`](../../../.env.production.example); set `DAPP_IMAGE_TAG`, require strong `DAPP_API_KEY` / `POSTGRES_PASSWORD` / `MOTHERDUCK_TOKEN`.
+- **Production** (manual only): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → pytest → semantic-release → GHCR `:production` / `:latest` / `:vX.Y.Z` on `ubuntu-latest`, then **deploy** on `runs-on: self-hosted` (compose pull/up, migrate, health smoke). Config: [`.releaserc.json`](../../../.releaserc.json).
+- **Self-hosted deploy**: host secrets file default `/opt/dapp/.env` (repo variable `DAPP_ENV_FILE` to override); workflow pins `DAPP_IMAGE_TAG=vX.Y.Z`. No Jager-Deployment `repository_dispatch`.
+- **Staging vs production tags:** `:staging` (float, CI on `main`) vs **pinned** `vX.Y.Z` for auditable deploys (`:production` is a convenience float only).
+- **Compose path**: [`docker-compose.production.yml`](../../../docker-compose.production.yml) + [`.env.production.example`](../../../.env.production.example); require strong `DAPP_API_KEY` / `POSTGRES_PASSWORD` / `MOTHERDUCK_TOKEN` / `LAKE_S3_*`.
 - Health: `/healthz` (liveness), `/readyz` (VectorDB). `DAPP_ENV=production` rejects weak API keys.
 
 ## Env contract (overview)
