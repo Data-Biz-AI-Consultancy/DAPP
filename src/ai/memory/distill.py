@@ -85,18 +85,13 @@ def _select_pending(conn, sources: list[str], capped: int) -> dict[str, list[Map
             break
         if source not in MEMORY_SOURCES:
             raise UnknownSourceError(f"Unknown memory source: {source}")
-        title_sql = (
-            "s.title AS title"
-            if source != "linkedin_posts"
-            else "NULL::varchar AS title"
-        )
         rows = conn.execute(
             text(
                 f"""
                 SELECT
                     s.content_hash,
                     s.id,
-                    {title_sql},
+                    s.title AS title,
                     s.content,
                     s.cleaned_content,
                     s.category

@@ -13,7 +13,7 @@ description: >-
 Memory remains available over authenticated HTTP only:
 
 - `POST /memory/embed`
-- `POST /memory/search`
+- `GET /memory/search`
 
 If MCP returns later:
 

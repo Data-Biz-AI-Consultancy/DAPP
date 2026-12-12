@@ -54,11 +54,11 @@ All non-health routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorizati
 |--------|------|------|
 | `POST` | `/memory/ingest` | Agents write free-text → `staging`/`embeddings.agent_memories` |
 | `POST` | `/memory/embed` | Pending staging → embeddings (local `all-mpnet-base-v2`, 768-d) |
-| `POST` | `/memory/search` | Cosine search over embeddings |
+| `GET` | `/memory/search` | Cosine search over embeddings (`query`, optional `sources`, `limit`) |
 | `POST` | `/memory/distill` | OpenAI → `fact.memory_facts` (`OPENAI_API_KEY`) |
 | `POST` | `/memory/episodic` | OpenAI → `episodic.memory_events` |
 
-The embedder loads on first use and unloads after `EMBEDDING_IDLE_UNLOAD_SEC` (default 900). Notion/Substack → staging scripts under [`src/ai/connectors/`](src/ai/connectors/) remain CLI-only; agents should use `/memory/ingest`.
+The embedder loads on first use and unloads after `EMBEDDING_IDLE_UNLOAD_SEC` (default 900). VectorDB staging is `agent_memories` only — use `/memory/ingest`.
 
 On an 8 GB DAPP-only host, keep `TORCH_NUM_THREADS=4` and embed batch 16.
 

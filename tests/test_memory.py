@@ -4,15 +4,26 @@ from unittest.mock import patch
 
 
 def test_memory_routes_require_auth(client, api_key):
-    for path, kwargs in (
-        ("/memory/ingest", {"json": {"items": [{"content": "hi"}]}}),
+    post_cases = (
+        (
+            "/memory/ingest",
+            {
+                "json": {
+                    "ingested_by": "ricc",
+                    "ingested_by_name": "Ricc the AI CTO",
+                    "items": [{"content": "hi"}],
+                }
+            },
+        ),
         ("/memory/embed", {}),
         ("/memory/distill", {}),
         ("/memory/episodic", {}),
-        ("/memory/search", {"json": {"query": "hello"}}),
-    ):
+    )
+    for path, kwargs in post_cases:
         response = client.post(path, **kwargs)
         assert response.status_code == 401, path
+    response = client.get("/memory/search", params={"query": "hello"})
+    assert response.status_code == 401
 
 
 def test_memory_ingest_runs(client, auth_headers):
@@ -27,7 +38,11 @@ def test_memory_ingest_runs(client, auth_headers):
         response = client.post(
             "/memory/ingest",
             headers=auth_headers,
-            json={"items": [{"content": "Agent learned X", "title": "note"}]},
+            json={
+                "ingested_by": "ricc",
+                "ingested_by_name": "Ricc the AI CTO",
+                "items": [{"content": "Agent learned X", "title": "note"}],
+            },
         )
     assert response.status_code == 200
     body = response.json()
@@ -38,6 +53,8 @@ def test_memory_ingest_runs(client, auth_headers):
     args, kwargs = mocked.call_args
     assert args[0][0]["content"] == "Agent learned X"
     assert args[1] is True
+    assert kwargs["ingested_by"] == "ricc"
+    assert kwargs["ingested_by_name"] == "Ricc the AI CTO"
 
 
 def test_memory_ingest_validation(client, auth_headers):
@@ -49,16 +66,20 @@ def test_memory_ingest_validation(client, auth_headers):
     assert response.status_code == 422
 
 
+def test_memory_ingest_requires_actor(client, auth_headers):
+    response = client.post(
+        "/memory/ingest",
+        headers=auth_headers,
+        json={"items": [{"content": "missing actor"}]},
+    )
+    assert response.status_code == 422
+
+
 def test_memory_embed_runs_job(client, auth_headers):
     payload = {
         "status": "success",
         "detail": "Embedded 2 rows.",
-        "embedded": {
-            "notion_pages": 2,
-            "substack_posts": 0,
-            "linkedin_posts": 0,
-            "agent_memories": 0,
-        },
+        "embedded": {"agent_memories": 2},
         "skipped_empty": 1,
         "duration_seconds": 0.01,
         "limit": 200,
@@ -68,7 +89,7 @@ def test_memory_embed_runs_job(client, auth_headers):
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "success"
-    assert body["embedded"]["notion_pages"] == 2
+    assert body["embedded"]["agent_memories"] == 2
     mocked.assert_called_once()
 
 
@@ -76,12 +97,7 @@ def test_memory_embed_busy(client, auth_headers):
     payload = {
         "status": "busy",
         "detail": "An embed job is already running.",
-        "embedded": {
-            "notion_pages": 0,
-            "substack_posts": 0,
-            "linkedin_posts": 0,
-            "agent_memories": 0,
-        },
+        "embedded": {"agent_memories": 0},
         "skipped_empty": 0,
         "duration_seconds": 0.0,
         "limit": 200,
@@ -152,23 +168,62 @@ def test_memory_search_returns_hits(client, auth_headers):
     with patch(
         "src.api.routes.memory.search_memories",
         return_value={"status": "success", "query": "pricing", "results": hits},
-    ):
-        response = client.post(
+    ) as mocked:
+        response = client.get(
             "/memory/search",
             headers=auth_headers,
-            json={"query": "pricing", "limit": 3, "sources": ["agent_memories"]},
+            params={"query": "pricing", "limit": 3, "sources": ["agent_memories"]},
         )
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "success"
     assert body["results"][0]["id"] == "abc"
     assert body["results"][0]["score"] == 0.91
+    mocked.assert_called_once_with("pricing", ["agent_memories"], 3)
+
+
+def test_memory_search_defaults_sources_and_limit(client, auth_headers):
+    with patch(
+        "src.api.routes.memory.search_memories",
+        return_value={"status": "success", "query": "x", "results": []},
+    ) as mocked:
+        response = client.get(
+            "/memory/search",
+            headers=auth_headers,
+            params={"query": "x"},
+        )
+    assert response.status_code == 200
+    mocked.assert_called_once_with("x", ["agent_memories"], 8)
+
+
+def test_memory_search_unknown_source(client, auth_headers):
+    from src.ai.memory.errors import UnknownSourceError
+
+    with patch(
+        "src.api.routes.memory.search_memories",
+        side_effect=UnknownSourceError("Unknown memory source(s): notion_pages"),
+    ):
+        response = client.get(
+            "/memory/search",
+            headers=auth_headers,
+            params={"query": "x", "sources": ["notion_pages"]},
+        )
+    assert response.status_code == 400
 
 
 def test_memory_search_validation(client, auth_headers):
+    response = client.get(
+        "/memory/search",
+        headers=auth_headers,
+        params={"query": ""},
+    )
+    assert response.status_code == 422
+
+
+def test_memory_search_rejects_post(client, auth_headers):
     response = client.post(
         "/memory/search",
         headers=auth_headers,
-        json={"query": ""},
+        json={"query": "hello"},
     )
-    assert response.status_code == 422
+    assert response.status_code == 405

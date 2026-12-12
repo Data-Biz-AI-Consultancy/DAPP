@@ -9,9 +9,15 @@ import pytest
 from src.ai.memory import embeddings
 from src.ai.memory.embed_job import _job_lock, run_embed_job
 from src.ai.memory.errors import MemoryStoreError, UnknownSourceError
-from src.ai.memory.ingest import content_hash_for, ingest_memories
+from src.ai.memory.ingest import _prepare_items, content_hash_for, ingest_memories
 from src.ai.memory.llm import require_openai_api_key
-from src.ai.memory.sources import MEMORY_SOURCES, normalize_sources, staging_text
+from src.ai.memory.sources import (
+    MEMORY_SOURCES,
+    normalize_sources,
+    pending_select_sql,
+    staging_metadata,
+    staging_text,
+)
 
 
 def test_staging_text_prefers_cleaned_content():
@@ -76,20 +82,94 @@ def test_embed_job_busy_when_lock_held():
 
 
 def test_agent_memories_in_allowlist():
-    assert "agent_memories" in MEMORY_SOURCES
-    assert normalize_sources(None)[-1] == "agent_memories"
+    assert MEMORY_SOURCES == ("agent_memories",)
+    assert normalize_sources(None) == ["agent_memories"]
+    with pytest.raises(UnknownSourceError):
+        normalize_sources(["notion_pages"])
     with pytest.raises(UnknownSourceError):
         normalize_sources(["not_a_source"])
 
 
 def test_content_hash_stable():
-    assert content_hash_for("  hello  ") == content_hash_for("hello")
-    assert content_hash_for("a") != content_hash_for("b")
+    assert content_hash_for("  hello  ", "ricc") == content_hash_for("hello", "ricc")
+    assert content_hash_for("a", "ricc") != content_hash_for("b", "ricc")
+    assert content_hash_for("same", "ricc") != content_hash_for("same", "jimmy")
 
 
 def test_ingest_rejects_empty_items():
     with pytest.raises(MemoryStoreError, match="No valid memory"):
-        ingest_memories([{"content": "  "}])
+        ingest_memories(
+            [{"content": "  "}],
+            ingested_by="ricc",
+            ingested_by_name="Ricc the AI CTO",
+        )
+
+
+def test_ingest_requires_actor_fields():
+    with pytest.raises(MemoryStoreError, match="ingested_by"):
+        ingest_memories([{"content": "x"}])
+
+
+def test_prepare_falls_back_when_item_actor_is_null():
+    rows = _prepare_items(
+        [{"content": "hi", "ingested_by": None, "ingested_by_name": None}],
+        default_ingested_by="ricc",
+        default_ingested_by_name="Ricc the AI CTO",
+    )
+    assert len(rows) == 1
+    assert rows[0]["ingested_by"] == "ricc"
+    assert rows[0]["ingested_by_name"] == "Ricc the AI CTO"
+    assert rows[0]["content_hash"] == content_hash_for("hi", "ricc")
+
+
+def test_prepare_item_actor_overrides_request_defaults():
+    rows = _prepare_items(
+        [
+            {
+                "content": "hi",
+                "ingested_by": "jimmy",
+                "ingested_by_name": "Jimmy",
+            }
+        ],
+        default_ingested_by="ricc",
+        default_ingested_by_name="Ricc the AI CTO",
+    )
+    assert rows[0]["ingested_by"] == "jimmy"
+    assert rows[0]["ingested_by_name"] == "Jimmy"
+    assert rows[0]["content_hash"] == content_hash_for("hi", "jimmy")
+
+
+def test_prepare_rejects_oversized_content():
+    with pytest.raises(MemoryStoreError, match="32"):
+        _prepare_items(
+            [{"content": "x" * 32_001}],
+            default_ingested_by="ricc",
+            default_ingested_by_name="Ricc the AI CTO",
+        )
+
+
+def test_staging_metadata_includes_actor_fields():
+    meta = staging_metadata(
+        "agent_memories",
+        {
+            "content_hash": "hash1",
+            "id": "id1",
+            "title": "Note",
+            "ingested_by": "ricc",
+            "ingested_by_name": "Ricc the AI CTO",
+        },
+    )
+    assert meta["ingested_by"] == "ricc"
+    assert meta["ingested_by_name"] == "Ricc the AI CTO"
+    assert meta["content_hash"] == "hash1"
+    assert meta["source"] == "agent_memories"
+
+
+def test_pending_select_sql_selects_actor_columns():
+    sql = pending_select_sql("agent_memories")
+    assert "staging.agent_memories" in sql
+    assert "s.ingested_by AS ingested_by" in sql
+    assert "s.ingested_by_name AS ingested_by_name" in sql
 
 
 def test_require_openai_api_key(monkeypatch):
@@ -249,4 +329,8 @@ def test_run_episodic_job_writes_events(monkeypatch):
 def test_ingest_rejects_oversized_batch():
     items = [{"content": f"item {i}"} for i in range(51)]
     with pytest.raises(MemoryStoreError, match="At most 50"):
-        ingest_memories(items)
+        ingest_memories(
+            items,
+            ingested_by="ricc",
+            ingested_by_name="Ricc the AI CTO",
+        )

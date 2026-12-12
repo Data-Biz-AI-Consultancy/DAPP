@@ -1,7 +1,7 @@
 import asyncio
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from src.ai.memory.distill import run_distill_job
@@ -13,12 +13,6 @@ from src.ai.memory.search import search_memories
 from src.ai.memory.sources import DEFAULT_SEARCH_SOURCES
 
 router = APIRouter()
-
-
-class MemorySearchRequest(BaseModel):
-    query: str = Field(..., min_length=1)
-    sources: list[str] = Field(default_factory=lambda: list(DEFAULT_SEARCH_SOURCES))
-    limit: int = Field(default=8, ge=1, le=50)
 
 
 class MemorySearchHit(BaseModel):
@@ -41,9 +35,24 @@ class MemoryIngestItem(BaseModel):
     category: Optional[str] = None
     id: Optional[str] = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    # Optional per-item overrides of the request-level actor fields.
+    ingested_by: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    ingested_by_name: Optional[str] = Field(default=None, min_length=1, max_length=255)
 
 
 class MemoryIngestRequest(BaseModel):
+    ingested_by: str = Field(
+        ...,
+        min_length=1,
+        max_length=255,
+        description="Stable actor id, e.g. ricc or agent:ricc-ai-cto",
+    )
+    ingested_by_name: str = Field(
+        ...,
+        min_length=1,
+        max_length=255,
+        description="Display name, e.g. Ricc the AI CTO",
+    )
     items: list[MemoryIngestItem] = Field(..., min_length=1, max_length=50)
     embed: bool = True
 
@@ -96,6 +105,8 @@ async def ingest_agent_memories(body: MemoryIngestRequest) -> MemoryIngestRespon
             ingest_memories,
             [item.model_dump() for item in body.items],
             body.embed,
+            ingested_by=body.ingested_by,
+            ingested_by_name=body.ingested_by_name,
         )
     except MemoryStoreError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -150,15 +161,23 @@ async def extract_episodic(body: MemoryJobRequest | None = None) -> EpisodicJobR
     return EpisodicJobResponse(**payload)
 
 
-@router.post("/search", response_model=MemorySearchResponse)
-async def search_memory_route(body: MemorySearchRequest) -> MemorySearchResponse:
+@router.get("/search", response_model=MemorySearchResponse)
+async def search_memory_route(
+    query: str = Query(..., min_length=1, description="Search text"),
+    sources: list[str] | None = Query(
+        default=None,
+        description="Embedding sources to search (repeat param). Default: all.",
+    ),
+    limit: int = Query(default=8, ge=1, le=50),
+) -> MemorySearchResponse:
     """Cosine similarity search over embeddings."""
+    chosen = list(DEFAULT_SEARCH_SOURCES) if sources is None else sources
     try:
         payload = await asyncio.to_thread(
             search_memories,
-            body.query,
-            body.sources,
-            body.limit,
+            query,
+            chosen,
+            limit,
         )
     except UnknownSourceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

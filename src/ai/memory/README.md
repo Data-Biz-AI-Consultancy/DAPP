@@ -13,10 +13,9 @@ OpenAI distill / episodic extraction. This is **not** source connectors and
 | [`llm.py`](llm.py) | OpenAI chat JSON helper (`OPENAI_API_KEY`) |
 | [`distill.py`](distill.py) | Staging → `fact.memory_facts` |
 | [`episodic.py`](episodic.py) | Staging → `episodic.memory_events` |
-| API | `POST /memory/ingest`, `/embed`, `/search`, `/distill`, `/episodic` |
+| API | `POST /memory/ingest`, `/embed`, `/distill`, `/episodic`; `GET /memory/search` |
 
-Source → `staging` writers for Notion / Substack live under [`../connectors/`](../connectors/)
-(CLI only). Agents should use `POST /memory/ingest` instead.
+Agents write via `POST /memory/ingest` → `staging.agent_memories`. Legacy Notion/Substack/LinkedIn VectorDB staging tables were removed.
 
 VectorDB connection: `DATABASE_URL` / `VECTOR_DATABASE_URL` via `get_vector_db_engine()`.
 

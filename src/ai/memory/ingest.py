@@ -22,15 +22,26 @@ _MAX_ITEMS = 50
 _MAX_CONTENT_CHARS = 32_000
 
 
-def content_hash_for(content: str) -> str:
-    """Stable sha256 of normalized content (used as staging PK)."""
+def content_hash_for(content: str, ingested_by: str) -> str:
+    """Stable sha256 of actor + normalized content (staging PK; per-actor unique)."""
     normalized = content.strip()
-    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+    actor = ingested_by.strip()
+    return hashlib.sha256(f"{actor}\0{normalized}".encode("utf-8")).hexdigest()
 
 
-def ingest_memories(items: list[Mapping[str, Any]], embed: bool = True) -> dict:
+def ingest_memories(
+    items: list[Mapping[str, Any]],
+    embed: bool = True,
+    *,
+    ingested_by: str | None = None,
+    ingested_by_name: str | None = None,
+) -> dict:
     """Upsert agent memories into staging; optionally embed immediately."""
-    prepared = _prepare_items(items)
+    prepared = _prepare_items(
+        items,
+        default_ingested_by=ingested_by,
+        default_ingested_by_name=ingested_by_name,
+    )
     if not prepared:
         raise MemoryStoreError("No valid memory items to ingest")
 
@@ -63,7 +74,12 @@ def ingest_memories(items: list[Mapping[str, Any]], embed: bool = True) -> dict:
         engine.dispose()
 
 
-def _prepare_items(items: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
+def _prepare_items(
+    items: list[Mapping[str, Any]],
+    *,
+    default_ingested_by: str | None,
+    default_ingested_by_name: str | None,
+) -> list[dict[str, Any]]:
     if not items:
         return []
     if len(items) > _MAX_ITEMS:
@@ -79,6 +95,14 @@ def _prepare_items(items: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
             raise MemoryStoreError(
                 f"content exceeds {_MAX_CONTENT_CHARS} characters per item"
             )
+        actor_id = _require_actor_field(
+            raw.get("ingested_by") or default_ingested_by,
+            field="ingested_by",
+        )
+        actor_name = _require_actor_field(
+            raw.get("ingested_by_name") or default_ingested_by_name,
+            field="ingested_by_name",
+        )
         title = _optional_str(raw.get("title"), max_len=1024)
         category = _optional_str(raw.get("category"), max_len=255)
         caller_id = _optional_str(raw.get("id"), max_len=255)
@@ -87,7 +111,7 @@ def _prepare_items(items: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
             metadata = {}
         if not isinstance(metadata, dict):
             raise MemoryStoreError("metadata must be an object")
-        digest = content_hash_for(content)
+        digest = content_hash_for(content, actor_id)
         if digest in seen_hashes:
             continue
         seen_hashes.add(digest)
@@ -99,10 +123,19 @@ def _prepare_items(items: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
                 "cleaned_content": content,
                 "category": category,
                 "metadata": metadata,
+                "ingested_by": actor_id,
+                "ingested_by_name": actor_name,
                 "content_hash": digest,
             }
         )
     return prepared
+
+
+def _require_actor_field(value: Any, *, field: str) -> str:
+    text_value = _optional_str(value, max_len=255)
+    if not text_value:
+        raise MemoryStoreError(f"{field} is required")
+    return text_value
 
 
 def _optional_str(value: Any, *, max_len: int) -> str | None:
@@ -120,11 +153,12 @@ def _upsert_staging(conn, item: dict[str, Any]) -> None:
             """
             INSERT INTO staging.agent_memories (
                 id, title, content, cleaned_content, category, metadata,
-                content_hash, processed
+                ingested_by, ingested_by_name, content_hash, processed
             )
             VALUES (
                 :id, :title, :content, :cleaned_content, :category,
-                CAST(:metadata AS jsonb), :content_hash, 0
+                CAST(:metadata AS jsonb), :ingested_by, :ingested_by_name,
+                :content_hash, 0
             )
             ON CONFLICT (content_hash) DO UPDATE SET
                 id = EXCLUDED.id,
@@ -133,6 +167,8 @@ def _upsert_staging(conn, item: dict[str, Any]) -> None:
                 cleaned_content = EXCLUDED.cleaned_content,
                 category = EXCLUDED.category,
                 metadata = EXCLUDED.metadata,
+                ingested_by = EXCLUDED.ingested_by,
+                ingested_by_name = EXCLUDED.ingested_by_name,
                 processed = 0
             """
         ),
@@ -143,6 +179,8 @@ def _upsert_staging(conn, item: dict[str, Any]) -> None:
             "cleaned_content": item["cleaned_content"],
             "category": item["category"],
             "metadata": json.dumps(item["metadata"]),
+            "ingested_by": item["ingested_by"],
+            "ingested_by_name": item["ingested_by_name"],
             "content_hash": item["content_hash"],
         },
     )
@@ -168,6 +206,8 @@ def _embed_prepared(conn, prepared: list[dict[str, Any]]) -> int:
             "id": item["id"],
             "title": item["title"],
             "category": item["category"],
+            "ingested_by": item["ingested_by"],
+            "ingested_by_name": item["ingested_by_name"],
         }
         meta = staging_metadata(AGENT_SOURCE, row)
         extra = item.get("metadata") or {}
