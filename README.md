@@ -89,7 +89,7 @@ Durable agent working-memory KV on the memories DB (`state.agent_kv` via `DATABA
 
 ## Private lake
 
-MinIO/R2 object lake (Hermes backups, landing `raw/`, DuckDB `/lake/query`). See [`.agents/skills/dapp-private-lake/SKILL.md`](.agents/skills/dapp-private-lake/SKILL.md).
+SeaweedFS (local) / R2 or S3 object lake (Hermes backups, landing `raw/`, DuckDB `/lake/query`). See [`.agents/skills/dapp-private-lake/SKILL.md`](.agents/skills/dapp-private-lake/SKILL.md).
 
 | Method | Path | Role |
 |--------|------|------|
@@ -124,7 +124,7 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 
 - `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/state`, `/lake`, `/run`)
 - `src/lake/` — private lake service helpers
-- `src/utils/lake_s3.py` — S3/MinIO/R2 client (`LAKE_S3_*`)
+- `src/utils/lake_s3.py` — S3-compatible lake client (SeaweedFS locally, R2/S3 via `LAKE_S3_*`)
 - `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), skills store (`skills/`)
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `src/ai/vectordb/` — VectorDB [init bootstrap](src/ai/vectordb/init/README.md) + [Alembic migrations](src/ai/vectordb/README.md)

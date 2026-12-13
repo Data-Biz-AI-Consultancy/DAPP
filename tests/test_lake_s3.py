@@ -15,7 +15,7 @@ def _clear_client_cache():
 
 
 def _set_lake_env(monkeypatch):
-    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://dapp-minio:9000")
+    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://dapp-seaweed:9000")
     monkeypatch.setenv("LAKE_S3_ACCESS_KEY", "ak")
     monkeypatch.setenv("LAKE_S3_SECRET_KEY", "sk")
     monkeypatch.setenv("LAKE_S3_BUCKET", "dapp-private")
@@ -35,9 +35,9 @@ def test_lake_configured_false(monkeypatch):
 
 def test_get_lake_settings_ok(monkeypatch):
     _set_lake_env(monkeypatch)
-    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://minio:9000/")
+    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://dapp-seaweed:9000/")
     cfg = lake.get_lake_s3_config()
-    assert cfg.endpoint == "http://minio:9000"
+    assert cfg.endpoint == "http://dapp-seaweed:9000"
     assert cfg.bucket == "dapp-private"
     assert cfg.path_style is True
     assert lake.get_bucket_name() == "dapp-private"
@@ -84,7 +84,7 @@ def test_get_s3_client_uses_boto3(monkeypatch):
     assert client is fake_client
     mocked.assert_called_once()
     kwargs = mocked.call_args.kwargs
-    assert kwargs["endpoint_url"] == "http://dapp-minio:9000"
+    assert kwargs["endpoint_url"] == "http://dapp-seaweed:9000"
     assert kwargs["aws_access_key_id"] == "ak"
     assert kwargs["aws_secret_access_key"] == "sk"
 

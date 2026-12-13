@@ -580,14 +580,21 @@ def test_skills_docs_and_compose_contract():
     assert "LAKE_S3_" in private_lake
     assert "warehouse/" in private_lake
     assert "hermes/" in private_lake
+    assert "SeaweedFS" in private_lake
+    assert "dapp-seaweed" in private_lake
+    assert "dapp_seaweed_data" in private_lake
 
     agents = (root / "AGENTS.md").read_text(encoding="utf-8")
     assert "dapp-skills" in agents
     assert "dapp-private-lake" in agents
+    assert "SeaweedFS" in agents
 
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "/skills" in readme
     assert "SKILLS_BACKEND" in readme
+    assert "SeaweedFS" in readme or "dapp-seaweed" in readme
+
+    assert "SeaweedFS" in data_plane
 
     for compose_name in ("docker-compose.yml", "docker-compose.production.yml"):
         compose = (root / compose_name).read_text(encoding="utf-8")
@@ -595,9 +602,26 @@ def test_skills_docs_and_compose_contract():
         assert "SKILLS_ROOT" in compose
         assert "SKILLS_BACKEND" in compose
         assert "/data/skills" in compose
+        # SeaweedFS cutover: in-stack lake is dapp-seaweed, not MinIO.
+        assert "dapp-seaweed" in compose, compose_name
+        assert "dapp_seaweed_data" in compose, compose_name
+        assert "chrislusf/seaweedfs" in compose, compose_name
+        assert "http://dapp-seaweed:9000" in compose, compose_name
+        assert "dapp-minio" not in compose, compose_name
+        assert "dapp-minio-init" not in compose, compose_name
+        assert "dapp_minio_data" not in compose, compose_name
+        assert "MINIO_ROOT_" not in compose, compose_name
+        # Boot-decoupled: API must not depends_on the lake container.
+        assert "depends_on:\n      dapp-seaweed" not in compose, compose_name
 
     env_example = (root / ".env.example").read_text(encoding="utf-8")
     assert "SKILLS_ROOT" in env_example
     assert "SKILLS_BACKEND" in env_example
+    assert "http://dapp-seaweed:9000" in env_example
+    assert "SeaweedFS" in env_example or "dapp-seaweed" in env_example
     prod_example = (root / ".env.production.example").read_text(encoding="utf-8")
     assert "SKILLS_ROOT" in prod_example
+    assert "http://dapp-seaweed:9000" in prod_example
+
+    lake_s3_mod = (root / "src" / "utils" / "lake_s3.py").read_text(encoding="utf-8")
+    assert "SeaweedFS" in lake_s3_mod

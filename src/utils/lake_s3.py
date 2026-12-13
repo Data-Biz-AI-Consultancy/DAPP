@@ -1,4 +1,4 @@
-"""S3-compatible private lake client (MinIO locally, R2 via LAKE_S3_*).
+"""S3-compatible private lake client (SeaweedFS locally, R2 via LAKE_S3_*).
 
 Never log access keys, secret keys, or full credential objects.
 ``warehouse/`` keys are path conventions for the Iceberg extension zone.
