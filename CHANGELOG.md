@@ -1,3 +1,10 @@
+## [1.2.7](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.6...v1.2.7) (2026-12-13)
+
+
+### Bug Fixes
+
+* keep public schema during Alembic VectorDB bootstrap ([00d473b](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/00d473b4fd862bbcc8df9945a82aa27396d89bd1))
+
 ## [1.2.6](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.5...v1.2.6) (2026-12-13)
 
 
