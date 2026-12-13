@@ -28,8 +28,8 @@ _INIT_SCRIPTS = (
 
 
 def _exec_sql(connection, sql: str) -> None:
-    """Run raw SQL; escape % so psycopg2 does not treat format() %I as binds."""
-    connection.execute(text(sql.replace("%", "%%")))
+    """Run raw SQL via text() so format(%I) is not treated as psycopg2 binds."""
+    connection.execute(text(sql))
 
 
 def _run_init_sql() -> None:

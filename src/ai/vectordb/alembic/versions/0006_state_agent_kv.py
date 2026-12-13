@@ -20,13 +20,12 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     op.execute("CREATE SCHEMA IF NOT EXISTS state")
-    # %% → % for psycopg2 (format(%I) must not be treated as bind params).
     op.execute(
         """
         DO $$
         BEGIN
           EXECUTE format(
-            'ALTER DATABASE %%I SET search_path TO "$user", extensions, '
+            'ALTER DATABASE %I SET search_path TO "$user", extensions, '
             'staging, embeddings, fact, episodic, state',
             current_database()
           );
@@ -63,7 +62,7 @@ def downgrade() -> None:
         DO $$
         BEGIN
           EXECUTE format(
-            'ALTER DATABASE %%I SET search_path TO "$user", extensions, '
+            'ALTER DATABASE %I SET search_path TO "$user", extensions, '
             'staging, embeddings, fact, episodic',
             current_database()
           );
