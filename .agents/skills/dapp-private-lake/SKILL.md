@@ -16,7 +16,7 @@ Privately owned object lake beside MotherDuck for sensitive tabular data, Hermes
 | Zone | Prefix | Role |
 |------|--------|------|
 | **1 — Iceberg warehouse** | `warehouse/` | Open tabular warehouse that **extends** MotherDuck (durable Iceberg on SeaweedFS/R2/S3). Query via **DAPP-mediated DuckDB/PyIceberg** on `/lake/query` first (not native MotherDuck Iceberg attach yet). `LAKEKEEPER_URL` is optional catalog stub. |
-| **2 — Hermes agents** | `hermes/{instance_id}/…` | **Both** instance backups (`backups/{ts}/…`) **and** VectorDB dumps (`memories/{ts}/…` or `backups/vectordb/`). Live skills stay on `/skills`; live memories on `/memory/*`. |
+| **2 — Hermes agents** | `hermes/{instance_id}/…` | Instance backups (`backups/{ts}/…`), VectorDB dumps (`memories/{ts}/…`), **and** live/versioned skills (`skills/{name}/…` when `SKILLS_BACKEND=s3`). HTTP stay on `/skills` and `/memory/*`. |
 | **3 — Landing** | `raw/` | Schema-free sensitive blobs before promotion (CSV/PDF/exports). Not Hermes tarballs; not Iceberg tables. |
 
 ### Object layout
@@ -27,13 +27,13 @@ s3://dapp-private/
   hermes/
     {instance_id}/
       backups/{ts}/opt-data.tar.zst + manifest.json
-      memories/...
-      skills/...                          # optional versioned archives
-  skills/{name}/...                       # live SkillsStore when SKILLS_BACKEND=s3
+      memories/{ts}/…
+      skills/{name}/…                     # live SkillsStore when SKILLS_BACKEND=s3
+                                          # (+ optional versioned archives)
   raw/...                                 # Zone 3 — landing
 ```
 
-Live skill packages under `skills/{name}/` are owned by [dapp-skills](../dapp-skills/SKILL.md) (`S3SkillsStore`). Do not invent a parallel skill registry on `/lake`.
+Skills are a **Hermes subset**, not a sibling top-level zone. Live packages under `hermes/{HERMES_INSTANCE_ID}/skills/{name}/` (default instance `default`) are owned by [dapp-skills](../dapp-skills/SKILL.md) (`S3SkillsStore`). Do not invent a parallel skill registry on `/lake`.
 
 ## Env (SeaweedFS local / R2 or S3 portable)
 
@@ -45,6 +45,7 @@ Live skill packages under `skills/{name}/` are owned by [dapp-skills](../dapp-sk
 | `LAKE_S3_REGION` | Region string (R2 often `auto`; SeaweedFS often `us-east-1`) |
 | `LAKE_S3_PATH_STYLE` | Path-style addressing (`true` for SeaweedFS S3 gateway; R2 may differ) |
 | `SKILLS_BACKEND` | `local` (default) or `s3` — see [dapp-skills](../dapp-skills/SKILL.md) |
+| `HERMES_INSTANCE_ID` | Hermes path segment for backups/memories/skills (default `default`) |
 | `LAKEKEEPER_URL` | Phase 1 Iceberg REST catalog (optional until Zone 1 is up) |
 
 Shared client helper: [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py) (generic S3/boto3 path-style; no SeaweedFS-specific SDK). The lake is **required** in the stack (`dapp-seaweed` on `jager_network`), but `dapp-api` has **no** `depends_on` seaweed — unreachable or misconfigured `LAKE_S3_*` → clear `/lake` `503`, not API crash.
@@ -128,6 +129,6 @@ curl -H "X-API-Key: $DAPP_API_KEY" "http://localhost:8000/lake/objects?prefix="
 
 - No shared lake credentials with Jager, CDB, or Hermes beyond `DAPP_API_KEY`.
 - Do not replace MotherDuck compute with Spark; do not add lakeFS/Ceph for this scale.
-- Repo [`.agents/skills/`](../../) coding runbooks are **not** lake objects; runtime skills are `/skills` → local volume or `skills/` prefix.
+- Repo [`.agents/skills/`](../../) coding runbooks are **not** lake objects; runtime skills are `/skills` → local volume or `hermes/{instance}/skills/` (Hermes subset).
 
 Related: [dapp-data-plane](../dapp-data-plane/SKILL.md), [dapp-skills](../dapp-skills/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md), [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).

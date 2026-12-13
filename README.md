@@ -64,7 +64,7 @@ On an 8 GB DAPP-only host, keep `TORCH_NUM_THREADS=4` and embed batch 16.
 
 ## Skills
 
-File-based Cursor-style packages (`SKILL.md` + optional companions). Default storage: volume `dapp_skills` (`SKILLS_ROOT=/data/skills`, `SKILLS_BACKEND=local`). Set `SKILLS_BACKEND=s3` with `LAKE_S3_*` to use lake prefix `skills/{name}/`. Package bytes are not in VectorDB; semantic discovery uses `embeddings.skills` via `/skills/search` (separate from `/memory/search`). Not repo `.agents/skills/`.
+File-based Cursor-style packages (`SKILL.md` + optional companions). Default storage: volume `dapp_skills` (`SKILLS_ROOT=/data/skills`, `SKILLS_BACKEND=local`). Set `SKILLS_BACKEND=s3` with `LAKE_S3_*` to use lake prefix `hermes/{HERMES_INSTANCE_ID}/skills/{name}/` (default instance `default`; Hermes subset, not a top-level zone). Package bytes are not in VectorDB; semantic discovery uses `embeddings.skills` via `/skills/search` (separate from `/memory/search`). Not repo `.agents/skills/`.
 
 | Method | Path | Role |
 |--------|------|------|

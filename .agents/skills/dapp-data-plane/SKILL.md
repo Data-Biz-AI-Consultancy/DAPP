@@ -15,9 +15,9 @@ Slim orientation skill. For actionable runbooks, open the sibling skills linked 
 
 1. **PG Vector memories** — dedicated `dapp-db` (pgvector). See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
 2. **MotherDuck control plane** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/) (OLAP-only). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
-3. **Agent skills** — file packages on `dapp_skills` → `/data/skills` or lake `skills/` via `SKILLS_BACKEND`. See [dapp-skills](../dapp-skills/SKILL.md).
+3. **Agent skills** — file packages on `dapp_skills` → `/data/skills` or lake `hermes/{instance}/skills/` via `SKILLS_BACKEND=s3` (Hermes subset). See [dapp-skills](../dapp-skills/SKILL.md).
 4. **Durable agent state KV** — `state.agent_kv` on the same memories DB (`DATABASE_URL` / `get_vector_db_engine`); authenticated `/state/*`. Separate from `/memory` and skill files.
-5. **Private data lake** — SeaweedFS (local) / R2 or S3 (`LAKE_S3_*`): Iceberg `warehouse/`, Hermes zone, landing `raw/`, optional S3 skills. See [dapp-private-lake](../dapp-private-lake/SKILL.md).
+5. **Private data lake** — SeaweedFS (local) / R2 or S3 (`LAKE_S3_*`): Iceberg `warehouse/`, Hermes zone (backups / memories / skills), landing `raw/`. See [dapp-private-lake](../dapp-private-lake/SKILL.md).
 6. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
 7. **MCP** — retired ([dapp-mcp](../dapp-mcp/SKILL.md)); memory is `/memory/*` HTTP only.
 8. **ML** — retired for now ([dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md)); do not re-add without an explicit decision.
@@ -69,7 +69,8 @@ Local and production compose both attach to external **`jager_network`** so Jage
 | `HF_HOME` | Hugging Face cache (compose volume `/models/huggingface`) |
 | `CDB_SERVICE_URL` / `CDB_API_KEY` | CDB REST for ingest `source=cdb` |
 | `SKILLS_ROOT` | Agent skills directory (compose default `/data/skills` on volume `dapp_skills`) |
-| `SKILLS_BACKEND` | `local` (volume) or `s3` (lake prefix `skills/{name}/`) |
+| `SKILLS_BACKEND` | `local` (volume) or `s3` (lake prefix `hermes/{instance}/skills/{name}/`) |
+| `HERMES_INSTANCE_ID` | Hermes path segment for lake skills/backups (default `default`) |
 | `LAKE_S3_*` | Private data lake (SeaweedFS locally; R2/S3-swappable). Helpers: [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py) |
 | `LAKEKEEPER_URL` | Optional Iceberg REST catalog (not started in compose) |
 

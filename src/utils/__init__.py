@@ -14,6 +14,7 @@ from .db_clients import (
 from .lake_s3 import (
     LakeNotConfiguredError,
     get_bucket_name,
+    get_hermes_instance_id,
     get_lake_s3_client,
     get_lake_s3_config,
     get_s3_client,
@@ -44,6 +45,7 @@ __all__ = [
     "get_s3_client",
     "get_bucket_name",
     "get_skills_backend",
+    "get_hermes_instance_id",
     "warehouse_prefix",
     "raw_prefix",
     "skills_prefix",

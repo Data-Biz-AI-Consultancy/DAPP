@@ -15,11 +15,13 @@ from typing import Any, Optional
 logger = logging.getLogger(__name__)
 
 # Object-layout prefixes (s3://$LAKE_S3_BUCKET/...)
+# Zones: warehouse/ | hermes/{instance_id}/… | raw/
+# Live skills are a Hermes subset: hermes/{instance}/skills/ — not a top-level skills/ zone.
 PREFIX_WAREHOUSE = "warehouse/"
 PREFIX_HERMES = "hermes/"
-PREFIX_SKILLS = "skills/"
 PREFIX_RAW = "raw/"
 HERMES_KINDS = frozenset({"backups", "memories", "skills"})
+DEFAULT_HERMES_INSTANCE_ID = "default"
 
 
 class LakeS3Error(RuntimeError):
@@ -125,6 +127,14 @@ def get_skills_backend() -> str:
     return raw
 
 
+def get_hermes_instance_id() -> str:
+    """Hermes instance id for lake paths (``HERMES_INSTANCE_ID``, default ``default``)."""
+    raw = (os.getenv("HERMES_INSTANCE_ID") or DEFAULT_HERMES_INSTANCE_ID).strip().strip(
+        "/"
+    )
+    return raw or DEFAULT_HERMES_INSTANCE_ID
+
+
 def lakekeeper_url() -> Optional[str]:
     """Optional Iceberg REST catalog URL (Lakekeeper). Empty → None."""
     raw = os.getenv("LAKEKEEPER_URL", "").strip().rstrip("/")
@@ -148,11 +158,6 @@ def raw_prefix(*extra: str) -> str:
     return _norm_prefix("raw", *extra)
 
 
-def skills_prefix(name: str = "", *extra: str) -> str:
-    """Live SkillsStore zone: ``skills/`` or ``skills/{name}/``."""
-    return _norm_prefix("skills", name, *extra)
-
-
 def hermes_prefix(instance_id: str, kind: str = "", *extra: str) -> str:
     """Hermes agent support: ``hermes/{instance_id}/{backups|memories|skills}/``."""
     instance = (instance_id or "").strip().strip("/")
@@ -164,6 +169,15 @@ def hermes_prefix(instance_id: str, kind: str = "", *extra: str) -> str:
             f"hermes kind must be one of {sorted(HERMES_KINDS)}, got {kind_norm!r}"
         )
     return _norm_prefix("hermes", instance, kind_norm, *extra)
+
+
+def skills_prefix(name: str = "", *extra: str) -> str:
+    """Live SkillsStore under Hermes: ``hermes/{instance}/skills/[{name}/…]``.
+
+    Skills are a Hermes subset — not a sibling top-level ``skills/`` zone.
+    Instance comes from ``HERMES_INSTANCE_ID`` (default ``default``).
+    """
+    return hermes_prefix(get_hermes_instance_id(), "skills", name, *extra)
 
 
 @lru_cache(maxsize=1)
@@ -381,6 +395,8 @@ def config_public_dict() -> dict[str, Any]:
         "path_style": settings.path_style,
         "lakekeeper_url": lakekeeper_url(),
         "skills_backend": get_skills_backend(),
+        "hermes_instance_id": get_hermes_instance_id(),
+        "skills_prefix": skills_prefix(),
     }
 
 
