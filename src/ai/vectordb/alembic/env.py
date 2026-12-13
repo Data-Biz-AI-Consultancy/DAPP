@@ -5,7 +5,7 @@ from __future__ import annotations
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, pool, text
 
 from db_url import get_database_url
 
@@ -16,6 +16,9 @@ if config.config_file_name is not None:
 
 target_metadata = None
 
+# Keep version history out of `public` (init SQL may drop public; search_path omits it).
+_VERSION_TABLE_SCHEMA = "extensions"
+
 
 def run_migrations_offline() -> None:
     url = get_database_url()
@@ -24,6 +27,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        version_table_schema=_VERSION_TABLE_SCHEMA,
     )
 
     with context.begin_transaction():
@@ -40,7 +44,15 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        connection.execute(
+            text(f"CREATE SCHEMA IF NOT EXISTS {_VERSION_TABLE_SCHEMA}")
+        )
+        connection.commit()
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            version_table_schema=_VERSION_TABLE_SCHEMA,
+        )
 
         with context.begin_transaction():
             context.run_migrations()
