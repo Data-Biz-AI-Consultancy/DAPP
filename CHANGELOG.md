@@ -1,3 +1,10 @@
+## [1.2.8](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.7...v1.2.8) (2026-12-13)
+
+
+### Bug Fixes
+
+* store alembic_version in extensions schema ([596029b](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/596029b37d1e9033e05defd862ac9611734c9b31))
+
 ## [1.2.7](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.6...v1.2.7) (2026-12-13)
 
 
