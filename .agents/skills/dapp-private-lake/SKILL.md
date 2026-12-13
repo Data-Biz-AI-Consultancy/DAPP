@@ -2,8 +2,9 @@
 name: dapp-private-lake
 description: >-
   Use this skill when working on DAPP private data lake: three zones (Iceberg
-  warehouse, Hermes agent support, landing raw/), MinIO/R2 via LAKE_S3_*,
-  authenticated /lake surface, Hermes backups, and MotherDuck Iceberg extension.
+  warehouse, Hermes agent support, landing raw/), SeaweedFS (local) or R2/S3 via
+  LAKE_S3_*, authenticated /lake surface, Hermes backups, and MotherDuck Iceberg
+  extension.
 ---
 
 # DAPP Private Data Lake
@@ -14,7 +15,7 @@ Privately owned object lake beside MotherDuck for sensitive tabular data, Hermes
 
 | Zone | Prefix | Role |
 |------|--------|------|
-| **1 — Iceberg warehouse** | `warehouse/` | Open tabular warehouse that **extends** MotherDuck (durable Iceberg on MinIO/R2). Query via **DAPP-mediated DuckDB/PyIceberg** on `/lake/query` first (not native MotherDuck Iceberg attach yet). `LAKEKEEPER_URL` is optional catalog stub. |
+| **1 — Iceberg warehouse** | `warehouse/` | Open tabular warehouse that **extends** MotherDuck (durable Iceberg on SeaweedFS/R2/S3). Query via **DAPP-mediated DuckDB/PyIceberg** on `/lake/query` first (not native MotherDuck Iceberg attach yet). `LAKEKEEPER_URL` is optional catalog stub. |
 | **2 — Hermes agents** | `hermes/{instance_id}/…` | **Both** instance backups (`backups/{ts}/…`) **and** VectorDB dumps (`memories/{ts}/…` or `backups/vectordb/`). Live skills stay on `/skills`; live memories on `/memory/*`. |
 | **3 — Landing** | `raw/` | Schema-free sensitive blobs before promotion (CSV/PDF/exports). Not Hermes tarballs; not Iceberg tables. |
 
@@ -34,45 +35,52 @@ s3://dapp-private/
 
 Live skill packages under `skills/{name}/` are owned by [dapp-skills](../dapp-skills/SKILL.md) (`S3SkillsStore`). Do not invent a parallel skill registry on `/lake`.
 
-## Env (MinIO local / R2 portable)
+## Env (SeaweedFS local / R2 or S3 portable)
 
 | Variable | Role |
 |----------|------|
-| `LAKE_S3_ENDPOINT` | S3 API endpoint (e.g. `http://dapp-minio:9000` or R2 URL) |
-| `LAKE_S3_ACCESS_KEY` / `LAKE_S3_SECRET_KEY` | Bucket credentials (inject via secrets; never commit) |
+| `LAKE_S3_ENDPOINT` | S3 API endpoint (e.g. `http://dapp-seaweed:9000` or R2/S3 URL) |
+| `LAKE_S3_ACCESS_KEY` / `LAKE_S3_SECRET_KEY` | Bucket credentials (inject via secrets; never commit). Local compose examples may still use `dappminio` / `dappminio-secret` defaults. |
 | `LAKE_S3_BUCKET` | Bucket name (default intent `dapp-private`) |
-| `LAKE_S3_REGION` | Region string (R2 often `auto`; MinIO often `us-east-1`) |
-| `LAKE_S3_PATH_STYLE` | Path-style addressing (`true` for MinIO; R2 may differ) |
+| `LAKE_S3_REGION` | Region string (R2 often `auto`; SeaweedFS often `us-east-1`) |
+| `LAKE_S3_PATH_STYLE` | Path-style addressing (`true` for SeaweedFS S3 gateway; R2 may differ) |
 | `SKILLS_BACKEND` | `local` (default) or `s3` — see [dapp-skills](../dapp-skills/SKILL.md) |
 | `LAKEKEEPER_URL` | Phase 1 Iceberg REST catalog (optional until Zone 1 is up) |
 
-Shared client helper (when present): [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py). Compose may add `dapp-minio` on `jager_network`; MinIO must stay optional at API boot (missing lake → clear `503`, not crash).
+Shared client helper: [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py) (generic S3/boto3 path-style; no SeaweedFS-specific SDK). The lake is **required** in the stack (`dapp-seaweed` on `jager_network`), but `dapp-api` has **no** `depends_on` seaweed — unreachable or misconfigured `LAKE_S3_*` → clear `/lake` `503`, not API crash.
 
 ### Local compose images
 
-Official `docker.io/minio/minio` and `minio/mc` were removed from Docker Hub (pull denied / 404). Local/production compose therefore pins:
+In-stack object store is **SeaweedFS** (S3-compatible gateway). No init container — bucket/bootstrap is compose/image-owned, not a separate `mc`-style service.
 
-| Service | Image |
-|---------|--------|
-| `dapp-minio` | `alpine/minio:RELEASE.2025-10-15T17-29-55Z` (`user: "0:0"`, wget healthcheck) |
-| `dapp-minio-init` | `bitnamilegacy/minio-client:2025.7.21-debian-12-r3` |
+| Service | Role |
+|---------|------|
+| `dapp-seaweed` | SeaweedFS S3 gateway; volume `dapp_seaweed_data` |
+| *(none)* | No init container |
 
-Swap `LAKE_S3_*` to R2/S3 and omit these services when not running in-stack MinIO.
+Compose overrides the image command with a small `sh -c` that writes `/tmp/s3.json` then runs `exec /entrypoint.sh server …` (subcommand only — **not** `weed server`). The image `ENTRYPOINT` is already `/entrypoint.sh`; passing `weed` again exits with `unknown subcommand "weed"`.
 
-### Ports (when MinIO is composed)
+Default **per-volume** size limit is set explicitly via `-master.volumeSizeLimitMB=30720` (~30 GiB) on the `server` command. SeaweedFS **4.57** hard-rejects higher values (`master.volumeSizeLimitMB should not exceed 30720`); that is the image default and ceiling, so 100 GiB is not achievable on this pin without a SeaweedFS upgrade that raises the OSS cap.
+
+Swap `LAKE_S3_*` to R2 or AWS S3 when not running in-stack SeaweedFS.
+
+### Ports (when SeaweedFS is composed)
+
+Local and production compose both publish S3 + master/filer ops UIs (not a public product surface). Master/filer have **no product auth by default** — bind/firewall/reverse-proxy hardening is outstanding.
 
 | Service | Typical host | Notes |
 |---------|--------------|--------|
-| `dapp-minio` S3 API | `9000` (override via compose/env) | Internal DNS e.g. `dapp-minio:9000` |
-| MinIO console | often `9001` | Local ops only; not a public product surface |
+| `dapp-seaweed` S3 API | `9000` (`DAPP_SEAWEED_S3_PORT`) | Internal DNS e.g. `http://dapp-seaweed:9000` |
+| `dapp-seaweed` master UI | `9333` (`DAPP_SEAWEED_MASTER_PORT`) | Ops UI; no auth by default |
+| `dapp-seaweed` filer UI | `8888` (`DAPP_SEAWEED_FILER_PORT`) | Ops UI; no auth by default |
 
-Exact publish flags live in root compose files owned by infra — do not hard-require MinIO for `dapp-api` health.
+Exact publish flags live in root compose files owned by infra — do not add `depends_on: dapp-seaweed` to `dapp-api`; lake routes return `503` when the store is unreachable.
 
 ## HTTP surface (`/lake`)
 
 Protected like `/skills` / `/memory` / `/run` — see [dapp-api-auth](../dapp-api-auth/SKILL.md).
 
-Router: [`src/api/routes/lake.py`](../../../src/api/routes/lake.py) → thin ops in [`src/lake/service.py`](../../../src/lake/service.py) → [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py). Graceful `503` when `LAKE_S3_*` missing (API does not crash).
+Router: [`src/api/routes/lake.py`](../../../src/api/routes/lake.py) → thin ops in [`src/lake/service.py`](../../../src/lake/service.py) → [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py). Graceful `503` when `LAKE_S3_*` missing or store unreachable (API does not crash).
 
 | Method | Path | Notes |
 |--------|------|--------|
@@ -105,7 +113,7 @@ curl -H "X-API-Key: $DAPP_API_KEY" "http://localhost:8000/lake/objects?prefix="
 - MotherDuck stays the managed OLAP compute/control plane for existing [`/run/*`](../dapp-motherduck-olap/SKILL.md) pipelines (`src/olap/`). **`/run/*` is unchanged.**
 - Iceberg on `warehouse/` is the **owned storage extension** for private/portable tables.
 - **Locked bridge:** DAPP-mediated DuckDB (httpfs / optional iceberg extension) on `/lake/query`. Native MotherDuck Iceberg attach is a later option, not required for Phase 1.
-- Object store: **MinIO** single-node in compose (`dapp-minio` via `alpine/minio` RELEASE + Bitnami Legacy `mc`; official Hub `minio/*` gone). Swap to Cloudflare R2 / AWS S3 by changing `LAKE_S3_*` only (SeaweedFS not chosen).
+- Object store: **SeaweedFS** in local/production compose (`dapp-seaweed`, volume `dapp_seaweed_data`, endpoint `http://dapp-seaweed:9000`). Swap to Cloudflare R2 / AWS S3 by changing `LAKE_S3_*` only. App stays generic S3 (path-style boto3).
 - `LAKEKEEPER_URL`: optional Iceberg REST catalog stub (Lakekeeper not started in default compose — avoids CI/Postgres coupling). Warehouse keys still use `warehouse/`.
 - Promotion path: curated `raw/` → Iceberg tables (manual or small job); do not dual-write OLAP unless explicitly decided.
 

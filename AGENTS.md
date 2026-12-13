@@ -11,7 +11,7 @@
   - Synchronize code, documentation, and skill definitions within the same change/PR.
 
 ### 2. Architectural Boundary (Mandatory)
-- **DAPP owns**: dedicated pgvector Postgres (memories — including durable `/state` KV on `state.agent_kv`), MotherDuck control plane (OLAP), file-based agent skills (local volume or lake S3), private data lake (MinIO/R2), and the public HTTP API for those planes.
+- **DAPP owns**: dedicated pgvector Postgres (memories — including durable `/state` KV on `state.agent_kv`), MotherDuck control plane (OLAP), file-based agent skills (local volume or lake S3), private data lake (SeaweedFS locally / R2 or S3), and the public HTTP API for those planes.
 - **DAPP does not own**: n8n orchestration, CDB CRM UI/API product surface, or Jager application workflows.
 - Other apps (Jager n8n, CDB, etc.) interact **only via authenticated HTTP** (`X-API-Key` or `Authorization: Bearer`). No shared DB credentials with Jager or CDB.
 - Do **not** modify the Jager or Jager-Deployment repos from DAPP work unless the user explicitly asks.

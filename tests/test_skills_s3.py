@@ -1,4 +1,4 @@
-"""S3 SkillsStore + factory backend selection (mocked lake_s3; no MinIO required)."""
+"""S3 SkillsStore + factory backend selection (mocked lake_s3; no SeaweedFS required)."""
 
 from __future__ import annotations
 
@@ -123,9 +123,9 @@ def test_s3_skills_not_found(s3_store: S3SkillsStore):
 
 def test_factory_s3_backend(monkeypatch, fake_lake: FakeLake):
     monkeypatch.setenv("SKILLS_BACKEND", "s3")
-    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://minio:9000")
-    monkeypatch.setenv("LAKE_S3_ACCESS_KEY", "minio")
-    monkeypatch.setenv("LAKE_S3_SECRET_KEY", "minio123")
+    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://dapp-seaweed:9000")
+    monkeypatch.setenv("LAKE_S3_ACCESS_KEY", "dappminio")
+    monkeypatch.setenv("LAKE_S3_SECRET_KEY", "dappminio-secret")
     monkeypatch.setenv("LAKE_S3_BUCKET", "dapp-private")
     clear_skills_store_cache()
     try:

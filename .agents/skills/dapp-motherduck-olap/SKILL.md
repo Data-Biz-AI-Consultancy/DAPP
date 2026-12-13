@@ -78,7 +78,7 @@ Optional `table` / `options` are passed to the subprocess as `DAPP_INGEST_TABLE`
 
 ## Private lake Iceberg extension (not `/run`)
 
-MotherDuck remains the OLAP control plane for ingest/transform/export. The private lake `warehouse/` prefix is an **owned Iceberg extension** on MinIO/R2 (see [dapp-private-lake](../dapp-private-lake/SKILL.md)):
+MotherDuck remains the OLAP control plane for ingest/transform/export. The private lake `warehouse/` prefix is an **owned Iceberg extension** on SeaweedFS/R2/S3 (see [dapp-private-lake](../dapp-private-lake/SKILL.md)):
 
 - Query path today: authenticated **`POST /lake/query`** (DuckDB against `LAKE_S3_*`; optional `LAKEKEEPER_URL`).
 - Do **not** route lake queries through `/run/*`; do not give callers raw lake credentials.

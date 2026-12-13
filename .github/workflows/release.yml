@@ -148,7 +148,7 @@ jobs:
       POSTGRES_DB: ${{ vars.POSTGRES_DB || 'dapp' }}
       MEMORIES_DATABASE: ${{ vars.MEMORIES_DATABASE || 'memories' }}
       MOTHERDUCK_DATABASE: ${{ vars.MOTHERDUCK_DATABASE || 'production' }}
-      LAKE_S3_ENDPOINT: ${{ vars.LAKE_S3_ENDPOINT || 'http://dapp-minio:9000' }}
+      LAKE_S3_ENDPOINT: ${{ vars.LAKE_S3_ENDPOINT || 'http://dapp-seaweed:9000' }}
       LAKE_S3_BUCKET: ${{ vars.LAKE_S3_BUCKET || 'dapp-private' }}
       LAKE_S3_REGION: ${{ vars.LAKE_S3_REGION || 'us-east-1' }}
       LAKE_S3_PATH_STYLE: ${{ vars.LAKE_S3_PATH_STYLE || 'true' }}
