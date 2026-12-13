@@ -131,4 +131,6 @@ curl -H "X-API-Key: $DAPP_API_KEY" "http://localhost:8000/lake/objects?prefix="
 - Do not replace MotherDuck compute with Spark; do not add lakeFS/Ceph for this scale.
 - Repo [`.agents/skills/`](../../) coding runbooks are **not** lake objects; runtime skills are `/skills` → local volume or `hermes/{instance}/skills/` (Hermes subset).
 
+Release note: MinIO → SeaweedFS lake + skills nested under Hermes (`hermes/{instance}/skills/`) shipped via #15/#16; this `feat:` commit is the Conventional Commits marker for semantic-release.
+
 Related: [dapp-data-plane](../dapp-data-plane/SKILL.md), [dapp-skills](../dapp-skills/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md), [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
