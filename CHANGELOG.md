@@ -1,3 +1,10 @@
+# [1.3.0](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.8...v1.3.0) (2026-12-13)
+
+
+### Features
+
+* replace MinIO lake with SeaweedFS and nest skills under hermes ([2ce08dd](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/2ce08dddc460d25ce156f20c04e1c600509b6a44))
+
 ## [1.2.8](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.7...v1.2.8) (2026-12-13)
 
 
