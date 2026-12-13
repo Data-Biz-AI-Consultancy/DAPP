@@ -36,6 +36,10 @@ def _run_init_sql() -> None:
     connection = op.get_bind()
     for name in _INIT_SCRIPTS:
         sql = (_INIT_DIR / name).read_text(encoding="utf-8")
+        if name == "01_extensions_and_schemas.sql":
+            # Docker init may drop public; Alembic stores alembic_version there by
+            # default, so keep public when applying the same SQL via migrations.
+            sql = sql.replace("DROP SCHEMA IF EXISTS public CASCADE;", "")
         _exec_sql(connection, sql)
         if name == "01_extensions_and_schemas.sql":
             # Docker init runs each file in a new session; mirror search_path for 02_*.

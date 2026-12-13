@@ -60,6 +60,7 @@ def test_initial_revision_reads_init_sql():
     assert "02_memory_tables.sql" in text
     assert "03_state_tables.sql" in text
     assert "connection.execute(text(sql))" in text
+    assert 'replace("DROP SCHEMA IF EXISTS public CASCADE;", "")' in text
     assert (DB_DIR / "init" / "00_create_memories_db.sh").is_file()
     for name in (
         "01_extensions_and_schemas.sql",
