@@ -9,11 +9,11 @@ description: >-
 
 # DAPP Skills (file packages)
 
-Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + optional companions such as `SOUL.md` / `DESIGN.md`). Agents ingest and download via API. Storage is either a Docker volume on `dapp-api` or the private lake `skills/` prefix — not repo `.agents/skills/`. Package bytes stay on the volume/lake; a separate pgvector index (`embeddings.skills`) powers semantic discovery.
+Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + optional companions such as `SOUL.md` / `DESIGN.md`). Agents ingest and download via API. Storage is either a Docker volume on `dapp-api` or the private lake Hermes skills prefix — not repo `.agents/skills/`. Package bytes stay on the volume/lake; a separate pgvector index (`embeddings.skills`) powers semantic discovery.
 
 ## Ownership
 
-- **Runtime registry** — `SKILLS_BACKEND=local` (default): named volume `dapp_skills` → `/data/skills` (`SKILLS_ROOT`). `SKILLS_BACKEND=s3`: objects under `skills/{name}/` on `LAKE_S3_BUCKET`.
+- **Runtime registry** — `SKILLS_BACKEND=local` (default): named volume `dapp_skills` → `/data/skills` (`SKILLS_ROOT`). `SKILLS_BACKEND=s3`: objects under `hermes/{HERMES_INSTANCE_ID}/skills/{name}/` on `LAKE_S3_BUCKET` (default instance `default`). Skills are a **Hermes subset**, not a top-level lake zone.
 - **Coding-agent runbooks** — repo [`.agents/skills/`](../../) stay in git; they are **not** synced into the volume or lake.
 - **Search index** — `embeddings.skills` on memories VectorDB (Alembic `0005_embeddings_skills`); not a `MEMORY_SOURCES` table; not mixed into `/memory/search`.
 
@@ -33,11 +33,11 @@ Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + option
 ### Switch to S3
 
 1. Ensure lake S3 is reachable (`LAKE_S3_ENDPOINT`, `LAKE_S3_ACCESS_KEY`, `LAKE_S3_SECRET_KEY`, `LAKE_S3_BUCKET`; optional `LAKE_S3_REGION`, `LAKE_S3_PATH_STYLE`). See [dapp-private-lake](../dapp-private-lake/SKILL.md).
-2. Set `SKILLS_BACKEND=s3` on `dapp-api` (compose/env). Leave unset or `local` until the lake is configured.
+2. Set `SKILLS_BACKEND=s3` on `dapp-api` (compose/env). Optionally set `HERMES_INSTANCE_ID` (default `default`). Leave unset or `local` until the lake is configured.
 3. Restart `dapp-api`. HTTP `/skills` contract is unchanged.
 4. Misconfigured S3 → `SkillsStoreError` → HTTP **`503`** (same path as missing `SKILLS_ROOT`).
 
-Object keys mirror the local directory layout: `skills/{name}/SKILL.md`, `skills/{name}/SOUL.md`, nested companions, etc.
+Object keys: `hermes/{instance}/skills/{name}/SKILL.md`, companions, nested scripts — same relative layout as the local volume, under the Hermes skills prefix (`skills_prefix()` in [`lake_s3`](../../../src/utils/lake_s3.py)).
 
 ## HTTP surface (all require `DAPP_API_KEY`)
 

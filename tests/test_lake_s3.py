@@ -48,11 +48,14 @@ def test_config_public_dict_omits_secrets(monkeypatch):
     monkeypatch.setenv("LAKE_S3_ACCESS_KEY", "ak-secret")
     monkeypatch.setenv("LAKE_S3_SECRET_KEY", "sk-secret")
     monkeypatch.setenv("SKILLS_BACKEND", "local")
+    monkeypatch.delenv("HERMES_INSTANCE_ID", raising=False)
     public = lake.config_public_dict()
     blob = str(public)
     assert "ak-secret" not in blob
     assert "sk-secret" not in blob
     assert public["bucket"] == "dapp-private"
+    assert public["hermes_instance_id"] == "default"
+    assert public["skills_prefix"] == "hermes/default/skills/"
 
 
 def test_get_skills_backend(monkeypatch):
@@ -63,17 +66,34 @@ def test_get_skills_backend(monkeypatch):
         lake.get_skills_backend()
 
 
-def test_zone_prefixes():
+def test_zone_prefixes(monkeypatch):
+    monkeypatch.delenv("HERMES_INSTANCE_ID", raising=False)
     assert lake.warehouse_prefix() == "warehouse/"
     assert lake.warehouse_prefix("db", "t") == "warehouse/db/t/"
     assert lake.raw_prefix("landing") == "raw/landing/"
-    assert lake.skills_prefix("demo") == "skills/demo/"
+    assert lake.get_hermes_instance_id() == "default"
+    assert lake.skills_prefix() == "hermes/default/skills/"
+    assert lake.skills_prefix("demo") == "hermes/default/skills/demo/"
+    # Skills must nest under Hermes — never a sibling top-level skills/ zone.
+    assert lake.skills_prefix().startswith("hermes/")
+    assert not lake.skills_prefix().startswith("skills/")
     assert lake.hermes_prefix("i1", "backups") == "hermes/i1/backups/"
+    assert lake.hermes_prefix("i1", "skills", "demo") == "hermes/i1/skills/demo/"
     assert lake.PREFIX_WAREHOUSE == "warehouse/"
+    assert lake.PREFIX_HERMES == "hermes/"
+    assert lake.PREFIX_RAW == "raw/"
+    assert not hasattr(lake, "PREFIX_SKILLS")
+    assert "skills" in lake.HERMES_KINDS
     with pytest.raises(ValueError, match="instance_id"):
         lake.hermes_prefix("")
     with pytest.raises(ValueError, match="kind"):
         lake.hermes_prefix("i1", "nope")
+
+
+def test_skills_prefix_respects_hermes_instance_id(monkeypatch):
+    monkeypatch.setenv("HERMES_INSTANCE_ID", "la-passione")
+    assert lake.get_hermes_instance_id() == "la-passione"
+    assert lake.skills_prefix("demo") == "hermes/la-passione/skills/demo/"
 
 
 def test_get_s3_client_uses_boto3(monkeypatch):

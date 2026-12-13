@@ -21,14 +21,20 @@ def _skill_md(name: str, description: str = "A test skill") -> str:
 class FakeLake:
     """In-memory stand-in for ``src.utils.lake_s3`` helpers."""
 
-    PREFIX_SKILLS = "skills/"
-
-    def __init__(self) -> None:
+    def __init__(self, instance_id: str = "default") -> None:
         self.objects: dict[str, bytes] = {}
         self._configured = True
+        self._instance_id = instance_id
 
     def lake_configured(self) -> bool:
         return self._configured
+
+    def skills_prefix(self, name: str = "", *extra: str) -> str:
+        parts = ["hermes", self._instance_id, "skills"]
+        if name:
+            parts.append(name)
+        parts.extend(p for p in extra if p)
+        return "/".join(parts) + "/"
 
     def put_bytes(
         self,
@@ -96,8 +102,8 @@ def test_s3_skills_crud_and_companions(s3_store: S3SkillsStore, fake_lake: FakeL
     )
     assert created["description"] == "Demo description"
     assert created["files"]["SOUL.md"] == "# Soul\n"
-    assert "skills/demo-skill/SKILL.md" in fake_lake.objects
-    assert "skills/demo-skill/scripts/helper.sh" in fake_lake.objects
+    assert "hermes/default/skills/demo-skill/SKILL.md" in fake_lake.objects
+    assert "hermes/default/skills/demo-skill/scripts/helper.sh" in fake_lake.objects
 
     listed = s3_store.list()
     assert any(item["name"] == name for item in listed)
@@ -109,9 +115,20 @@ def test_s3_skills_crud_and_companions(s3_store: S3SkillsStore, fake_lake: FakeL
     assert zipped[:2] == b"PK"
 
     s3_store.delete(name)
-    assert not any(k.startswith("skills/demo-skill/") for k in fake_lake.objects)
+    assert not any(
+        k.startswith("hermes/default/skills/demo-skill/") for k in fake_lake.objects
+    )
     with pytest.raises(SkillNotFoundError):
         s3_store.get(name)
+
+
+def test_s3_skills_custom_hermes_instance(monkeypatch):
+    fake = FakeLake(instance_id="la-passione")
+    monkeypatch.setattr("src.ai.skills.s3.lake_s3", fake)
+    store = S3SkillsStore()
+    assert store.prefix == "hermes/la-passione/skills/"
+    store.put("custom-skill", {"SKILL.md": _skill_md("custom-skill")})
+    assert "hermes/la-passione/skills/custom-skill/SKILL.md" in fake.objects
 
 
 def test_s3_skills_not_found(s3_store: S3SkillsStore):

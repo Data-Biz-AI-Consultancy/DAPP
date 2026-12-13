@@ -559,8 +559,12 @@ def test_skills_docs_and_compose_contract():
         "dapp_skills",
         "LocalSkillsStore",
         "S3SkillsStore",
+        # Live S3 skills nest under Hermes — not a top-level lake zone.
+        "hermes/{HERMES_INSTANCE_ID}/skills/{name}/",
+        "Hermes subset",
     ):
         assert path in skill, path
+    assert "top-level lake zone" in skill
 
     auth = (root / ".agents" / "skills" / "dapp-api-auth" / "SKILL.md").read_text(
         encoding="utf-8"
@@ -573,6 +577,7 @@ def test_skills_docs_and_compose_contract():
     )
     assert "dapp_skills" in data_plane or "SKILLS_ROOT" in data_plane
     assert "private lake" in data_plane.lower() or "dapp-private-lake" in data_plane
+    assert "hermes/{instance}/skills/{name}/" in data_plane
 
     private_lake = (
         root / ".agents" / "skills" / "dapp-private-lake" / "SKILL.md"
@@ -583,6 +588,9 @@ def test_skills_docs_and_compose_contract():
     assert "SeaweedFS" in private_lake
     assert "dapp-seaweed" in private_lake
     assert "dapp_seaweed_data" in private_lake
+    assert "hermes/{HERMES_INSTANCE_ID}/skills/{name}/" in private_lake
+    assert "Hermes subset" in private_lake
+    assert "sibling top-level zone" in private_lake
 
     agents = (root / "AGENTS.md").read_text(encoding="utf-8")
     assert "dapp-skills" in agents
@@ -593,6 +601,8 @@ def test_skills_docs_and_compose_contract():
     assert "/skills" in readme
     assert "SKILLS_BACKEND" in readme
     assert "SeaweedFS" in readme or "dapp-seaweed" in readme
+    assert "hermes/{HERMES_INSTANCE_ID}/skills/{name}/" in readme
+    assert "Hermes subset" in readme or "not a top-level zone" in readme
 
     assert "SeaweedFS" in data_plane
 
@@ -619,9 +629,16 @@ def test_skills_docs_and_compose_contract():
     assert "SKILLS_BACKEND" in env_example
     assert "http://dapp-seaweed:9000" in env_example
     assert "SeaweedFS" in env_example or "dapp-seaweed" in env_example
+    assert "hermes/{HERMES_INSTANCE_ID}/skills/{name}/" in env_example
+    assert "not a top-level skills/ zone" in env_example
     prod_example = (root / ".env.production.example").read_text(encoding="utf-8")
     assert "SKILLS_ROOT" in prod_example
     assert "http://dapp-seaweed:9000" in prod_example
+    assert "HERMES_INSTANCE_ID" in prod_example
+    assert "hermes/{id}/skills/" in prod_example or "hermes/{HERMES_INSTANCE_ID}/skills/" in prod_example
 
     lake_s3_mod = (root / "src" / "utils" / "lake_s3.py").read_text(encoding="utf-8")
     assert "SeaweedFS" in lake_s3_mod
+    assert "not a top-level skills/ zone" in lake_s3_mod
+    assert "PREFIX_SKILLS" not in lake_s3_mod
+    assert 'HERMES_KINDS = frozenset({"backups", "memories", "skills"})' in lake_s3_mod

@@ -1,4 +1,4 @@
-"""S3SkillsStore — skill packages under ``skills/{name}/`` on the private lake."""
+"""S3SkillsStore — skill packages under ``hermes/{instance}/skills/{name}/``."""
 
 from __future__ import annotations
 
@@ -24,10 +24,11 @@ from src.utils import lake_s3
 
 
 class S3SkillsStore:
-    """Object-store backend: ``skills/{name}/SKILL.md`` (+ optional companions)."""
+    """Object-store backend: ``hermes/{instance}/skills/{name}/SKILL.md`` (+ companions)."""
 
     def __init__(self, prefix: str | None = None) -> None:
-        raw = prefix if prefix is not None else lake_s3.PREFIX_SKILLS
+        # Live skills live under Hermes (HERMES_INSTANCE_ID, default ``default``).
+        raw = prefix if prefix is not None else lake_s3.skills_prefix()
         self.prefix = raw if raw.endswith("/") else f"{raw}/"
         if not lake_s3.lake_configured():
             raise SkillsStoreError(
