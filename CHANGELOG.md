@@ -1,3 +1,10 @@
+## [1.2.5](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.4...v1.2.5) (2026-12-13)
+
+
+### Bug Fixes
+
+* escape % in VectorDB bootstrap SQL for psycopg2 ([433bd45](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/433bd455bc098bd777ec94714a067c3f67e6a8bf))
+
 ## [1.2.4](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.3...v1.2.4) (2026-12-12)
 
 
