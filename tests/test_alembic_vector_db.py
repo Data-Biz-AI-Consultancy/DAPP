@@ -58,8 +58,14 @@ def test_initial_revision_reads_init_sql():
     text = revision_path.read_text(encoding="utf-8")
     assert "01_extensions_and_schemas.sql" in text
     assert "02_memory_tables.sql" in text
+    assert "03_state_tables.sql" in text
+    assert 'replace("%", "%%")' in text
     assert (DB_DIR / "init" / "00_create_memories_db.sh").is_file()
-    for name in ("01_extensions_and_schemas.sql", "02_memory_tables.sql"):
+    for name in (
+        "01_extensions_and_schemas.sql",
+        "02_memory_tables.sql",
+        "03_state_tables.sql",
+    ):
         assert (DB_DIR / "init" / "memory" / name).is_file()
     assert ' / "memory"' in text or "/memory" in text
     agent_sql = (DB_DIR / "init" / "memory" / "02_memory_tables.sql").read_text(
