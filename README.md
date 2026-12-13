@@ -89,7 +89,7 @@ Durable agent working-memory KV on the memories DB (`state.agent_kv` via `DATABA
 
 ## Private lake
 
-SeaweedFS (local) / R2 or S3 object lake (Hermes backups, landing `raw/`, DuckDB `/lake/query`). See [`.agents/skills/dapp-private-lake/SKILL.md`](.agents/skills/dapp-private-lake/SKILL.md).
+SeaweedFS (local) / R2 or S3 object lake (Hermes backups, landing `raw/`, DuckDB `/lake/query`). **Local compose** also runs DuckDB’s official UI at **`http://localhost:4213`** (`dapp-duckdb-ui` sidecar — interactive SQL against `LAKE_S3_*`, no API key; not in production compose). See [`.agents/skills/dapp-private-lake/SKILL.md`](.agents/skills/dapp-private-lake/SKILL.md).
 
 | Method | Path | Role |
 |--------|------|------|

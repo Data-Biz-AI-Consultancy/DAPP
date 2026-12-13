@@ -77,6 +77,29 @@ Local and production compose both publish S3 + master/filer ops UIs (not a publi
 
 Exact publish flags live in root compose files owned by infra — do not add `depends_on: dapp-seaweed` to `dapp-api`; lake routes return `503` when the store is unreachable.
 
+### DuckDB official UI (local compose only)
+
+Service **`dapp-duckdb-ui`** ([`src/lake/duckdb_ui.py`](../../../src/lake/duckdb_ui.py)) runs DuckDB’s built-in UI with `httpfs` (+ optional `iceberg`) preconfigured from `LAKE_S3_*`, same S3 semantics as [`run_lake_query`](../../../src/lake/service.py). Open **`http://localhost:4213`** after `docker compose up` (override host port with `DAPP_DUCKDB_UI_PORT`). DuckDB binds localhost inside the container; a small TCP proxy publishes `0.0.0.0:4213` so Docker port mapping works.
+
+Lake credentials are a temporary DuckDB **`CREATE SECRET dapp_lake`** (not session `SET` alone) so **notebook connections** can read `s3://$LAKE_S3_BUCKET/...`. Boot also best-effort seeds `raw/samples/demo.csv`.
+
+DuckDB cannot `ATTACH` an S3 *bucket*. The sidecar opens a local catalog file as the **primary** database (`/tmp/dapp_private.duckdb` from `LAKE_S3_BUCKET`) so the UI is not cluttered with a spare `memory` DB. Zone schemas `raw` / `warehouse` / `hermes` each expose `.objects` plus tabular views (e.g. `raw.samples_demo`). Restart the UI container to refresh views after new uploads.
+
+| Surface | Auth | Scope |
+|---------|------|--------|
+| `POST /lake/query` | `DAPP_API_KEY` | Read-only `SELECT`/`WITH` from callers (n8n, Hermes) |
+| DuckDB UI `:4213` | **None** (local ops) | Full interactive SQL in the UI session — **not** for production publish by default |
+
+Not included in [`docker-compose.production.yml`](../../../docker-compose.production.yml). First boot may download DuckDB extensions (`ui`, `httpfs`) — requires outbound network in the container.
+
+```sql
+-- in the DuckDB UI notebook (Attached Databases → dapp_private)
+SHOW DATABASES;
+SELECT * FROM raw.objects;
+SELECT * FROM raw.samples_demo;
+SELECT * FROM warehouse.objects;
+```
+
 ## HTTP surface (`/lake`)
 
 Protected like `/skills` / `/memory` / `/run` — see [dapp-api-auth](../dapp-api-auth/SKILL.md).

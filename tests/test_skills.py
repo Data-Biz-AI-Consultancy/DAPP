@@ -621,8 +621,23 @@ def test_skills_docs_and_compose_contract():
         assert "dapp-minio-init" not in compose, compose_name
         assert "dapp_minio_data" not in compose, compose_name
         assert "MINIO_ROOT_" not in compose, compose_name
-        # Boot-decoupled: API must not depends_on the lake container.
-        assert "depends_on:\n      dapp-seaweed" not in compose, compose_name
+        # Boot-decoupled: dapp-api must not depends_on the lake container
+        # (local dapp-duckdb-ui may soft-depend on seaweed; API env may still
+        # reference http://dapp-seaweed:9000).
+        import re
+
+        api_match = re.search(
+            r"(?ms)^  dapp-api:\n(.*?)(?=^  [a-z0-9-]+:|\Z)",
+            compose,
+        )
+        assert api_match, f"dapp-api service missing in {compose_name}"
+        assert (
+            re.search(
+                r"(?ms)^\s+depends_on:\n(?:.*\n)*?\s+dapp-seaweed\s*:",
+                api_match.group(1),
+            )
+            is None
+        ), compose_name
 
     env_example = (root / ".env.example").read_text(encoding="utf-8")
     assert "SKILLS_ROOT" in env_example

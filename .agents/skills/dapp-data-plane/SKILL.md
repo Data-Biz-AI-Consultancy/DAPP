@@ -39,6 +39,9 @@ Callers (n8n, CDB, AI clients) use **HTTP + `DAPP_API_KEY`** (`X-API-Key` and/or
 | `dapp-seaweed` S3 API | `9000` | `9000` |
 | `dapp-seaweed` master UI (ops) | `9333` | `9333` |
 | `dapp-seaweed` filer UI (ops) | `8888` | `8888` |
+| `dapp-duckdb-ui` (local only) | `4213` | `4213` |
+
+Local compose adds **`dapp-duckdb-ui`** — DuckDB official UI against `LAKE_S3_*` (no `DAPP_API_KEY`; not in production compose). Override host publish with `DAPP_DUCKDB_UI_PORT`.
 
 Local and production compose both publish SeaweedFS S3 + master/filer (override with `DAPP_SEAWEED_*_PORT`). Master/filer have **no product auth by default** — security hardening (bind/firewall/reverse-proxy) is outstanding. Production keeps VectorDB host-unpublished.
 
