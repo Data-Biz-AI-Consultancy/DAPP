@@ -1,3 +1,10 @@
+## [1.2.6](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.5...v1.2.6) (2026-12-13)
+
+
+### Bug Fixes
+
+* run VectorDB bootstrap SQL through sqlalchemy.text ([8f22dda](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/8f22dda2cd0fff025af98590a0f2f9e132c68c1e))
+
 ## [1.2.5](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.4...v1.2.5) (2026-12-13)
 
 
