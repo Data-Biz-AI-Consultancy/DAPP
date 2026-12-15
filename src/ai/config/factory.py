@@ -1,11 +1,11 @@
-"""Soul store factory — Postgres by default; in-memory for tests."""
+"""Soul store factory — lake by default; in-memory for tests."""
 
 from __future__ import annotations
 
 import os
 from functools import lru_cache
 
-from src.ai.config.store import InMemorySoulStore, PostgresSoulStore, SoulStore
+from src.ai.config.store import InMemorySoulStore, LakeSoulStore, SoulStore
 
 
 @lru_cache(maxsize=1)
@@ -13,18 +13,21 @@ def get_soul_store() -> SoulStore:
     """Return the configured SoulStore.
 
     ``CONFIG_SOUL_BACKEND=memory`` selects the in-memory store (tests).
-    Default is Postgres via ``DATABASE_URL`` / ``get_vector_db_engine``.
+    Default is lake via ``hermes/{instance}/config/soul.json``.
     """
     backend = (
-        os.getenv("CONFIG_SOUL_BACKEND", "postgres").strip().lower() or "postgres"
+        os.getenv("CONFIG_SOUL_BACKEND", "lake").strip().lower() or "lake"
     )
     if backend == "memory":
         return InMemorySoulStore()
+    if backend in ("lake", "s3"):
+        return LakeSoulStore()
+    # Legacy alias kept for old env files during transition.
     if backend in ("postgres", "pg", "db"):
-        return PostgresSoulStore()
+        return LakeSoulStore()
     raise RuntimeError(
         f"Unknown CONFIG_SOUL_BACKEND '{backend}' "
-        "(expected 'postgres' or 'memory')"
+        "(expected 'lake' or 'memory')"
     )
 
 

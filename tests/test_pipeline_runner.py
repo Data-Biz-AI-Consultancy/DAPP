@@ -55,14 +55,20 @@ def test_run_transform_invokes_internal_engine():
     assert mocked.call_args.kwargs["cwd"] == str(runner.SRC_ROOT)
 
 
-def test_run_export_invokes_reverse_etl_script():
-    completed = MagicMock()
-    completed.stdout = ""
-    completed.stderr = ""
-    with patch("src.api.pipeline_runner.subprocess.run", return_value=completed) as mocked:
-        result = runner.run_export()
-    assert result["pipeline"] == "export"
-    assert mocked.call_args.args[0] == runner.EXPORT_CMD
+def test_run_offload_delegates_to_olap_module():
+    fake = {
+        "status": "success",
+        "pipeline": "offload",
+        "duration_seconds": 0.1,
+        "prefix": "raw/olap-offload/ts/",
+        "format": "parquet",
+        "objects": [],
+        "manifest_key": "raw/olap-offload/ts/manifest.json",
+    }
+    with patch("src.olap.offload.run_offload", return_value=fake) as mocked:
+        result = runner.run_offload(tables=["public_holidays"], fmt="parquet")
+    assert result["pipeline"] == "offload"
+    mocked.assert_called_once_with(tables=["public_holidays"], fmt="parquet")
 
 
 def test_pipeline_env_prepends_src_on_pythonpath(monkeypatch):

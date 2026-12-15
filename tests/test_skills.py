@@ -16,6 +16,7 @@ from src.ai.skills.factory import clear_skills_store_cache
 def skills_root(tmp_path, monkeypatch):
     root = tmp_path / "skills"
     root.mkdir()
+    monkeypatch.setenv("SKILLS_BACKEND", "local")
     monkeypatch.setenv("SKILLS_ROOT", str(root))
     clear_skills_store_cache()
     yield root
@@ -24,7 +25,7 @@ def skills_root(tmp_path, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def stub_skill_index_sync(monkeypatch):
-    """Avoid VectorDB / embedder on CRUD paths unless a test patches explicitly."""
+    """Avoid embedder on CRUD paths unless a test patches explicitly."""
     monkeypatch.setattr(
         "src.api.routes.skills.upsert_skill_embedding",
         lambda *args, **kwargs: None,
@@ -453,79 +454,64 @@ def test_build_index_text_truncates_body():
 
 
 def test_search_skills_uses_cosine_score(monkeypatch):
+    from src.ai.skills import index as skill_index
     from src.ai.skills import search as skill_search
 
+    skill_index.use_memory_index(True)
     fake_vec = _fake_vector(0.02)
+    monkeypatch.setattr(skill_index, "encode_texts", lambda texts: [fake_vec])
+    skill_index.upsert_skill_embedding(
+        "demo-skill",
+        {"SKILL.md": _skill_md("demo-skill", "A test skill")},
+    )
     monkeypatch.setattr(skill_search, "encode_texts", lambda texts: [fake_vec])
-
-    row = {
-        "name": "demo-skill",
-        "metadata": {"description": "A test skill"},
-        "score": 0.75,
-    }
-    conn = MagicMock()
-    conn.execute.return_value.mappings.return_value = [row]
-    engine = MagicMock()
-    engine.connect.return_value.__enter__.return_value = conn
-    engine.connect.return_value.__exit__.return_value = None
-    monkeypatch.setattr(skill_search, "get_vector_db_engine", lambda: engine)
 
     payload = skill_search.search_skills("find demo", limit=5)
     assert payload["status"] == "success"
     assert payload["query"] == "find demo"
-    assert payload["results"] == [
-        {"name": "demo-skill", "description": "A test skill", "score": 0.75}
-    ]
-    sql = str(conn.execute.call_args[0][0])
-    assert "embeddings.skills" in sql
-    assert "<=>" in sql
-    assert "1 -" in sql
+    assert payload["results"][0]["name"] == "demo-skill"
+    assert payload["results"][0]["score"] == pytest.approx(1.0)
 
 
 def test_upsert_skill_embedding_writes_row(monkeypatch):
     from src.ai.skills import index as skill_index
 
+    skill_index.use_memory_index(True)
     fake_vec = _fake_vector(0.03)
     monkeypatch.setattr(skill_index, "encode_texts", lambda texts: [fake_vec])
-
-    conn = MagicMock()
-    engine = MagicMock()
-    engine.begin.return_value.__enter__.return_value = conn
-    engine.begin.return_value.__exit__.return_value = None
-    monkeypatch.setattr(skill_index, "get_vector_db_engine", lambda: engine)
 
     skill_index.upsert_skill_embedding(
         "demo-skill",
         {"SKILL.md": _skill_md("demo-skill", "Demo description")},
     )
-    assert conn.execute.called
-    params = conn.execute.call_args[0][1]
-    assert params["name"] == "demo-skill"
-    assert "Demo description" in params["content"]
-    assert "demo-skill" in params["content"]
-    sql = str(conn.execute.call_args[0][0])
-    assert "embeddings.skills" in sql
-    assert "ON CONFLICT" in sql
+    rows = skill_index.list_skill_embeddings()
+    assert len(rows) == 1
+    assert rows[0]["name"] == "demo-skill"
+    assert "Demo description" in rows[0]["content"]
 
 
 def test_delete_skill_embedding_removes_row(monkeypatch):
     from src.ai.skills import index as skill_index
 
-    conn = MagicMock()
-    engine = MagicMock()
-    engine.begin.return_value.__enter__.return_value = conn
-    engine.begin.return_value.__exit__.return_value = None
-    monkeypatch.setattr(skill_index, "get_vector_db_engine", lambda: engine)
-
+    skill_index.use_memory_index(True)
+    fake_vec = _fake_vector(0.03)
+    monkeypatch.setattr(skill_index, "encode_texts", lambda texts: [fake_vec])
+    skill_index.upsert_skill_embedding(
+        "demo-skill", {"SKILL.md": _skill_md("demo-skill")}
+    )
     skill_index.delete_skill_embedding("demo-skill")
-    params = conn.execute.call_args[0][1]
-    assert params == {"name": "demo-skill"}
-    sql = str(conn.execute.call_args[0][0])
-    assert "DELETE FROM embeddings.skills" in sql
+    assert skill_index.list_skill_embeddings() == []
 
 
 def test_reindex_skills_upserts_and_removes_orphans(monkeypatch):
     from src.ai.skills import index as skill_index
+
+    skill_index.use_memory_index(True)
+    fake_vec = _fake_vector(0.05)
+    monkeypatch.setattr(skill_index, "encode_texts", lambda texts: [fake_vec])
+    skill_index.upsert_skill_embedding(
+        "orphan", {"SKILL.md": _skill_md("orphan")}
+    )
 
     store = MagicMock()
     store.list.return_value = [
@@ -537,45 +523,28 @@ def test_reindex_skills_upserts_and_removes_orphans(monkeypatch):
         "files": {"SKILL.md": _skill_md(name)},
     }
 
-    upserts: list[str] = []
-    monkeypatch.setattr(
-        skill_index,
-        "upsert_skill_embedding",
-        lambda name, files: upserts.append(name),
-    )
-
-    conn = MagicMock()
-    conn.execute.return_value.rowcount = 3
-    engine = MagicMock()
-    engine.begin.return_value.__enter__.return_value = conn
-    engine.begin.return_value.__exit__.return_value = None
-    monkeypatch.setattr(skill_index, "get_vector_db_engine", lambda: engine)
-
     result = skill_index.reindex_skills(store)
-    assert result == {"status": "success", "indexed": 2, "removed": 3}
-    assert upserts == ["keep-a", "keep-b"]
-    params = conn.execute.call_args[0][1]
-    assert params["keep"] == ["keep-a", "keep-b"]
+    assert result["status"] == "success"
+    assert result["indexed"] == 2
+    assert result["removed"] == 1
+    names = {r["name"] for r in skill_index.list_skill_embeddings()}
+    assert names == {"keep-a", "keep-b"}
 
 
 def test_reindex_skills_clears_index_when_store_empty(monkeypatch):
     from src.ai.skills import index as skill_index
 
+    skill_index.use_memory_index(True)
+    fake_vec = _fake_vector(0.05)
+    monkeypatch.setattr(skill_index, "encode_texts", lambda texts: [fake_vec])
+    skill_index.upsert_skill_embedding("x", {"SKILL.md": _skill_md("x")})
+
     store = MagicMock()
     store.list.return_value = []
 
-    conn = MagicMock()
-    conn.execute.return_value.rowcount = 4
-    engine = MagicMock()
-    engine.begin.return_value.__enter__.return_value = conn
-    engine.begin.return_value.__exit__.return_value = None
-    monkeypatch.setattr(skill_index, "get_vector_db_engine", lambda: engine)
-
     result = skill_index.reindex_skills(store)
-    assert result == {"status": "success", "indexed": 0, "removed": 4}
-    sql = str(conn.execute.call_args[0][0])
-    assert "DELETE FROM embeddings.skills" in sql
-    assert "NOT IN" not in sql
+    assert result == {"status": "success", "indexed": 0, "removed": 1}
+    assert skill_index.list_skill_embeddings() == []
 
 
 def test_search_skills_rejects_empty_query():
@@ -587,26 +556,24 @@ def test_search_skills_rejects_empty_query():
 
 
 def test_search_skills_clamps_limit(monkeypatch):
+    from src.ai.skills import index as skill_index
     from src.ai.skills import search as skill_search
 
+    skill_index.use_memory_index(True)
     fake_vec = _fake_vector(0.04)
     monkeypatch.setattr(skill_search, "encode_texts", lambda texts: [fake_vec])
 
-    conn = MagicMock()
-    conn.execute.return_value.mappings.return_value = []
-    engine = MagicMock()
-    engine.connect.return_value.__enter__.return_value = conn
-    engine.connect.return_value.__exit__.return_value = None
-    monkeypatch.setattr(skill_search, "get_vector_db_engine", lambda: engine)
+    seen: list[int] = []
 
+    def fake_rank(*, objects, query, limit):
+        seen.append(limit)
+        return []
+
+    monkeypatch.setattr(skill_search, "duckdb_cosine_over_json_objects", fake_rank)
     skill_search.search_skills("q", limit=999)
-    assert conn.execute.call_args[0][1]["limit"] == 50
-
     skill_search.search_skills("q", limit=0)
-    assert conn.execute.call_args[0][1]["limit"] == 1
-
     skill_search.search_skills("q", limit="bad")  # type: ignore[arg-type]
-    assert conn.execute.call_args[0][1]["limit"] == 8
+    assert seen == [50, 1, 8]
 
 
 def test_skills_docs_and_compose_contract():
@@ -624,9 +591,9 @@ def test_skills_docs_and_compose_contract():
         "/skills/download",
         "/skills/{name}",
         "/skills/{name}/download",
-        "embeddings.skills",
         "SKILLS_ROOT",
         "SKILLS_BACKEND",
+        "_embeddings",
         "dapp_skills",
         "LocalSkillsStore",
         "S3SkillsStore",
@@ -648,7 +615,7 @@ def test_skills_docs_and_compose_contract():
     )
     assert "dapp_skills" in data_plane or "SKILLS_ROOT" in data_plane
     assert "private lake" in data_plane.lower() or "dapp-private-lake" in data_plane
-    assert "hermes/{instance}/skills/{name}/" in data_plane
+    assert "hermes/{instance}/skills/" in data_plane or "dapp-skills" in data_plane
 
     private_lake = (
         root / ".agents" / "skills" / "dapp-private-lake" / "SKILL.md"
@@ -727,4 +694,6 @@ def test_skills_docs_and_compose_contract():
     assert "SeaweedFS" in lake_s3_mod
     assert "not a top-level skills/ zone" in lake_s3_mod
     assert "PREFIX_SKILLS" not in lake_s3_mod
-    assert 'HERMES_KINDS = frozenset({"backups", "memories", "skills"})' in lake_s3_mod
+    assert "HERMES_KINDS" in lake_s3_mod
+    assert "backups" in lake_s3_mod and "skills" in lake_s3_mod
+    assert "snapshots" not in lake_s3_mod

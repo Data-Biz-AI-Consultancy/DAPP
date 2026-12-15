@@ -83,6 +83,7 @@ def test_old_ingest_aliases_gone(client, auth_headers):
         "/run/dbt_build",
         "/run/dbt_transform",
         "/run/reverse_etl",
+        "/run/export",
     ):
         if path == "/run/pipelines":
             response = client.get(path, headers=auth_headers)
@@ -91,19 +92,40 @@ def test_old_ingest_aliases_gone(client, auth_headers):
         assert response.status_code == 404, path
 
 
-def test_export_route(client, auth_headers):
+def test_offload_route(client, auth_headers):
     fake = {
         "status": "success",
-        "pipeline": "export",
+        "pipeline": "offload",
         "duration_seconds": 0.01,
-        "stdout": "",
-        "stderr": "",
+        "prefix": "raw/olap-offload/20260315T120000Z/",
+        "format": "parquet",
+        "objects": [
+            {
+                "table": "t_jager.public_holidays",
+                "key": "raw/olap-offload/20260315T120000Z/t_jager__public_holidays.parquet",
+                "rows": 2,
+                "bytes": 100,
+                "format": "parquet",
+            }
+        ],
+        "manifest_key": "raw/olap-offload/20260315T120000Z/manifest.json",
     }
-    with patch("src.api.routes.olap.run_export", return_value=fake) as mocked:
-        response = client.post("/run/export", headers=auth_headers)
+    with patch("src.api.routes.olap.run_offload", return_value=fake) as mocked:
+        response = client.post(
+            "/run/offload",
+            headers=auth_headers,
+            json={"tables": ["public_holidays"], "format": "parquet"},
+        )
     assert response.status_code == 200
-    assert response.json()["pipeline"] == "export"
-    mocked.assert_called_once()
+    body = response.json()
+    assert body["pipeline"] == "offload"
+    assert body["prefix"].startswith("raw/olap-offload/")
+    mocked.assert_called_once_with(tables=["public_holidays"], fmt="parquet")
+
+
+def test_offload_route_requires_auth(client, api_key):
+    response = client.post("/run/offload", json={})
+    assert response.status_code == 401
 
 
 def test_transform_route(client, auth_headers):

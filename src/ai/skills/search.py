@@ -1,15 +1,14 @@
-"""Cosine similarity search over embeddings.skills."""
+"""Cosine similarity search over lake skill embeddings."""
 
 from __future__ import annotations
 
 import logging
 from typing import Any, Optional
 
-from sqlalchemy import text
-
-from src.ai.memory.embeddings import encode_texts, to_pgvector
+from src.ai.memory.embeddings import encode_texts
+from src.ai.search.cosine import duckdb_cosine_over_json_objects
 from src.ai.skills.errors import SkillsStoreError
-from src.utils.db_clients import get_vector_db_engine
+from src.ai.skills.index import list_skill_embeddings
 
 logger = logging.getLogger("dapp.skills.search")
 
@@ -25,40 +24,24 @@ def search_skills(query: str, limit: int = _DEFAULT_LIMIT) -> dict[str, Any]:
     capped = _clamp_limit(limit)
     try:
         vector = encode_texts([query_text])[0]
-        literal = to_pgvector(vector)
     except SkillsStoreError:
         raise
     except Exception as exc:
         logger.warning("skill search embed failed: %s", type(exc).__name__)
         raise SkillsStoreError("Skill search failed") from exc
 
-    engine = get_vector_db_engine()
     try:
-        with engine.connect() as conn:
-            rows = conn.execute(
-                text(
-                    """
-                    SELECT
-                        name,
-                        metadata,
-                        (1 - (embedding <=> CAST(:query_vec AS extensions.vector))) AS score
-                    FROM embeddings.skills
-                    WHERE embedding IS NOT NULL
-                    ORDER BY embedding <=> CAST(:query_vec AS extensions.vector)
-                    LIMIT :limit
-                    """
-                ),
-                {"query_vec": literal, "limit": capped},
-            ).mappings()
-            results = [_hit_from_row(row) for row in rows]
+        rows = list_skill_embeddings()
+        ranked = duckdb_cosine_over_json_objects(
+            objects=rows, query=vector, limit=capped
+        )
     except SkillsStoreError:
         raise
     except Exception as exc:
         logger.warning("skill vector search failed: %s", type(exc).__name__)
         raise SkillsStoreError("Skill search failed") from exc
-    finally:
-        engine.dispose()
 
+    results = [_hit_from_row(row) for row in ranked]
     return {
         "status": "success",
         "query": query_text,
@@ -83,8 +66,9 @@ def _hit_from_row(row: Any) -> dict[str, Any]:
     if raw_desc is not None:
         description = str(raw_desc)
     score = row.get("score")
+    name = str(row.get("name") or row.get("id") or "")
     return {
-        "name": str(row.get("name") or ""),
+        "name": name,
         "description": description,
         "score": float(score) if score is not None else 0.0,
     }

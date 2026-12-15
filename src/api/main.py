@@ -15,77 +15,76 @@ logging.basicConfig(
 )
 logger = logging.getLogger("dapp")
 
+_OWNERSHIP_DESC = (
+    "Ownership: MotherDuck analytics → `/run/*` (OLAP); "
+    "private lake objects/ops → `/lake/*` (Lake); "
+    "Hermes AI planes → `/memory/*`, `/skills/*`, `/state/*`, `/config/*`, "
+    "`POST|GET /backup` (AI); "
+    "probes → `/healthz`, `/readyz` (health). "
+    "No lake↔MotherDuck backup plane. Paths stay stable for n8n."
+)
+
 OPENAPI_TAGS = [
     {
-        "name": "Data Ingestion",
-        "description": "MotherDuck OLAP ingest (`GET /run/ingest/sources`, `POST /run/ingest`).",
-    },
-    {
-        "name": "Data Transformation",
-        "description": "OLAP transformation against MotherDuck (`POST /run/transform`).",
-    },
-    {
-        "name": "export",
-        "description": "MotherDuck → ops Postgres export (`POST /run/export`).",
-    },
-    {
-        "name": "memory",
-        "description": "Vector memory embed and search over pgvector.",
-    },
-    {
-        "name": "skills",
+        "name": "OLAP",
         "description": (
-            "File-based agent skill packages "
-            "(list/get/upsert/download/delete/search/reindex)."
+            "MotherDuck control plane: ingest, transform, and lake offload "
+            "via `/run/*`."
         ),
     },
     {
-        "name": "state",
+        "name": "Lake",
         "description": (
-            "Durable agent working-memory KV (`state.agent_kv` on memories DB); "
-            "separate from /memory and /skills."
+            "Private lake objects and ops via `/lake/*`: objects, query, "
+            "lake health probe (not Hermes durability — those are AI)."
         ),
     },
     {
-        "name": "config",
+        "name": "AI",
         "description": (
-            "Durable agent soul / system-prompt store (`config.soul` on memories DB); "
-            "keyed by Hermes instance id."
-        ),
-    },
-    {
-        "name": "backup",
-        "description": (
-            "Assemble and upload a DAPP export archive (soul + memory + state + "
-            "skills) to the private lake (`kind=dapp`). Server restore is out of scope."
-        ),
-    },
-    {
-        "name": "lake",
-        "description": (
-            "Private data lake: Hermes backups, landing objects under raw/, "
-            "and Iceberg query scaffold."
+            "Hermes AI against the lake: `/memory/ingest|search|export`, "
+            "`/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`."
         ),
     },
     {
         "name": "health",
-        "description": "Liveness and readiness probes (no API key).",
+        "description": "Liveness (`/healthz`) and readiness (`/readyz`) probes (no API key).",
     },
 ]
+
+# Path-prefix → OpenAPI tag (enforced in custom_openapi).
+_OPENAPI_TAG_BY_PREFIX = (
+    ("/run", "OLAP"),
+    ("/lake", "Lake"),
+    ("/backup", "AI"),
+    ("/memory", "AI"),
+    ("/skills", "AI"),
+    ("/state", "AI"),
+    ("/config", "AI"),
+    ("/healthz", "health"),
+    ("/readyz", "health"),
+)
+
+
+def _openapi_tag_for_path(path: str) -> str | None:
+    for prefix, tag in _OPENAPI_TAG_BY_PREFIX:
+        if path == prefix or path.startswith(prefix + "/"):
+            return tag
+    return None
+
 
 app = FastAPI(
     title="DAPP",
     description=(
-        "Headless data control plane: pgvector memories and MotherDuck OLAP.\n\n"
+        "Headless data control plane: private lake (Hermes agent data + PII) "
+        "and MotherDuck OLAP.\n\n"
         "Authenticate with `X-API-Key` or `Authorization: Bearer` using `DAPP_API_KEY` "
         "(except `/healthz` and `/readyz`).\n\n"
-        "Groups: **Data Ingestion**, **Data Transformation**, **export**, "
-        "**memory**, **skills**, **state**, **config**, **backup**, **lake**, "
-        "**health**. "
-        "Memory is HTTP-only (`/memory/*`); skills are file packages under `/skills`; "
-        "durable agent KV under `/state`; soul config under `/config`; "
-        "export backup under `/backup`; private lake under `/lake`; "
-        "no MCP, connectors HTTP, or ML."
+        f"{_OWNERSHIP_DESC}\n\n"
+        "OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** "
+        "(`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `/backup`), "
+        "**health** (`/healthz`, `/readyz`). "
+        "MCP and ML are not part of the active surface."
     ),
     version=os.getenv("DAPP_VERSION", "0.1.0"),
     openapi_tags=OPENAPI_TAGS,
@@ -122,6 +121,15 @@ def custom_openapi():
         for operation in path_item.values():
             if isinstance(operation, dict):
                 operation["security"] = []
+    # Enforce the four OpenAPI ownership tags by path prefix.
+    for path, path_item in (schema.get("paths") or {}).items():
+        tag = _openapi_tag_for_path(path)
+        if tag is None:
+            continue
+        for operation in path_item.values():
+            if not isinstance(operation, dict):
+                continue
+            operation["tags"] = [tag]
     app.openapi_schema = schema
     return schema
 
@@ -161,66 +169,74 @@ async def healthz():
 
 @app.get("/readyz", tags=["health"])
 async def readyz():
-    """Readiness — VectorDB reachable when DATABASE_URL is set."""
-    database_url = os.getenv("DATABASE_URL", "").strip()
-    if not database_url:
+    """Readiness — private lake S3 configured (and optionally reachable)."""
+    from src.utils import lake_s3
+
+    if not lake_s3.lake_configured():
         return JSONResponse(
             status_code=503,
-            content={"status": "not_ready", "reason": "DATABASE_URL not set"},
+            content={
+                "status": "not_ready",
+                "reason": "LAKE_S3_* not configured",
+            },
         )
     try:
-        from sqlalchemy import create_engine, text
-
-        engine = create_engine(database_url, pool_pre_ping=True)
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-        return {"status": "ok", "service": "dapp", "database": "up"}
+        # Lightweight check: settings load + optional head/list is expensive;
+        # configuration completeness is enough for readiness (ops probe lake/health).
+        settings = lake_s3.get_lake_settings()
+        return {
+            "status": "ok",
+            "service": "dapp",
+            "lake": "configured",
+            "bucket": settings.bucket,
+        }
     except Exception as exc:
-        logger.warning("readyz database check failed: %s", type(exc).__name__)
+        logger.warning("readyz lake check failed: %s", type(exc).__name__)
         return JSONResponse(
             status_code=503,
-            content={"status": "not_ready", "reason": "database unreachable"},
+            content={"status": "not_ready", "reason": "lake unreachable"},
         )
 
 
 app.include_router(
     memory.router,
     prefix="/memory",
-    tags=["memory"],
+    tags=["AI"],
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(
     skills.router,
     prefix="/skills",
-    tags=["skills"],
+    tags=["AI"],
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(
     state.router,
     prefix="/state",
-    tags=["state"],
+    tags=["AI"],
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(
     config.router,
     prefix="/config",
-    tags=["config"],
-    dependencies=[Depends(require_api_key)],
-)
-app.include_router(
-    backup.router,
-    prefix="/backup",
-    tags=["backup"],
+    tags=["AI"],
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(
     lake.router,
     prefix="/lake",
-    tags=["lake"],
+    tags=["Lake"],
+    dependencies=[Depends(require_api_key)],
+)
+app.include_router(
+    backup.router,
+    prefix="/backup",
+    tags=["AI"],
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(
     olap.router,
     prefix="/run",
+    tags=["OLAP"],
     dependencies=[Depends(require_api_key)],
 )

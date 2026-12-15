@@ -4,25 +4,18 @@ from unittest.mock import patch
 
 
 def test_memory_routes_require_auth(client, api_key):
-    post_cases = (
-        (
-            "/memory/ingest",
-            {
-                "json": {
-                    "ingested_by": "ricc",
-                    "ingested_by_name": "Ricc the AI CTO",
-                    "items": [{"content": "hi"}],
-                }
-            },
-        ),
-        ("/memory/embed", {}),
-        ("/memory/distill", {}),
-        ("/memory/episodic", {}),
+    response = client.post(
+        "/memory/ingest",
+        json={
+            "ingested_by": "ricc",
+            "ingested_by_name": "Ricc the AI CTO",
+            "items": [{"content": "hi"}],
+        },
     )
-    for path, kwargs in post_cases:
-        response = client.post(path, **kwargs)
-        assert response.status_code == 401, path
+    assert response.status_code == 401
     response = client.get("/memory/search", params={"query": "hello"})
+    assert response.status_code == 401
+    response = client.get("/memory/export")
     assert response.status_code == 401
 
 
@@ -75,84 +68,10 @@ def test_memory_ingest_requires_actor(client, auth_headers):
     assert response.status_code == 422
 
 
-def test_memory_embed_runs_job(client, auth_headers):
-    payload = {
-        "status": "success",
-        "detail": "Embedded 2 rows.",
-        "embedded": {"agent_memories": 2},
-        "skipped_empty": 1,
-        "duration_seconds": 0.01,
-        "limit": 200,
-    }
-    with patch("src.api.routes.memory.run_embed_job", return_value=payload) as mocked:
-        response = client.post("/memory/embed", headers=auth_headers)
-    assert response.status_code == 200
-    body = response.json()
-    assert body["status"] == "success"
-    assert body["embedded"]["agent_memories"] == 2
-    mocked.assert_called_once()
-
-
-def test_memory_embed_busy(client, auth_headers):
-    payload = {
-        "status": "busy",
-        "detail": "An embed job is already running.",
-        "embedded": {"agent_memories": 0},
-        "skipped_empty": 0,
-        "duration_seconds": 0.0,
-        "limit": 200,
-    }
-    with patch("src.api.routes.memory.run_embed_job", return_value=payload):
-        response = client.post("/memory/embed", headers=auth_headers)
-    assert response.status_code == 200
-    assert response.json()["status"] == "busy"
-
-
-def test_memory_distill_runs_job(client, auth_headers):
-    payload = {
-        "status": "success",
-        "detail": "Distilled 2 facts from 1 staging rows.",
-        "facts_written": 2,
-        "rows_scanned": 1,
-        "duration_seconds": 0.05,
-        "limit": 50,
-    }
-    with patch("src.api.routes.memory.run_distill_job", return_value=payload) as mocked:
-        response = client.post(
-            "/memory/distill",
-            headers=auth_headers,
-            json={"sources": ["agent_memories"], "limit": 10},
-        )
-    assert response.status_code == 200
-    assert response.json()["facts_written"] == 2
-    mocked.assert_called_once_with(["agent_memories"], 10)
-
-
-def test_memory_distill_missing_openai_key(client, auth_headers):
-    from src.ai.memory.errors import LlmNotConfiguredError
-
-    with patch(
-        "src.api.routes.memory.run_distill_job",
-        side_effect=LlmNotConfiguredError("OPENAI_API_KEY is not configured"),
-    ):
-        response = client.post("/memory/distill", headers=auth_headers)
-    assert response.status_code == 503
-    assert "OPENAI_API_KEY" in response.json()["detail"]
-
-
-def test_memory_episodic_runs_job(client, auth_headers):
-    payload = {
-        "status": "success",
-        "detail": "Extracted 1 events from 1 staging rows.",
-        "events_written": 1,
-        "rows_scanned": 1,
-        "duration_seconds": 0.05,
-        "limit": 50,
-    }
-    with patch("src.api.routes.memory.run_episodic_job", return_value=payload):
-        response = client.post("/memory/episodic", headers=auth_headers, json={})
-    assert response.status_code == 200
-    assert response.json()["events_written"] == 1
+def test_removed_memory_job_routes_are_gone(client, auth_headers):
+    for path in ("/memory/embed", "/memory/distill", "/memory/episodic"):
+        response = client.post(path, headers=auth_headers)
+        assert response.status_code == 404, path
 
 
 def test_memory_search_returns_hits(client, auth_headers):

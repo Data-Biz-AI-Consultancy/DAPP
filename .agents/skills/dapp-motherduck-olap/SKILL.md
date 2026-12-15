@@ -2,13 +2,14 @@
 name: dapp-motherduck-olap
 description: >-
   Use this skill when adding or operating DAPP MotherDuck work: dlt under
-  src/olap/data_ingestion, transforms under src/olap/dbt (OLAP-only), SOURCE_DATABASE_URL
-  vs DATABASE_URL, reverse export, CDB ingest, and authenticated /run FastAPI triggers.
+  src/olap/data_ingestion, transforms under src/olap/dbt (OLAP-only), SOURCE_DATABASE_URL,
+  lake offload (MD → private lake), CDB ingest, and authenticated /run FastAPI triggers
+  (default analytics plane).
 ---
 
 # DAPP MotherDuck OLAP
 
-DAPP owns the MotherDuck control plane: **data ingestion** (dlt), **transforms** (internal engine under `src/olap/dbt/`), and reverse export. Triggered only via authenticated `/run/*` HTTP (or local scripts with the same env).
+DAPP owns the MotherDuck control plane: **data ingestion** (dlt), **transforms** (internal engine under `src/olap/dbt/`), and **offload** (MotherDuck → private lake). Triggered only via authenticated `/run/*` HTTP (or local scripts with the same env).
 
 Layout:
 
@@ -16,17 +17,20 @@ Layout:
 src/olap/
 ├── data_ingestion/   # ingest_*.py + schema_sync.py
 ├── dbt/              # MotherDuck transforms (not used by AI staging scripts)
-└── reverse_etl.py
+├── offload.py        # MotherDuck → lake (POST /run/offload)
+└── reverse_etl.py    # Legacy MD → ops Postgres (CLI only; not /run)
 ```
 
-## Env: `SOURCE_DATABASE_URL` vs `DATABASE_URL`
+## Env: `SOURCE_DATABASE_URL`
 
 | Variable | Use |
 |----------|-----|
-| `SOURCE_DATABASE_URL` | **Required** ops Postgres for PG→MD sync and reverse ETL export. No fallback to `DATABASE_URL` or legacy host `db`. |
-| `DATABASE_URL` | DAPP VectorDB (memories) only — never used as ops/source fallback |
+| `SOURCE_DATABASE_URL` | **Required** ops Postgres for PG→MD sync (and legacy reverse ETL CLI). No memories-Postgres fallback. |
 | `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination (`staging` default) |
+| `LAKE_S3_*` | **Required** for `POST /run/offload` (503 when missing) |
 | `CDB_SERVICE_URL` / `CDB_API_KEY` | REST source for [`ingest_cdb.py`](../../../src/olap/data_ingestion/ingest_cdb.py) |
+
+Routing: default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes agent data → lake `hermes/{instance}/` (not MotherDuck).
 
 Helpers: [`src/utils/db_clients.py`](../../../src/utils/db_clients.py) (`get_source_db_engine` / `require_source_database_url`, MotherDuck pipelines). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
 
@@ -45,17 +49,28 @@ Helpers: [`src/utils/db_clients.py`](../../../src/utils/db_clients.py) (`get_sou
 | `ingest_yahoo_finance_md.py` | `yahoo_finance` | Yahoo chart API → `s_yahoo_finance` |
 | `ingest_manual.py` | `manual` | Manual ops landing → MotherDuck |
 | `schema_sync.py` | — | Shared table sync helper |
-| [`../reverse_etl.py`](../../../src/olap/reverse_etl.py) | — | Analytics back to ops Postgres via `POST /run/export` |
+| [`../offload.py`](../../../src/olap/offload.py) | — | MotherDuck → lake via `POST /run/offload` |
+| [`../reverse_etl.py`](../../../src/olap/reverse_etl.py) | — | Legacy MD → ops Postgres (manual/CLI only; **not** a `/run` route) |
 
-AI staging scripts (Notion / Substack → ops Postgres / VectorDB) live under [`src/ai/connectors/`](../../../src/ai/connectors/) as **CLI only** — not MotherDuck and not HTTP.
+Legacy Notion/Substack → memory-staging CLIs under [`src/ai/connectors/`](../../../src/ai/connectors/) are **retired** (raise at runtime). Re-ingest via `POST /memory/ingest`.
 
 ## Data transformation (`src/olap/dbt/`) — OLAP only
 
 - Project: [`src/olap/dbt/dbt_project.yml`](../../../src/olap/dbt/dbt_project.yml), profiles: [`src/olap/dbt/profiles.yml`](../../../src/olap/dbt/profiles.yml)
 - Layers: `staging`, `intermediate`, `marts`, `t_jager`, `t_reporting`
-- Public API: `POST /run/transform` (OpenAPI tag **Data Transformation**; response `pipeline=transform`); ingest routes use OpenAPI tag **Data Ingestion**
+- Public API: `POST /run/transform` (OpenAPI tag **OLAP**; response `pipeline=transform`); same tag for `/run/ingest*` and `/run/offload`
 - Engine detail (skills/code only): runner invokes `dbt build --project-dir olap/dbt --profiles-dir olap/dbt` with cwd `src/`
-- Do **not** use this project for VectorDB / AI staging feature stores outside MotherDuck OLAP
+- Do **not** dual-write Hermes agent data into MotherDuck; agent planes stay on the lake
+
+## Offload (`POST /run/offload`)
+
+MotherDuck → private lake landing (warehouse compute → object lake):
+
+- Body: `{ "tables": ["t_jager.public_holidays", …], "format": "parquet"|"jsonl" }` (empty `tables` → default `t_jager` mart set; default format `parquet`)
+- Lands at **`raw/olap-offload/{ts}/`** as Parquet or JSONL plus `manifest.json`
+- **Not** Hermes park-upload (`POST /backup`)
+- **Not** ops-Postgres reverse ETL (legacy [`reverse_etl.py`](../../../src/olap/reverse_etl.py) remains CLI-only)
+- Auth: same as other `/run` routes; **503** if `LAKE_S3_*` not configured
 
 ## API triggers (`/run`)
 
@@ -66,7 +81,9 @@ Router: [`src/api/routes/olap.py`](../../../src/api/routes/olap.py). Runner: [`s
 | `GET` | `/run/ingest/sources` | Catalog of allowed `source` ids + descriptions |
 | `POST` | `/run/ingest` | Body `{ "source", "table?", "options?" }` |
 | `POST` | `/run/transform` | OLAP data transformation |
-| `POST` | `/run/export` | MotherDuck → ops Postgres |
+| `POST` | `/run/offload` | MotherDuck → private lake (`raw/olap-offload/{ts}/`) |
+
+`POST /run/export` is **removed** (was MD → ops Postgres). Use `/run/offload` for MD → lake.
 
 Optional `table` / `options` are passed to the subprocess as `DAPP_INGEST_TABLE` and `DAPP_INGEST_OPTIONS` (JSON); unused sources ignore them.
 
@@ -76,9 +93,9 @@ Optional `table` / `options` are passed to the subprocess as `DAPP_INGEST_TABLE`
 2. Register the public `source` id in `INGEST_SOURCES` in [`pipeline_runner.py`](../../../src/api/pipeline_runner.py).
 3. Update this skill + [`src/olap/data_ingestion/README.md`](../../../src/olap/data_ingestion/README.md).
 
-## Private lake Iceberg extension (not `/run`)
+## Private lake Iceberg extension (not `/run` offload destination for Phase 1)
 
-MotherDuck remains the OLAP control plane for ingest/transform/export. The private lake `warehouse/` prefix is an **owned Iceberg extension** on SeaweedFS/R2/S3 (see [dapp-private-lake](../dapp-private-lake/SKILL.md)):
+MotherDuck remains the OLAP control plane for ingest/transform/offload. Offload Phase 1 writes landing files under `raw/olap-offload/`; the private lake `warehouse/` prefix is an **owned Iceberg extension** on SeaweedFS/R2/S3 (see [dapp-private-lake](../dapp-private-lake/SKILL.md)):
 
 - Query path today: authenticated **`POST /lake/query`** (DuckDB against `LAKE_S3_*`; optional `LAKEKEEPER_URL`).
 - Do **not** route lake queries through `/run/*`; do not give callers raw lake credentials.

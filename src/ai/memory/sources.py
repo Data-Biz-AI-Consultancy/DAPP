@@ -1,4 +1,4 @@
-"""Allowlisted VectorDB memory sources (staging + embedding table pairs)."""
+"""Allowlisted memory sources (staging + embedding pairs on the lake)."""
 
 from __future__ import annotations
 
@@ -6,22 +6,10 @@ from typing import Mapping
 
 from src.ai.memory.errors import UnknownSourceError
 
-# Table name in both staging and embeddings. Identifiers are never taken
-# from caller input; SQL is built only from this map.
+# Logical source name under hermes/.../memories/embeddings/{source}/
 MEMORY_SOURCES: tuple[str, ...] = ("agent_memories",)
 
 DEFAULT_SEARCH_SOURCES: list[str] = list(MEMORY_SOURCES)
-
-# Extra columns normalized to a shared shape for the embed job.
-_SOURCE_EXTRAS: dict[str, str] = {
-    "agent_memories": (
-        "NULL::varchar AS database_id, "
-        "NULL::varchar AS author, "
-        "NULL::varchar AS feed_name, "
-        "s.ingested_by AS ingested_by, "
-        "s.ingested_by_name AS ingested_by_name"
-    ),
-}
 
 
 def normalize_sources(sources: list[str] | None) -> list[str]:
@@ -42,33 +30,6 @@ def normalize_sources(sources: list[str] | None) -> list[str]:
     return ordered
 
 
-def pending_select_sql(source: str) -> str:
-    """SQL for unprocessed staging rows, or rows whose embedding is missing."""
-    if source not in _SOURCE_EXTRAS:
-        raise UnknownSourceError(f"Unknown memory source: {source}")
-    extra = _SOURCE_EXTRAS[source]
-    return f"""
-        SELECT
-            s.content_hash,
-            s.id,
-            s.title AS title,
-            s.content,
-            s.cleaned_content,
-            s.category,
-            s.processed,
-            {extra}
-        FROM staging.{source} AS s
-        WHERE COALESCE(s.processed, 0) = 0
-           OR NOT EXISTS (
-                SELECT 1
-                FROM embeddings.{source} AS e
-                WHERE e.metadata->>'content_hash' = s.content_hash
-           )
-        ORDER BY s.created_at NULLS LAST
-        LIMIT :limit
-    """
-
-
 def staging_text(row: Mapping) -> str:
     """Text sent to the embedder. Prefer cleaned content, keep the title."""
     title = str(row.get("title") or "").strip()
@@ -79,7 +40,7 @@ def staging_text(row: Mapping) -> str:
 
 
 def staging_metadata(source: str, row: Mapping) -> dict:
-    """JSONB metadata. ``id`` feeds the generated ``source_id`` column."""
+    """Metadata stored alongside an embedding object."""
     content_hash = str(row.get("content_hash") or "")
     source_id = str(row.get("id") or content_hash)
     meta: dict = {

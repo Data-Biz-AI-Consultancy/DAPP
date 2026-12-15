@@ -1,6 +1,6 @@
 """Shared API response models."""
 
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -33,3 +33,35 @@ class IngestSourceInfo(BaseModel):
 
 class IngestSourcesResponse(BaseModel):
     sources: list[IngestSourceInfo]
+
+
+class OffloadRequest(BaseModel):
+    tables: list[str] = Field(
+        default_factory=list,
+        description=(
+            "MotherDuck tables to offload (schema.table or bare name under t_jager). "
+            "Empty → default t_jager mart set."
+        ),
+    )
+    format: Literal["parquet", "jsonl"] = Field(
+        default="parquet",
+        description="Artifact encoding under raw/olap-offload/{ts}/",
+    )
+
+
+class OffloadObjectInfo(BaseModel):
+    table: str
+    key: str
+    rows: int
+    bytes: int
+    format: str
+
+
+class OffloadResponse(BaseModel):
+    status: str
+    pipeline: str = "offload"
+    duration_seconds: float
+    prefix: str
+    format: str
+    objects: list[OffloadObjectInfo]
+    manifest_key: str = ""

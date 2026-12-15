@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import json
-from decimal import Decimal
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -14,8 +13,6 @@ from src.ai.memory.export import (
     normalize_export_tables,
     parse_tables_param,
     validate_export_request,
-    _serialize_row,
-    _vector_to_floats,
 )
 
 
@@ -148,131 +145,72 @@ def test_validate_export_request_csv_rules():
         validate_export_request(["facts"], "xml")
 
 
-def test_vector_to_floats_and_serialize_row():
-    assert _vector_to_floats(None) is None
-    assert _vector_to_floats("[0.1, 0.2, 0.3]") == [0.1, 0.2, 0.3]
-    assert _vector_to_floats([1, 2]) == [1.0, 2.0]
-    row = _serialize_row(
-        "embeddings",
+def test_iter_memory_export_jsonl_from_memory_store():
+    from src.ai.memory.lake_store import clear_memory_store_cache, get_memory_store
+
+    clear_memory_store_cache()
+    store = get_memory_store()
+    store.put_fact(
+        {
+            "id": "1",
+            "entity_name": "Acme",
+            "entity_type": "org",
+            "fact_details": "note",
+            "source_table": "agent_memories",
+            "source_id": "h1",
+            "confidence": 1.0,
+        }
+    )
+    store.put_embedding(
+        "agent_memories",
         {
             "id": "e1",
             "content": "hi",
-            "metadata": {"k": "v"},
-            "embedding": "[0.5,0.25]",
-            "source_id": "s1",
+            "metadata": {"id": "h1"},
+            "embedding": [0.1, 0.2],
         },
     )
-    assert row["embedding"] == [0.5, 0.25]
-    fact = _serialize_row(
-        "facts",
-        {"id": 1, "confidence": Decimal("0.75"), "created_at": None},
-    )
-    assert fact["confidence"] == 0.75
-
-
-def test_iter_memory_export_jsonl_from_mock_db():
-    fact_row = {
-        "id": 1,
-        "entity_name": "Acme",
-        "entity_type": "org",
-        "fact_details": "note",
-        "source_table": "agent_memories",
-        "source_id": "h1",
-        "confidence": Decimal("1"),
-        "created_at": None,
-        "updated_at": None,
-    }
-    emb_row = {
-        "id": "e1",
-        "content": "hi",
-        "metadata": {"id": "h1"},
-        "embedding": "[0.1,0.2]",
-        "source_id": "h1",
-    }
-
-    fact_result = MagicMock()
-    fact_result.mappings.return_value = iter([fact_row])
-    emb_result = MagicMock()
-    emb_result.mappings.return_value = iter([emb_row])
-
-    conn = MagicMock()
-    conn.execution_options.return_value.execute.side_effect = [
-        fact_result,
-        emb_result,
-    ]
-
-    stream_cm = MagicMock()
-    stream_cm.__enter__.return_value = conn
-    stream_cm.__exit__.return_value = False
-
-    engine = MagicMock()
-    engine.connect.return_value.execution_options.return_value = stream_cm
-
-    with patch("src.ai.memory.export.get_vector_db_engine", return_value=engine):
-        chunks = list(
-            iter_memory_export(tables=["facts", "embeddings"], fmt="jsonl")
-        )
-
+    chunks = list(iter_memory_export(tables=["facts", "embeddings"], fmt="jsonl"))
     assert len(chunks) == 2
     first = json.loads(chunks[0])
     second = json.loads(chunks[1])
     assert first["table"] == "facts"
     assert first["row"]["entity_name"] == "Acme"
-    assert first["row"]["confidence"] == 1.0
     assert second["table"] == "embeddings"
     assert second["row"]["embedding"] == [0.1, 0.2]
-    engine.dispose.assert_called_once()
+    clear_memory_store_cache()
 
+def test_iter_memory_export_csv_from_memory_store():
+    from src.ai.memory.lake_store import clear_memory_store_cache, get_memory_store
 
-def test_iter_memory_export_csv_from_mock_db():
-    fact_row = {
-        "id": 1,
-        "entity_name": "Acme",
-        "entity_type": "org",
-        "fact_details": "note",
-        "source_table": "agent_memories",
-        "source_id": "h1",
-        "confidence": Decimal("1"),
-        "created_at": None,
-        "updated_at": None,
-    }
-    event_row = {
-        "id": 2,
-        "event_name": "sync",
-        "event_description": "standup",
-        "event_timestamp": None,
-        "actors": ["a"],
-        "source_table": "agent_memories",
-        "source_id": "h2",
-        "outcome": "ok",
-        "created_at": None,
-    }
-
-    fact_result = MagicMock()
-    fact_result.mappings.return_value = iter([fact_row])
-    event_result = MagicMock()
-    event_result.mappings.return_value = iter([event_row])
-
-    conn = MagicMock()
-    conn.execution_options.return_value.execute.side_effect = [
-        fact_result,
-        event_result,
-    ]
-
-    stream_cm = MagicMock()
-    stream_cm.__enter__.return_value = conn
-    stream_cm.__exit__.return_value = False
-
-    engine = MagicMock()
-    engine.connect.return_value.execution_options.return_value = stream_cm
-
-    with patch("src.ai.memory.export.get_vector_db_engine", return_value=engine):
-        chunks = list(iter_memory_export(tables=["facts", "events"], fmt="csv"))
-
+    clear_memory_store_cache()
+    store = get_memory_store()
+    store.put_fact(
+        {
+            "id": "1",
+            "entity_name": "Acme",
+            "entity_type": "org",
+            "fact_details": "note",
+            "source_table": "agent_memories",
+            "source_id": "h1",
+            "confidence": 1.0,
+        }
+    )
+    store.put_event(
+        {
+            "id": "2",
+            "event_name": "sync",
+            "event_description": "standup",
+            "event_timestamp": None,
+            "actors": ["a"],
+            "source_table": "agent_memories",
+            "source_id": "h2",
+            "outcome": "ok",
+        }
+    )
+    chunks = list(iter_memory_export(tables=["facts", "events"], fmt="csv"))
     body = "".join(chunks)
-    assert "# table=facts" in body
-    assert "# table=events" in body
     assert "Acme" in body
     assert "sync" in body
     assert "entity_name" in body
-    engine.dispose.assert_called_once()
+    clear_memory_store_cache()

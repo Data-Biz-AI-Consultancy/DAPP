@@ -1,3 +1,9 @@
+"""Legacy MotherDuck → ops Postgres reverse ETL (manual / CLI only).
+
+Public move-out-of-MotherDuck path is ``POST /run/offload`` (MD → private lake).
+Do not wire this script to ``/run/*`` again without an explicit product decision.
+"""
+
 import os
 import sys
 import dlt

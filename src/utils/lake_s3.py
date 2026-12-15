@@ -17,10 +17,14 @@ logger = logging.getLogger(__name__)
 # Object-layout prefixes (s3://$LAKE_S3_BUCKET/...)
 # Zones: warehouse/ | hermes/{instance_id}/… | raw/
 # Live skills are a Hermes subset: hermes/{instance}/skills/ — not a top-level skills/ zone.
+# Other Hermes planes: config/, state/, memories/, backups/.
 PREFIX_WAREHOUSE = "warehouse/"
 PREFIX_HERMES = "hermes/"
 PREFIX_RAW = "raw/"
-HERMES_KINDS = frozenset({"backups", "memories", "skills"})
+# Live Hermes subsets + park-only backup uploads.
+HERMES_KINDS = frozenset(
+    {"backups", "memories", "skills", "config", "state"}
+)
 DEFAULT_HERMES_INSTANCE_ID = "default"
 
 
@@ -120,8 +124,8 @@ get_lake_s3_bucket = get_bucket_name
 
 
 def get_skills_backend() -> str:
-    """Return ``SKILLS_BACKEND`` normalized to ``local`` or ``s3`` (default local)."""
-    raw = (os.getenv("SKILLS_BACKEND") or "local").strip().lower()
+    """Return ``SKILLS_BACKEND`` normalized to ``local`` or ``s3`` (default s3)."""
+    raw = (os.getenv("SKILLS_BACKEND") or "s3").strip().lower()
     if raw not in {"local", "s3"}:
         raise RuntimeError(f"SKILLS_BACKEND must be 'local' or 's3', got {raw!r}")
     return raw
@@ -159,7 +163,10 @@ def raw_prefix(*extra: str) -> str:
 
 
 def hermes_prefix(instance_id: str, kind: str = "", *extra: str) -> str:
-    """Hermes agent support: ``hermes/{instance_id}/{backups|memories|skills}/``."""
+    """Hermes agent support: ``hermes/{instance_id}/{kind}/…``.
+
+    ``kind`` is one of backups|memories|skills|config|state (or empty).
+    """
     instance = (instance_id or "").strip().strip("/")
     if not instance:
         raise ValueError("instance_id is required for hermes_prefix")

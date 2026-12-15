@@ -27,7 +27,7 @@ def lake_env(monkeypatch):
 
 def test_lake_routes_require_auth(client, api_key, lake_env):
     assert client.get("/lake/health").status_code == 401
-    assert client.get("/lake/backups").status_code == 401
+    assert client.get("/backup").status_code == 401
     assert client.get("/lake/objects").status_code == 401
     assert client.post("/lake/query", json={"sql": "select 1"}).status_code == 401
 
@@ -52,7 +52,7 @@ def test_lake_ops_return_503_when_s3_missing(client, auth_headers, monkeypatch):
     monkeypatch.delenv("LAKE_S3_BUCKET", raising=False)
     clear_lake_s3_cache()
 
-    assert client.get("/lake/backups", headers=auth_headers).status_code == 503
+    assert client.get("/backup", headers=auth_headers).status_code == 503
     assert client.get("/lake/objects", headers=auth_headers).status_code == 503
     assert (
         client.post(
@@ -65,7 +65,14 @@ def test_lake_ops_return_503_when_s3_missing(client, auth_headers, monkeypatch):
         ).status_code
         == 503
     )
-    assert client.get("/lake/query", headers=auth_headers).status_code == 503
+    assert (
+        client.post(
+            "/lake/query",
+            headers=auth_headers,
+            json={"sql": "select 1"},
+        ).status_code
+        == 503
+    )
 
 
 def test_backup_upload_and_list(client, auth_headers, lake_env):
@@ -94,7 +101,7 @@ def test_backup_upload_and_list(client, auth_headers, lake_env):
         patch("src.lake.service.lake_s3.list_keys", side_effect=fake_list),
     ):
         upload = client.post(
-            "/lake/backups",
+            "/backup",
             headers=auth_headers,
             data={
                 "instance_id": "hermes-1",
@@ -119,7 +126,7 @@ def test_backup_upload_and_list(client, auth_headers, lake_env):
         assert any(k.endswith("manifest.json") for k in stored)
 
         listed = client.get(
-            "/lake/backups",
+            "/backup",
             headers=auth_headers,
             params={"instance_id": "hermes-1"},
         )
@@ -171,7 +178,7 @@ def test_objects_put_list_get(client, auth_headers, lake_env):
         patch("src.lake.service.lake_s3.list_keys", side_effect=fake_list),
         patch("src.lake.service.lake_s3.get_bytes", side_effect=fake_get),
     ):
-        created = client.post(
+        created = client.put(
             "/lake/objects",
             headers=auth_headers,
             data={"key": "inbox/notes.txt"},
@@ -221,11 +228,7 @@ def test_objects_reject_path_traversal(client, auth_headers, lake_env):
         mocked.assert_not_called()
 
 
-def test_query_ready_and_select(client, auth_headers, lake_env):
-    ready = client.get("/lake/query", headers=auth_headers)
-    assert ready.status_code == 200
-    assert ready.json()["status"] == "ready"
-
+def test_query_select(client, auth_headers, lake_env):
     posted = client.post(
         "/lake/query",
         headers=auth_headers,
@@ -250,7 +253,7 @@ def test_query_rejects_writes(client, auth_headers, lake_env):
 
 def test_backup_validation(client, auth_headers, lake_env):
     resp = client.post(
-        "/lake/backups",
+        "/backup",
         headers=auth_headers,
         data={"instance_id": "../bad", "kind": "hermes"},
         files={
@@ -273,7 +276,7 @@ def test_vectordb_backup_kind_prefix(client, auth_headers, lake_env):
 
     with patch("src.lake.service.lake_s3.put_bytes", side_effect=fake_put):
         upload = client.post(
-            "/lake/backups",
+            "/backup",
             headers=auth_headers,
             data={"instance_id": "hermes-1", "kind": "vectordb"},
             files={
@@ -292,64 +295,25 @@ def test_vectordb_backup_kind_prefix(client, auth_headers, lake_env):
     assert any("/memories/" in k for k in stored)
 
 
-def test_dapp_backup_kind_upload_and_list_filter(client, auth_headers, lake_env):
-    """kind=dapp shares backups/ with hermes; list filter kind=dapp matches that zone."""
-    stored: dict[str, bytes] = {}
-
-    def fake_put(key, body, *, content_type="application/octet-stream", metadata=None):
-        stored[key] = body
-        return key
-
-    def fake_list(prefix, *, max_keys=1000, continuation_token=None, delimiter=None):
-        objects = [
-            {"key": k, "size": len(v), "etag": "abc", "last_modified": None}
-            for k, v in stored.items()
-            if k.startswith(prefix)
-        ]
-        return {
-            "objects": objects,
-            "prefix": prefix,
-            "is_truncated": False,
-            "next_continuation_token": None,
-            "common_prefixes": [],
-        }
-
-    with (
-        patch("src.lake.service.lake_s3.put_bytes", side_effect=fake_put),
-        patch("src.lake.service.lake_s3.list_keys", side_effect=fake_list),
-    ):
-        upload = client.post(
-            "/lake/backups",
-            headers=auth_headers,
-            data={"instance_id": "hermes-1", "kind": "dapp"},
-            files={
-                "archive": (
-                    "dapp-backup.zip",
-                    io.BytesIO(b"dapp-zip"),
-                    "application/zip",
-                )
-            },
-        )
-        assert upload.status_code == 200, upload.text
-        payload = upload.json()
-        assert payload["kind"] == "dapp"
-        assert payload["prefix"].startswith("hermes/hermes-1/backups/")
-        assert payload["archive_key"].endswith("dapp-backup.zip")
-
-        listed = client.get(
-            "/lake/backups",
-            headers=auth_headers,
-            params={"instance_id": "hermes-1", "kind": "dapp"},
-        )
-        assert listed.status_code == 200
-        backups = listed.json()["backups"]
-        assert len(backups) == 1
-        assert backups[0]["prefix"] == payload["prefix"]
-        # Path alone cannot distinguish hermes vs dapp; listed kind defaults to hermes.
-        assert backups[0]["kind"] == "hermes"
+def test_dapp_backup_kind_rejected(client, auth_headers, lake_env):
+    """kind=dapp is rejected — clone via per-plane AI exports instead."""
+    upload = client.post(
+        "/backup",
+        headers=auth_headers,
+        data={"instance_id": "hermes-1", "kind": "dapp"},
+        files={
+            "archive": (
+                "dapp-backup.zip",
+                io.BytesIO(b"dapp-zip"),
+                "application/zip",
+            )
+        },
+    )
+    # FastAPI rejects Literal mismatch with 422; service also rejects if reached.
+    assert upload.status_code in (400, 422)
 
 
-def test_list_backups_kind_dapp_skips_vectordb_zone(monkeypatch, lake_env):
+def test_list_backups_kind_hermes_and_vectordb(monkeypatch, lake_env):
     from src.lake import service as lake_service
 
     monkeypatch.setattr(lake_service.lake_s3, "lake_configured", lambda: True)
@@ -357,12 +321,17 @@ def test_list_backups_kind_dapp_skips_vectordb_zone(monkeypatch, lake_env):
     def fake_list(prefix, *, max_keys=1000, continuation_token=None, delimiter=None):
         objects = [
             {
-                "key": "hermes/i1/backups/20260515T120000Z/dapp-backup.zip",
+                "key": "hermes/i1/backups/20260515T120000Z/archive.zip",
                 "size": 10,
             },
             {
                 "key": "hermes/i1/memories/20260515T130000Z/memories.dump",
                 "size": 20,
+            },
+            {
+                # Live memories objects must not appear as park uploads.
+                "key": "hermes/i1/memories/staging/abc.json",
+                "size": 5,
             },
         ]
         return {
@@ -375,10 +344,10 @@ def test_list_backups_kind_dapp_skips_vectordb_zone(monkeypatch, lake_env):
 
     monkeypatch.setattr(lake_service.lake_s3, "list_keys", fake_list)
 
-    dapp_only = lake_service.list_backups(instance_id="i1", kind="dapp")
-    assert len(dapp_only) == 1
-    assert dapp_only[0]["prefix"] == "hermes/i1/backups/20260515T120000Z/"
-    assert dapp_only[0]["kind"] == "hermes"
+    hermes_only = lake_service.list_backups(instance_id="i1", kind="hermes")
+    assert len(hermes_only) == 1
+    assert hermes_only[0]["prefix"] == "hermes/i1/backups/20260515T120000Z/"
+    assert hermes_only[0]["kind"] == "hermes"
 
     vectordb_only = lake_service.list_backups(instance_id="i1", kind="vectordb")
     assert len(vectordb_only) == 1
@@ -386,13 +355,13 @@ def test_list_backups_kind_dapp_skips_vectordb_zone(monkeypatch, lake_env):
     assert vectordb_only[0]["prefix"] == "hermes/i1/memories/20260515T130000Z/"
 
 
-def test_validate_kind_accepts_dapp():
+def test_validate_kind_rejects_dapp():
     from src.lake import service as lake_service
     from src.lake.errors import LakeValidationError
 
-    assert lake_service._validate_kind("dapp") == "dapp"
-    assert lake_service._zone_for_kind("dapp") == "backups"
+    with pytest.raises(LakeValidationError, match="kind=dapp"):
+        lake_service._validate_kind("dapp")
     assert lake_service._zone_for_kind("hermes") == "backups"
     assert lake_service._zone_for_kind("vectordb") == "memories"
-    with pytest.raises(LakeValidationError, match="hermes.*vectordb.*dapp"):
+    with pytest.raises(LakeValidationError, match="hermes.*vectordb"):
         lake_service._validate_kind("other")

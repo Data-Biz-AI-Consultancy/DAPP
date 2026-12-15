@@ -1,14 +1,14 @@
-"""Durable agent working-memory KV — Postgres ``state.agent_kv`` + in-memory tests."""
+"""Durable agent working-memory KV — lake ``hermes/{id}/state/…`` + in-memory tests."""
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Protocol
 
-from sqlalchemy import text
-
+from src.ai.hermes_layout import state_key, state_prefix
 from src.ai.state.errors import StateNotFoundError, StateStoreError, StateValidationError
 from src.ai.state.validation import (
     validate_key,
@@ -16,7 +16,8 @@ from src.ai.state.validation import (
     validate_ttl_seconds,
     validate_value_size,
 )
-from src.utils.db_clients import get_vector_db_engine
+from src.lake.errors import LakeNotConfiguredError
+from src.utils import lake_s3
 
 logger = logging.getLogger("dapp.state.kv")
 
@@ -25,13 +26,47 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _is_expired(expires_at: datetime | None, *, now: datetime | None = None) -> bool:
+def _json_default(value: Any) -> Any:
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
+def _is_expired(expires_at: datetime | str | None, *, now: datetime | None = None) -> bool:
     if expires_at is None:
         return False
+    if isinstance(expires_at, str):
+        text = expires_at.strip()
+        if not text:
+            return False
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        try:
+            expires_at = datetime.fromisoformat(text)
+        except ValueError:
+            return False
     current = now or _utcnow()
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
     return expires_at <= current
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
+        return None
 
 
 class AgentKvStore(Protocol):
@@ -56,8 +91,8 @@ class AgentKvStore(Protocol):
     ) -> list[dict[str, Any]]: ...
 
 
-class PostgresAgentKvStore:
-    """Postgres-backed store on the memories VectorDB (DATABASE_URL)."""
+class LakeAgentKvStore:
+    """Lake-backed KV at ``hermes/{instance}/state/{namespace}/{key}.json``."""
 
     def put(
         self,
@@ -72,237 +107,201 @@ class PostgresAgentKvStore:
         ttl = validate_ttl_seconds(ttl_seconds)
         now = _utcnow()
         expires_at = (now + timedelta(seconds=ttl)) if ttl is not None else None
-
-        engine = get_vector_db_engine()
-        try:
-            with engine.connect() as conn:
-                with conn.begin():
-                    row = conn.execute(
-                        text(
-                            """
-                            INSERT INTO state.agent_kv
-                                (namespace, key, value, updated_at, expires_at)
-                            VALUES
-                                (:namespace, :key, CAST(:value AS jsonb),
-                                 :updated_at, :expires_at)
-                            ON CONFLICT (namespace, key) DO UPDATE SET
-                                value = EXCLUDED.value,
-                                updated_at = EXCLUDED.updated_at,
-                                expires_at = EXCLUDED.expires_at
-                            RETURNING namespace, key, value, updated_at, expires_at
-                            """
-                        ),
-                        {
-                            "namespace": ns,
-                            "key": k,
-                            "value": _json_param(value),
-                            "updated_at": now,
-                            "expires_at": expires_at,
-                        },
-                    ).mappings().one()
-            return _row_to_dict(row)
-        except (StateValidationError, StateNotFoundError):
-            raise
-        except Exception as exc:
-            logger.warning("state put failed: %s", type(exc).__name__)
-            raise StateStoreError("State put failed") from exc
-        finally:
-            engine.dispose()
+        entry = {
+            "namespace": ns,
+            "key": k,
+            "value": value,
+            "updated_at": now.isoformat(),
+            "expires_at": expires_at.isoformat() if expires_at else None,
+        }
+        self._put_entry(ns, k, entry)
+        return {
+            "namespace": ns,
+            "key": k,
+            "value": value,
+            "updated_at": now,
+            "expires_at": expires_at,
+        }
 
     def get(self, namespace: str, key: str) -> dict[str, Any]:
         ns = validate_namespace(namespace)
         k = validate_key(key)
-        engine = get_vector_db_engine()
-        try:
-            with engine.connect() as conn:
-                with conn.begin():
-                    row = (
-                        conn.execute(
-                            text(
-                                """
-                                SELECT namespace, key, value, updated_at, expires_at
-                                FROM state.agent_kv
-                                WHERE namespace = :namespace AND key = :key
-                                """
-                            ),
-                            {"namespace": ns, "key": k},
-                        )
-                        .mappings()
-                        .first()
-                    )
-                    if row is None:
-                        raise StateNotFoundError(
-                            f"state key not found: {ns}/{k}"
-                        )
-                    if _is_expired(row["expires_at"]):
-                        conn.execute(
-                            text(
-                                """
-                                DELETE FROM state.agent_kv
-                                WHERE namespace = :namespace AND key = :key
-                                """
-                            ),
-                            {"namespace": ns, "key": k},
-                        )
-                        raise StateNotFoundError(
-                            f"state key not found: {ns}/{k}"
-                        )
-                    return _row_to_dict(row)
-        except (StateValidationError, StateNotFoundError):
-            raise
-        except Exception as exc:
-            logger.warning("state get failed: %s", type(exc).__name__)
-            raise StateStoreError("State get failed") from exc
-        finally:
-            engine.dispose()
+        entry = self._get_entry(ns, k)
+        if entry is None:
+            raise StateNotFoundError(f"state key not found: {ns}/{k}")
+        expires_at = _parse_dt(entry.get("expires_at"))
+        if _is_expired(expires_at):
+            self.delete(ns, k)
+            raise StateNotFoundError(f"state key not found: {ns}/{k}")
+        return {
+            "namespace": entry["namespace"],
+            "key": entry["key"],
+            "value": entry.get("value"),
+            "updated_at": _parse_dt(entry.get("updated_at")) or entry.get("updated_at"),
+            "expires_at": expires_at,
+        }
 
     def delete(self, namespace: str, key: str) -> dict[str, Any]:
         ns = validate_namespace(namespace)
         k = validate_key(key)
-        engine = get_vector_db_engine()
+        object_key = state_key(ns, k)
+        self._require()
+        deleted = False
         try:
-            with engine.connect() as conn:
-                with conn.begin():
-                    result = conn.execute(
-                        text(
-                            """
-                            DELETE FROM state.agent_kv
-                            WHERE namespace = :namespace AND key = :key
-                            """
-                        ),
-                        {"namespace": ns, "key": k},
-                    )
-            return {
-                "status": "deleted",
-                "namespace": ns,
-                "key": k,
-                "deleted": result.rowcount > 0,
-            }
-        except StateValidationError:
-            raise
+            if lake_s3.head_key(object_key) is not None:
+                lake_s3.delete_key(object_key)
+                deleted = True
+        except lake_s3.LakeNotConfiguredError as exc:
+            raise StateStoreError(str(exc)) from exc
         except Exception as exc:
             logger.warning("state delete failed: %s", type(exc).__name__)
             raise StateStoreError("State delete failed") from exc
-        finally:
-            engine.dispose()
+        return {
+            "status": "deleted",
+            "namespace": ns,
+            "key": k,
+            "deleted": deleted,
+        }
 
     def list_keys(
         self, namespace: str, *, include_values: bool = False
     ) -> list[dict[str, Any]]:
         ns = validate_namespace(namespace)
-        engine = get_vector_db_engine()
-        try:
-            with engine.connect() as conn:
-                with conn.begin():
-                    # Lazy-delete expired rows in this namespace on list.
-                    conn.execute(
-                        text(
-                            """
-                            DELETE FROM state.agent_kv
-                            WHERE namespace = :namespace
-                              AND expires_at IS NOT NULL
-                              AND expires_at <= NOW()
-                            """
-                        ),
-                        {"namespace": ns},
-                    )
-                    cols = "namespace, key, updated_at, expires_at"
-                    if include_values:
-                        cols = "namespace, key, value, updated_at, expires_at"
-                    rows = (
-                        conn.execute(
-                            text(
-                                f"""
-                                SELECT {cols}
-                                FROM state.agent_kv
-                                WHERE namespace = :namespace
-                                ORDER BY key
-                                """
-                            ),
-                            {"namespace": ns},
-                        )
-                        .mappings()
-                        .all()
-                    )
-            return [_row_to_dict(row, include_value=include_values) for row in rows]
-        except StateValidationError:
-            raise
-        except Exception as exc:
-            logger.warning("state list failed: %s", type(exc).__name__)
-            raise StateStoreError("State list failed") from exc
-        finally:
-            engine.dispose()
+        items = self._list_namespace(ns)
+        result: list[dict[str, Any]] = []
+        for entry in items:
+            expires_at = _parse_dt(entry.get("expires_at"))
+            if _is_expired(expires_at):
+                self.delete(ns, str(entry["key"]))
+                continue
+            item = {
+                "namespace": entry["namespace"],
+                "key": entry["key"],
+                "updated_at": _parse_dt(entry.get("updated_at")) or entry.get("updated_at"),
+                "expires_at": expires_at,
+            }
+            if include_values:
+                item["value"] = entry.get("value")
+            result.append(item)
+        result.sort(key=lambda e: e["key"])
+        return result
 
     def export_all(
         self, namespace: str | None = None
     ) -> list[dict[str, Any]]:
         ns = validate_namespace(namespace) if namespace is not None else None
-        engine = get_vector_db_engine()
+        if ns is not None:
+            items = self._list_namespace(ns)
+        else:
+            items = self._list_all()
+        out: list[dict[str, Any]] = []
+        for entry in items:
+            expires_at = _parse_dt(entry.get("expires_at"))
+            if _is_expired(expires_at):
+                self.delete(str(entry["namespace"]), str(entry["key"]))
+                continue
+            out.append(
+                {
+                    "namespace": entry["namespace"],
+                    "key": entry["key"],
+                    "value": entry.get("value"),
+                    "updated_at": _parse_dt(entry.get("updated_at"))
+                    or entry.get("updated_at"),
+                    "expires_at": expires_at,
+                }
+            )
+        out.sort(key=lambda e: (e["namespace"], e["key"]))
+        return out
+
+    def _require(self) -> None:
+        if not lake_s3.lake_configured():
+            raise StateStoreError(
+                "Private lake S3 is not configured for state store"
+            )
+
+    def _put_entry(self, namespace: str, key: str, entry: dict[str, Any]) -> None:
+        self._require()
         try:
-            with engine.connect() as conn:
-                with conn.begin():
-                    if ns is not None:
-                        conn.execute(
-                            text(
-                                """
-                                DELETE FROM state.agent_kv
-                                WHERE namespace = :namespace
-                                  AND expires_at IS NOT NULL
-                                  AND expires_at <= NOW()
-                                """
-                            ),
-                            {"namespace": ns},
-                        )
-                        rows = (
-                            conn.execute(
-                                text(
-                                    """
-                                    SELECT namespace, key, value, updated_at, expires_at
-                                    FROM state.agent_kv
-                                    WHERE namespace = :namespace
-                                    ORDER BY namespace, key
-                                    """
-                                ),
-                                {"namespace": ns},
-                            )
-                            .mappings()
-                            .all()
-                        )
-                    else:
-                        conn.execute(
-                            text(
-                                """
-                                DELETE FROM state.agent_kv
-                                WHERE expires_at IS NOT NULL
-                                  AND expires_at <= NOW()
-                                """
-                            )
-                        )
-                        rows = (
-                            conn.execute(
-                                text(
-                                    """
-                                    SELECT namespace, key, value, updated_at, expires_at
-                                    FROM state.agent_kv
-                                    ORDER BY namespace, key
-                                    """
-                                )
-                            )
-                            .mappings()
-                            .all()
-                        )
-            return [_row_to_dict(row) for row in rows]
-        except StateValidationError:
-            raise
+            lake_s3.put_bytes(
+                state_key(namespace, key),
+                json.dumps(entry, ensure_ascii=False, default=_json_default).encode(
+                    "utf-8"
+                ),
+                content_type="application/json",
+            )
+        except (LakeNotConfiguredError, lake_s3.LakeNotConfiguredError) as exc:
+            raise StateStoreError(str(exc)) from exc
+        except Exception as exc:
+            logger.warning("state put failed: %s", type(exc).__name__)
+            raise StateStoreError("State put failed") from exc
+
+    def _get_entry(self, namespace: str, key: str) -> dict[str, Any] | None:
+        self._require()
+        try:
+            raw, _ = lake_s3.get_bytes(state_key(namespace, key))
+        except lake_s3.LakeObjectNotFoundError:
+            return None
+        except lake_s3.LakeNotConfiguredError as exc:
+            raise StateStoreError(str(exc)) from exc
+        except Exception as exc:
+            logger.warning("state get failed: %s", type(exc).__name__)
+            raise StateStoreError("State get failed") from exc
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise StateStoreError("State object must be a JSON object")
+        return data
+
+    def _list_namespace(self, namespace: str) -> list[dict[str, Any]]:
+        self._require()
+        prefix = state_prefix(namespace)
+        try:
+            listed = lake_s3.list_keys(prefix, max_keys=1000)
+        except lake_s3.LakeNotConfiguredError as exc:
+            raise StateStoreError(str(exc)) from exc
+        except Exception as exc:
+            logger.warning("state list failed: %s", type(exc).__name__)
+            raise StateStoreError("State list failed") from exc
+        rows: list[dict[str, Any]] = []
+        for obj in listed.get("objects") or []:
+            key = obj.get("key") if isinstance(obj, dict) else None
+            if not key or not str(key).endswith(".json"):
+                continue
+            try:
+                raw, _ = lake_s3.get_bytes(str(key))
+                data = json.loads(raw.decode("utf-8"))
+            except Exception:
+                continue
+            if isinstance(data, dict):
+                rows.append(data)
+        return rows
+
+    def _list_all(self) -> list[dict[str, Any]]:
+        self._require()
+        prefix = state_prefix(None)
+        try:
+            listed = lake_s3.list_keys(prefix, max_keys=1000)
+        except lake_s3.LakeNotConfiguredError as exc:
+            raise StateStoreError(str(exc)) from exc
         except Exception as exc:
             logger.warning("state export failed: %s", type(exc).__name__)
             raise StateStoreError("State export failed") from exc
-        finally:
-            engine.dispose()
+        rows: list[dict[str, Any]] = []
+        for obj in listed.get("objects") or []:
+            key = obj.get("key") if isinstance(obj, dict) else None
+            if not key or not str(key).endswith(".json"):
+                continue
+            try:
+                raw, _ = lake_s3.get_bytes(str(key))
+                data = json.loads(raw.decode("utf-8"))
+            except Exception:
+                continue
+            if isinstance(data, dict):
+                rows.append(data)
+        return rows
 
 
 class InMemoryAgentKvStore:
-    """Process-local store for unit / API tests (no Postgres)."""
+    """Process-local store for unit / API tests (no lake)."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -427,21 +426,3 @@ class InMemoryAgentKvStore:
             }
             for entry in items
         ]
-
-
-def _json_param(value: Any) -> str:
-    import json
-
-    return json.dumps(value, ensure_ascii=False)
-
-
-def _row_to_dict(row: Any, *, include_value: bool = True) -> dict[str, Any]:
-    data = {
-        "namespace": row["namespace"],
-        "key": row["key"],
-        "updated_at": row["updated_at"],
-        "expires_at": row["expires_at"],
-    }
-    if include_value and "value" in row.keys():
-        data["value"] = row["value"]
-    return data

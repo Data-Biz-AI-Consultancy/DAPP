@@ -12,11 +12,7 @@ MEMORY = SRC / "ai" / "memory"
 
 MEMORY_MODULES = [
     "ingest",
-    "distill",
-    "episodic",
-    "llm",
     "embeddings",
-    "embed_job",
     "search",
     "sources",
     "errors",
@@ -58,9 +54,8 @@ def test_memory_pipeline_entrypoints_exist():
 
     expected = {
         "ingest.py": {"ingest_memories"},
-        "distill.py": {"run_distill_job"},
-        "episodic.py": {"run_episodic_job"},
-        "llm.py": {"chat_json", "require_openai_api_key"},
+        "search.py": {"search_memories"},
+        "export.py": {"iter_memory_export"},
     }
     for filename, fns in expected.items():
         tree = ast.parse((MEMORY / filename).read_text(encoding="utf-8"))
@@ -72,7 +67,13 @@ def test_memory_pipeline_entrypoints_exist():
         assert fns <= names, filename
 
 
-def test_reverse_etl_script_present():
+def test_offload_module_present():
+    assert (SRC / "olap" / "offload.py").is_file()
+    importlib.import_module("src.olap.offload")
+
+
+def test_reverse_etl_script_present_legacy():
+    """Legacy MD→Postgres CLI remains; public path is POST /run/offload."""
     assert (SRC / "olap" / "reverse_etl.py").is_file()
 
 

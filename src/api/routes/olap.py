@@ -1,10 +1,12 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Body
 
-from src.api.pipeline_runner import INGEST_SOURCES, run_export, run_ingest, run_transform
+from src.api.pipeline_runner import INGEST_SOURCES, run_ingest, run_offload, run_transform
 from src.api.schemas import (
     IngestRequest,
     IngestSourceInfo,
     IngestSourcesResponse,
+    OffloadRequest,
+    OffloadResponse,
     PipelineRunResponse,
 )
 
@@ -14,7 +16,6 @@ router = APIRouter()
 @router.get(
     "/ingest/sources",
     response_model=IngestSourcesResponse,
-    tags=["Data Ingestion"],
     summary="List MotherDuck ingest sources",
 )
 async def list_ingest_sources() -> IngestSourcesResponse:
@@ -33,7 +34,6 @@ async def list_ingest_sources() -> IngestSourcesResponse:
 @router.post(
     "/ingest",
     response_model=PipelineRunResponse,
-    tags=["Data Ingestion"],
     summary="Run one MotherDuck ingest",
 )
 async def ingest(body: IngestRequest) -> PipelineRunResponse:
@@ -47,20 +47,25 @@ async def ingest(body: IngestRequest) -> PipelineRunResponse:
 
 
 @router.post(
-    "/export",
-    response_model=PipelineRunResponse,
-    tags=["export"],
-    summary="Export analytics back to ops Postgres",
+    "/offload",
+    response_model=OffloadResponse,
+    summary="Offload MotherDuck tables to the private lake",
 )
-async def export() -> PipelineRunResponse:
-    """MotherDuck → ops Postgres reverse ETL."""
-    return PipelineRunResponse(**run_export())
+async def offload(
+    body: OffloadRequest = Body(default_factory=OffloadRequest),
+) -> OffloadResponse:
+    """MotherDuck → private lake (``raw/olap-offload/{ts}/``).
+
+    Not Hermes park-upload (``POST /backup``) and not ops-Postgres reverse
+    ETL. Requires ``LAKE_S3_*`` (503 when lake is not configured).
+    """
+    payload = run_offload(tables=body.tables or None, fmt=body.format)
+    return OffloadResponse(**payload)
 
 
 @router.post(
     "/transform",
     response_model=PipelineRunResponse,
-    tags=["Data Transformation"],
     summary="Run OLAP data transformation",
 )
 async def transform() -> PipelineRunResponse:

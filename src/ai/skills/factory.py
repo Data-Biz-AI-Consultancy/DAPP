@@ -1,4 +1,4 @@
-"""Skills store factory — ``SKILLS_BACKEND=local|s3`` (default local)."""
+"""Skills store factory — ``SKILLS_BACKEND=local|s3`` (default s3 / lake)."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from src.ai.skills.protocol import SkillsStore
 
 @lru_cache(maxsize=1)
 def get_skills_store() -> SkillsStore:
-    """Return the configured SkillsStore (local volume or S3 lake prefix)."""
-    backend = os.getenv("SKILLS_BACKEND", "local").strip().lower() or "local"
+    """Return the configured SkillsStore (S3 lake prefix or local volume)."""
+    backend = os.getenv("SKILLS_BACKEND", "s3").strip().lower() or "s3"
     if backend == "local":
         raw = os.getenv("SKILLS_ROOT", "").strip()
         if not raw:

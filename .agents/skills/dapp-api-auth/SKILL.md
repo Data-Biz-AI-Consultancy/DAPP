@@ -2,9 +2,9 @@
 name: dapp-api-auth
 description: >-
   Use this skill when wiring or debugging DAPP HTTP auth: DAPP_API_KEY via X-API-Key
-  and/or Authorization Bearer, public /healthz vs protected routers (/memory, /run,
-  /skills, /state, /config, /backup, /lake), and the caller contract for Jager n8n / CDB
-  clients (API-only, no shared DB credentials).
+  and/or Authorization Bearer, public /healthz vs /readyz (lake), protected routers
+  (/memory, /run, /skills, /state, /config, /lake, /backup), and the caller contract for Jager
+  n8n / CDB clients (API-only, no shared DB credentials).
 ---
 
 # DAPP API Authentication & Caller Contract
@@ -13,11 +13,10 @@ description: >-
 
 Implementation: [`src/api/auth.py`](../../../src/api/auth.py).
 
-- Headers: `X-API-Key` and/or `Authorization: Bearer <DAPP_API_KEY>` (either match is enough)
-- Expected value: env `DAPP_API_KEY` (must be non-empty; otherwise `500` with “not configured”)
-- Mismatch / missing → `401` “Invalid or missing X-API-Key”
-- Never log the key value; never commit real keys (local placeholder in [`.env.example`](../../../.env.example))
-- OpenAPI / Swagger exposes both schemes via Authorize on `/docs`
+- Headers: `X-API-Key` and/or `Authorization: Bearer <DAPP_API_KEY>`
+- Expected value: env `DAPP_API_KEY`
+- Mismatch / missing → `401`
+- Never log the key value; never commit real keys
 
 ## Route protection
 
@@ -25,45 +24,39 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 
 | Surface | Auth | Notes |
 |---------|------|--------|
-| `GET /healthz` | **None** | Liveness / smoke |
-| `GET /readyz` | **None** | Readiness (VectorDB) |
-| `/memory/*` | Required | Router-level `Depends(require_api_key)` |
-| `/skills/*` | Required | File-based skill packages (list/get/upsert/download/delete/search/reindex) |
-| `/state/*` | Required | Durable agent working-memory KV (`state.agent_kv` on memories DB) |
-| `/config/*` | Required | Durable agent soul / system-prompt (`config.soul` on memories DB) |
-| `/backup/*` | Required | Export-phase archive assemble + lake upload (`POST /backup/create`) |
-| `/lake/*` | Required | Private lake (backups, landing objects, query); same auth as `/skills` |
-| `/run/*` | Required | Ingest, transform, export |
+| `GET /healthz` | **None** | Liveness |
+| `GET /readyz` | **None** | Lake `LAKE_S3_*` configured |
+| `/memory/*` | Required | Lake Hermes memories |
+| `/skills/*` | Required | Skill packages (default `SKILLS_BACKEND=s3`) |
+| `/state/*` | Required | Lake KV (`/state/export` included) |
+| `/config/*` | Required | Lake soul |
+| `/backup` | Required | Park-only Hermes archive upload / list (OpenAPI **AI**) |
+| `/lake/*` | Required | Objects, query, lake health |
+| `/run/*` | Required | MotherDuck ingest/transform/offload |
+
+OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`). Paths stay stable for n8n.
 
 ## Caller contract (n8n, CDB, others)
 
-1. **HTTP only** — no shared Postgres or MotherDuck credentials with Jager or CDB for DAPP-owned planes.
-2. Send `X-API-Key: $DAPP_API_KEY` or `Authorization: Bearer $DAPP_API_KEY` on every non-health request.
-3. Base URL (local): `http://localhost:8000` (compose maps host `8000` → container `8000`).
-4. Prefer stable paths:
-   - Memory: `/memory/ingest`, `/memory/embed`, `/memory/search`, `/memory/distill`, `/memory/episodic`, `/memory/export`
-   - Skills: `GET/POST /skills`, `GET /skills/search`, `POST /skills/reindex`, `GET /skills/download?all=true`, `GET/DELETE /skills/{name}`, `GET /skills/{name}/download`
+1. **HTTP only** — no shared Postgres or MotherDuck credentials for DAPP-owned planes.
+2. Send `X-API-Key` or Bearer on every non-health request.
+3. Prefer stable paths:
+   - Memory: `/memory/ingest`, `/memory/search`, `/memory/export`
+   - Skills: `GET/POST /skills`, `GET /skills/search`, `POST /skills/reindex`, `GET /skills/download?all=true`, …
    - State: `PUT/GET/DELETE /state/{namespace}/{key}`, `GET /state/export`, `GET /state/{namespace}`
-   - Config: `GET/PUT /config/soul` (optional `?instance_id=`; default `HERMES_INSTANCE_ID` or `default`)
-   - Backup: `POST /backup/create` (server restore OUT OF SCOPE — client-side Clone)
-   - Lake: `/lake/backups`, `/lake/objects`, `/lake/query` (see [dapp-private-lake](../dapp-private-lake/SKILL.md))
-   - OLAP: `GET /run/ingest/sources`, `POST /run/ingest`, `POST /run/transform`, `POST /run/export`
-5. CDB sync into MotherDuck is initiated **from DAPP** (`POST /run/ingest` with `source=cdb` calling `CDB_SERVICE_URL` + `CDB_API_KEY`), not by granting CDB MotherDuck access. Do not give callers raw `LAKE_S3_*` credentials.
+   - Config: `GET/PUT /config/soul`
+   - Lake: `PUT /lake/objects`, `POST /lake/objects/json`, `POST /lake/query`
+   - AI clone/export: `/memory/export`, `/state/export`, `/skills/download`, `/config/soul`
+   - AI park: `POST|GET /backup` (`hermes` or legacy `vectordb` park; **reject `kind=dapp`**)
+   - OLAP: `GET /run/ingest/sources`, `POST /run/ingest`, `POST /run/transform`, `POST /run/offload` (MD → lake; not Hermes park-upload)
+4. Do not give callers raw `LAKE_S3_*` credentials.
 
 ### Smoke checks
 
 ```bash
 curl http://localhost:8000/healthz
+curl http://localhost:8000/readyz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
 ```
 
-Production: `DAPP_API_KEY` must be the **same** GitHub secret on Jager-Deployment for both `dapp-api` and n8n. After rotating it, redeploy **Jager + DAPP** together — a DAPP-only deploy leaves n8n on the old key (`401 Invalid or missing X-API-Key`).
-
-## Adding a protected route
-
-1. Put the handler on a router (or reuse an existing one).
-2. Attach `dependencies=[Depends(require_api_key)]` at `include_router` time (preferred) or per-route.
-3. Do **not** leave new operational endpoints on `/healthz`-style public access.
-4. Update this skill and root [`AGENTS.md`](../../../AGENTS.md) if the public vs protected surface changes.
-
-Related: [dapp-data-plane](../dapp-data-plane/SKILL.md), [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md), [dapp-vector-memory](../dapp-vector-memory/SKILL.md), [dapp-skills](../dapp-skills/SKILL.md), [dapp-private-lake](../dapp-private-lake/SKILL.md).
+Production: keep `DAPP_API_KEY` in sync between Jager-Deployment n8n and DAPP.

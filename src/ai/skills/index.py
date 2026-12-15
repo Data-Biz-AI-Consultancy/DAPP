@@ -1,4 +1,4 @@
-"""Sync skill packages into embeddings.skills for semantic search."""
+"""Sync skill packages into lake skill embeddings for semantic search."""
 
 from __future__ import annotations
 
@@ -6,18 +6,29 @@ import json
 import logging
 from typing import Any, Optional
 
-from sqlalchemy import bindparam, text
-
-from src.ai.memory.embeddings import encode_texts, to_pgvector
+from src.ai.hermes_layout import skill_embedding_key, skill_embeddings_prefix
+from src.ai.memory.embeddings import encode_texts
 from src.ai.skills.errors import SkillsStoreError
 from src.ai.skills.frontmatter import parse_skill_frontmatter
 from src.ai.skills.protocol import SkillsStore
-from src.utils.db_clients import get_vector_db_engine
+from src.utils import lake_s3
 
 logger = logging.getLogger("dapp.skills.index")
 
 # Cap SKILL.md body text fed to the embedder (~8k chars).
 _BODY_CAP = 8000
+
+# In-process fallback when MEMORY/skills tests run without lake.
+_MEMORY_INDEX: dict[str, dict[str, Any]] = {}
+_USE_MEMORY = False
+
+
+def use_memory_index(enabled: bool = True) -> None:
+    """Toggle process-local skill embedding index (tests)."""
+    global _USE_MEMORY
+    _USE_MEMORY = enabled
+    if enabled:
+        _MEMORY_INDEX.clear()
 
 
 def build_index_text(name: str, skill_md: str) -> tuple[str, Optional[str]]:
@@ -38,7 +49,7 @@ def build_index_text(name: str, skill_md: str) -> tuple[str, Optional[str]]:
 
 
 def upsert_skill_embedding(name: str, files: dict[str, str]) -> None:
-    """Embed and upsert one skill into ``embeddings.skills``."""
+    """Embed and upsert one skill into lake ``skills/_embeddings/{name}.json``."""
     skill_md = files.get("SKILL.md") or ""
     content, description = build_index_text(name, skill_md)
     metadata: dict[str, Any] = {}
@@ -46,68 +57,74 @@ def upsert_skill_embedding(name: str, files: dict[str, str]) -> None:
         metadata["description"] = description
     try:
         vector = encode_texts([content])[0]
-        literal = to_pgvector(vector)
     except SkillsStoreError:
         raise
     except Exception as exc:
         logger.warning("skill embed failed for %s: %s", name, type(exc).__name__)
         raise SkillsStoreError("Skill embedding failed") from exc
 
-    engine = get_vector_db_engine()
+    entry = {
+        "id": name,
+        "name": name,
+        "content": content,
+        "metadata": metadata,
+        "embedding": vector,
+        "source": "skills",
+    }
+    if _USE_MEMORY or not lake_s3.lake_configured():
+        _MEMORY_INDEX[name] = entry
+        return
     try:
-        with engine.begin() as conn:
-            conn.execute(
-                text(
-                    """
-                    INSERT INTO embeddings.skills (name, content, embedding, metadata, updated_at)
-                    VALUES (
-                        :name,
-                        :content,
-                        CAST(:embedding AS extensions.vector),
-                        CAST(:metadata AS jsonb),
-                        NOW()
-                    )
-                    ON CONFLICT (name) DO UPDATE SET
-                        content = EXCLUDED.content,
-                        embedding = EXCLUDED.embedding,
-                        metadata = EXCLUDED.metadata,
-                        updated_at = NOW()
-                    """
-                ),
-                {
-                    "name": name,
-                    "content": content,
-                    "embedding": literal,
-                    "metadata": json.dumps(metadata),
-                },
-            )
-    except SkillsStoreError:
-        raise
+        lake_s3.put_bytes(
+            skill_embedding_key(name),
+            json.dumps(entry).encode("utf-8"),
+            content_type="application/json",
+        )
     except Exception as exc:
         logger.warning("skill index upsert failed for %s: %s", name, type(exc).__name__)
         raise SkillsStoreError("Skill index update failed") from exc
-    finally:
-        engine.dispose()
 
 
 def delete_skill_embedding(name: str) -> None:
-    """Remove one skill row from ``embeddings.skills``."""
-    engine = get_vector_db_engine()
+    """Remove one skill embedding object."""
+    if _USE_MEMORY or not lake_s3.lake_configured():
+        _MEMORY_INDEX.pop(name, None)
+        return
     try:
-        with engine.begin() as conn:
-            conn.execute(
-                text("DELETE FROM embeddings.skills WHERE name = :name"),
-                {"name": name},
-            )
+        key = skill_embedding_key(name)
+        if lake_s3.head_key(key) is not None:
+            lake_s3.delete_key(key)
     except Exception as exc:
         logger.warning("skill index delete failed for %s: %s", name, type(exc).__name__)
         raise SkillsStoreError("Skill index delete failed") from exc
-    finally:
-        engine.dispose()
+
+
+def list_skill_embeddings() -> list[dict[str, Any]]:
+    """Load all skill embedding objects (lake or in-memory)."""
+    if _USE_MEMORY or not lake_s3.lake_configured():
+        return [dict(v) for v in _MEMORY_INDEX.values()]
+    try:
+        listed = lake_s3.list_keys(skill_embeddings_prefix(), max_keys=1000)
+    except Exception as exc:
+        logger.warning("skill index list failed: %s", type(exc).__name__)
+        raise SkillsStoreError("Skill index list failed") from exc
+    rows: list[dict[str, Any]] = []
+    for obj in listed.get("objects") or []:
+        key = obj.get("key") if isinstance(obj, dict) else None
+        if not key or not str(key).endswith(".json"):
+            continue
+        try:
+            raw, _ = lake_s3.get_bytes(str(key))
+            data = json.loads(raw.decode("utf-8"))
+        except Exception:
+            continue
+        if isinstance(data, dict):
+            rows.append(data)
+    return rows
 
 
 def reindex_skills(store: SkillsStore) -> dict[str, Any]:
-    """Rebuild ``embeddings.skills`` from the live skills store."""
+    """Rebuild skill embeddings from the live skills store."""
     try:
         summaries = store.list()
     except SkillsStoreError:
@@ -134,25 +151,20 @@ def reindex_skills(store: SkillsStore) -> dict[str, Any]:
 
 
 def _delete_orphans(keep_names: list[str]) -> int:
-    engine = get_vector_db_engine()
-    try:
-        with engine.begin() as conn:
-            if not keep_names:
-                result = conn.execute(text("DELETE FROM embeddings.skills"))
-            else:
-                statement = text(
-                    """
-                    DELETE FROM embeddings.skills
-                    WHERE name NOT IN :keep
-                    """
-                ).bindparams(bindparam("keep", expanding=True))
-                result = conn.execute(statement, {"keep": list(keep_names)})
-            return int(result.rowcount or 0)
-    except Exception as exc:
-        logger.warning("skill orphan cleanup failed: %s", type(exc).__name__)
-        raise SkillsStoreError("Skill reindex failed") from exc
-    finally:
-        engine.dispose()
+    keep = set(keep_names)
+    removed = 0
+    if _USE_MEMORY or not lake_s3.lake_configured():
+        for name in list(_MEMORY_INDEX.keys()):
+            if name not in keep:
+                del _MEMORY_INDEX[name]
+                removed += 1
+        return removed
+    for row in list_skill_embeddings():
+        name = str(row.get("name") or row.get("id") or "")
+        if name and name not in keep:
+            delete_skill_embedding(name)
+            removed += 1
+    return removed
 
 
 def _body_after_frontmatter(skill_md: str) -> str:

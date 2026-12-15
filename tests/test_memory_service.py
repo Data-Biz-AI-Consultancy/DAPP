@@ -2,19 +2,14 @@
 
 from __future__ import annotations
 
-import threading
-
 import pytest
 
 from src.ai.memory import embeddings
-from src.ai.memory.embed_job import _job_lock, run_embed_job
 from src.ai.memory.errors import MemoryStoreError, UnknownSourceError
 from src.ai.memory.ingest import _prepare_items, content_hash_for, ingest_memories
-from src.ai.memory.llm import require_openai_api_key
 from src.ai.memory.sources import (
     MEMORY_SOURCES,
     normalize_sources,
-    pending_select_sql,
     staging_metadata,
     staging_text,
 )
@@ -63,22 +58,6 @@ def test_thread_and_idle_defaults(monkeypatch):
     assert embeddings.idle_unload_seconds() == 900
     monkeypatch.setenv("EMBEDDING_IDLE_UNLOAD_SEC", "0")
     assert embeddings.idle_unload_seconds() == 0
-
-
-def test_embed_job_busy_when_lock_held():
-    assert _job_lock.acquire(blocking=False)
-    try:
-        box: dict = {}
-
-        def _call():
-            box["result"] = run_embed_job(limit=1)
-
-        worker = threading.Thread(target=_call)
-        worker.start()
-        worker.join(timeout=5)
-        assert box["result"]["status"] == "busy"
-    finally:
-        _job_lock.release()
 
 
 def test_agent_memories_in_allowlist():
@@ -165,167 +144,6 @@ def test_staging_metadata_includes_actor_fields():
     assert meta["source"] == "agent_memories"
 
 
-def test_pending_select_sql_selects_actor_columns():
-    sql = pending_select_sql("agent_memories")
-    assert "staging.agent_memories" in sql
-    assert "s.ingested_by AS ingested_by" in sql
-    assert "s.ingested_by_name AS ingested_by_name" in sql
-
-
-def test_require_openai_api_key(monkeypatch):
-    from src.ai.memory.errors import LlmNotConfiguredError
-
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    with pytest.raises(LlmNotConfiguredError):
-        require_openai_api_key()
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-    assert require_openai_api_key() == "sk-test"
-
-
-def test_chat_json_parses_openai_response(monkeypatch):
-    import sys
-    from unittest.mock import MagicMock
-
-    from src.ai.memory import llm
-
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-    monkeypatch.setenv("OPENAI_MODEL", "gpt-4o-mini")
-
-    message = MagicMock()
-    message.content = (
-        '{"facts":[{"entity_name":"Acme","entity_type":"org",'
-        '"fact_details":"x","confidence":0.9}]}'
-    )
-    choice = MagicMock()
-    choice.message = message
-    response = MagicMock()
-    response.choices = [choice]
-    client = MagicMock()
-    client.chat.completions.create.return_value = response
-
-    fake_openai = MagicMock()
-    fake_openai.OpenAI.return_value = client
-    monkeypatch.setitem(sys.modules, "openai", fake_openai)
-
-    payload = llm.chat_json("system", "user text")
-
-    assert payload["facts"][0]["entity_name"] == "Acme"
-    client.chat.completions.create.assert_called_once()
-
-
-def test_run_distill_job_writes_facts(monkeypatch):
-    from unittest.mock import MagicMock, patch
-
-    from src.ai.memory import distill
-
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-
-    pending_row = {
-        "content_hash": "hash1",
-        "id": "id1",
-        "title": "Note",
-        "content": "Acme raised Series A",
-        "cleaned_content": "Acme raised Series A",
-        "category": None,
-    }
-
-    select_conn = MagicMock()
-    select_conn.__enter__ = MagicMock(return_value=select_conn)
-    select_conn.__exit__ = MagicMock(return_value=False)
-    select_conn.execute.return_value.mappings.return_value = [pending_row]
-
-    write_conn = MagicMock()
-    write_conn.__enter__ = MagicMock(return_value=write_conn)
-    write_conn.__exit__ = MagicMock(return_value=False)
-    begin_ctx = MagicMock()
-    begin_ctx.__enter__ = MagicMock(return_value=None)
-    begin_ctx.__exit__ = MagicMock(return_value=False)
-    write_conn.begin.return_value = begin_ctx
-
-    engine = MagicMock()
-    engine.connect.side_effect = [select_conn, write_conn]
-    engine.dispose = MagicMock()
-
-    with patch.object(distill, "get_vector_db_engine", return_value=engine):
-        with patch.object(
-            distill,
-            "chat_json",
-            return_value={
-                "facts": [
-                    {
-                        "entity_name": "Acme",
-                        "entity_type": "org",
-                        "fact_details": "Raised Series A",
-                        "confidence": 0.8,
-                    }
-                ]
-            },
-        ):
-            result = distill.run_distill_job(sources=["agent_memories"], limit=5)
-
-    assert result["status"] == "success"
-    assert result["facts_written"] == 1
-    assert result["rows_scanned"] == 1
-    assert write_conn.execute.call_count >= 1
-
-
-def test_run_episodic_job_writes_events(monkeypatch):
-    from unittest.mock import MagicMock, patch
-
-    from src.ai.memory import episodic
-
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-
-    pending_row = {
-        "content_hash": "hash2",
-        "id": "id2",
-        "title": None,
-        "content": "Met Alice on Tuesday",
-        "cleaned_content": "Met Alice on Tuesday",
-        "category": None,
-    }
-
-    select_conn = MagicMock()
-    select_conn.__enter__ = MagicMock(return_value=select_conn)
-    select_conn.__exit__ = MagicMock(return_value=False)
-    select_conn.execute.return_value.mappings.return_value = [pending_row]
-
-    write_conn = MagicMock()
-    write_conn.__enter__ = MagicMock(return_value=write_conn)
-    write_conn.__exit__ = MagicMock(return_value=False)
-    begin_ctx = MagicMock()
-    begin_ctx.__enter__ = MagicMock(return_value=None)
-    begin_ctx.__exit__ = MagicMock(return_value=False)
-    write_conn.begin.return_value = begin_ctx
-
-    engine = MagicMock()
-    # One select pass over sources, then one write connection per row.
-    engine.connect.side_effect = [select_conn, write_conn]
-    engine.dispose = MagicMock()
-
-    with patch.object(episodic, "get_vector_db_engine", return_value=engine):
-        with patch.object(
-            episodic,
-            "chat_json",
-            return_value={
-                "events": [
-                    {
-                        "event_name": "Meeting",
-                        "event_description": "Met Alice",
-                        "event_timestamp": None,
-                        "actors": ["Alice"],
-                        "outcome": None,
-                    }
-                ]
-            },
-        ):
-            result = episodic.run_episodic_job(sources=["agent_memories"], limit=5)
-
-    assert result["status"] == "success"
-    assert result["events_written"] == 1
-    assert result["rows_scanned"] == 1
-
-
 def test_ingest_rejects_oversized_batch():
     items = [{"content": f"item {i}"} for i in range(51)]
     with pytest.raises(MemoryStoreError, match="At most 50"):
@@ -334,3 +152,37 @@ def test_ingest_rejects_oversized_batch():
             ingested_by="ricc",
             ingested_by_name="Ricc the AI CTO",
         )
+
+
+def test_memory_health_not_configured(monkeypatch):
+    from src.ai.memory.health import memory_health
+    from src.utils.lake_s3 import clear_lake_s3_cache
+
+    monkeypatch.delenv("LAKE_S3_ENDPOINT", raising=False)
+    monkeypatch.delenv("LAKE_S3_ACCESS_KEY", raising=False)
+    monkeypatch.delenv("LAKE_S3_SECRET_KEY", raising=False)
+    monkeypatch.delenv("LAKE_S3_BUCKET", raising=False)
+    clear_lake_s3_cache()
+    body = memory_health()
+    assert body["status"] == "not_ready"
+    assert body["lake"] == "not_configured"
+    assert body["backend"] == "lake"
+    clear_lake_s3_cache()
+
+
+def test_memory_health_configured(monkeypatch):
+    from src.ai.memory.health import memory_health
+    from src.utils.lake_s3 import clear_lake_s3_cache
+
+    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://localhost:9000")
+    monkeypatch.setenv("LAKE_S3_ACCESS_KEY", "test-access")
+    monkeypatch.setenv("LAKE_S3_SECRET_KEY", "test-secret")
+    monkeypatch.setenv("LAKE_S3_BUCKET", "dapp-private")
+    clear_lake_s3_cache()
+    body = memory_health()
+    assert body["status"] == "ok"
+    assert body["lake"] == "configured"
+    assert body["bucket"] == "dapp-private"
+    assert body["backend"] == "lake"
+    assert "secret" not in str(body).lower()
+    clear_lake_s3_cache()

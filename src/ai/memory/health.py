@@ -1,39 +1,34 @@
-"""VectorDB readiness for /memory callers."""
+"""Lake memory readiness for /memory callers."""
 
 from __future__ import annotations
 
 import logging
 
-from sqlalchemy import text
-
-from src.utils.db_clients import get_vector_db_engine
+from src.utils import lake_s3
 
 logger = logging.getLogger("dapp.memory.health")
 
-_EXTENSION_SQL = text(
-    "SELECT 1 FROM pg_catalog.pg_extension WHERE extname = 'vector'"
-)
-
 
 def memory_health() -> dict:
-    """SELECT 1 plus the vector extension. Never includes a connection string."""
-    engine = get_vector_db_engine()
-    try:
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-            extension = conn.execute(_EXTENSION_SQL).first()
-        ready = extension is not None
-        return {
-            "status": "ok" if ready else "degraded",
-            "database": "up",
-            "vector_extension": ready,
-        }
-    except Exception:
-        logger.warning("memory health check failed: %s", "database_unreachable")
+    """Report whether lake-backed memories can be used. Never includes secrets."""
+    if not lake_s3.lake_configured():
         return {
             "status": "not_ready",
-            "database": "down",
-            "vector_extension": False,
+            "lake": "not_configured",
+            "backend": "lake",
         }
-    finally:
-        engine.dispose()
+    try:
+        settings = lake_s3.get_lake_settings()
+        return {
+            "status": "ok",
+            "lake": "configured",
+            "bucket": settings.bucket,
+            "backend": "lake",
+        }
+    except Exception:
+        logger.warning("memory health check failed: lake_unreachable")
+        return {
+            "status": "not_ready",
+            "lake": "down",
+            "backend": "lake",
+        }

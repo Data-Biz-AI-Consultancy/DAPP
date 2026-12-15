@@ -1,11 +1,10 @@
-"""Authenticated /lake routes — private data lake (backups, landing, query)."""
+"""Authenticated /lake routes — private data lake objects and query."""
 
 from __future__ import annotations
 
 import asyncio
 import base64
-import json
-from typing import Any, Literal, Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
@@ -25,30 +24,6 @@ class LakeHealthResponse(BaseModel):
     endpoint_set: bool = False
     lakekeeper_configured: bool = False
     query_available: bool = False
-
-
-class BackupUploadResponse(BaseModel):
-    status: str
-    instance_id: str
-    kind: str
-    timestamp: str
-    prefix: str
-    archive_key: str
-    manifest_key: str
-    bytes: int
-
-
-class BackupListItem(BaseModel):
-    instance_id: str
-    timestamp: str
-    prefix: str
-    kind: Optional[str] = None
-    objects: list[str] = Field(default_factory=list)
-    bytes: int = 0
-
-
-class BackupListResponse(BaseModel):
-    backups: list[BackupListItem]
 
 
 class ObjectPutJsonRequest(BaseModel):
@@ -116,68 +91,13 @@ async def get_lake_health() -> LakeHealthResponse:
     return LakeHealthResponse(**lake_service.lake_health())
 
 
-@router.post("/backups", response_model=BackupUploadResponse)
-async def post_backup(
-    instance_id: str = Form(...),
-    kind: Literal["hermes", "vectordb", "dapp"] = Form("hermes"),
-    archive: UploadFile = File(...),
-    manifest: Optional[str] = Form(
-        default=None,
-        description="Optional JSON object string merged into stored manifest.json",
-    ),
-) -> BackupUploadResponse:
-    """Upload backup archive + manifest under hermes/{id}/backups/{ts}/."""
-    raw = await archive.read()
-    manifest_obj: Optional[dict[str, Any]] = None
-    if manifest and manifest.strip():
-        try:
-            parsed = json.loads(manifest)
-        except json.JSONDecodeError as exc:
-            raise HTTPException(
-                status_code=400, detail="manifest must be valid JSON"
-            ) from exc
-        if not isinstance(parsed, dict):
-            raise HTTPException(status_code=400, detail="manifest must be a JSON object")
-        manifest_obj = parsed
-
-    try:
-        result = await asyncio.to_thread(
-            lake_service.upload_backup,
-            instance_id=instance_id,
-            archive=raw,
-            kind=kind,
-            archive_filename=archive.filename,
-            manifest=manifest_obj,
-        )
-    except _LAKE_EXC as exc:
-        raise _map_errors(exc) from exc
-    return BackupUploadResponse(**result)
-
-
-@router.get("/backups", response_model=BackupListResponse)
-async def get_backups(
-    instance_id: Optional[str] = Query(default=None),
-    kind: Optional[Literal["hermes", "vectordb", "dapp"]] = Query(default=None),
-    limit: int = Query(default=100, ge=1, le=500),
-) -> BackupListResponse:
-    """List Hermes backups and/or VectorDB dumps (optionally filter instance/kind)."""
-    try:
-        items = await asyncio.to_thread(
-            lake_service.list_backups,
-            instance_id=instance_id,
-            kind=kind,
-            limit=limit,
-        )
-    except _LAKE_EXC as exc:
-        raise _map_errors(exc) from exc
-    return BackupListResponse(backups=[BackupListItem(**item) for item in items])
-
-
-async def _put_object_multipart(
-    key: str,
-    file: UploadFile,
-    content_type: Optional[str],
+@router.put("/objects", response_model=ObjectPutResponse)
+async def put_object_multipart(
+    key: str = Form(...),
+    file: UploadFile = File(...),
+    content_type: Optional[str] = Form(default=None),
 ) -> ObjectPutResponse:
+    """Put a landing-zone object under raw/{key} (multipart PUT)."""
     body = await file.read()
     try:
         result = await asyncio.to_thread(
@@ -189,26 +109,6 @@ async def _put_object_multipart(
     except _LAKE_EXC as exc:
         raise _map_errors(exc) from exc
     return ObjectPutResponse(**result)
-
-
-@router.post("/objects", response_model=ObjectPutResponse)
-async def post_object_multipart(
-    key: str = Form(...),
-    file: UploadFile = File(...),
-    content_type: Optional[str] = Form(default=None),
-) -> ObjectPutResponse:
-    """Put a landing-zone object under raw/{key} (multipart)."""
-    return await _put_object_multipart(key, file, content_type)
-
-
-@router.put("/objects", response_model=ObjectPutResponse)
-async def put_object_multipart(
-    key: str = Form(...),
-    file: UploadFile = File(...),
-    content_type: Optional[str] = Form(default=None),
-) -> ObjectPutResponse:
-    """Put a landing-zone object under raw/{key} (multipart PUT)."""
-    return await _put_object_multipart(key, file, content_type)
 
 
 @router.post("/objects/json", response_model=ObjectPutResponse)
@@ -273,23 +173,6 @@ async def get_object(key: str) -> Response:
         media_type=meta.get("content_type") or "application/octet-stream",
         headers=headers,
     )
-
-
-@router.get("/query")
-async def get_query_health() -> dict[str, Any]:
-    """Query-path readiness."""
-    health = lake_service.lake_health()
-    if not health["s3_configured"]:
-        raise HTTPException(
-            status_code=503,
-            detail="Private lake S3 is not configured; cannot run /lake/query",
-        )
-    return {
-        "status": "ready",
-        "query_available": True,
-        "engine": "duckdb",
-        "lakekeeper_configured": health["lakekeeper_configured"],
-    }
 
 
 @router.post("/query")

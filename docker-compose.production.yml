@@ -19,25 +19,6 @@ networks:
     external: true
 
 services:
-  dapp-db:
-    image: pgvector/pgvector:pg15
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-dapp}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-      POSTGRES_DB: ${POSTGRES_DB:-dapp}
-      MEMORIES_DATABASE: ${MEMORIES_DATABASE:-memories}
-    volumes:
-      - dapp_pgdata:/var/lib/postgresql/data
-      - ./src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
-    networks:
-      - jager_network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dapp} -d ${POSTGRES_DB:-dapp}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    # VectorDB is internal-only on the bridge (no host publish).
 
   dapp-api:
     image: ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG:-production}
@@ -47,8 +28,6 @@ services:
       - "${DAPP_API_PORT:-8000}:8000"
     environment:
       DAPP_ENV: production
-      # Memory schemas live in database `memories`; POSTGRES_DB (`dapp`) stays empty.
-      DATABASE_URL: ${DATABASE_URL:-postgresql://dapp:${POSTGRES_PASSWORD}@dapp-db:5432/memories}
       SOURCE_DATABASE_URL: ${SOURCE_DATABASE_URL:-}
       MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN:?MOTHERDUCK_TOKEN is required}
       MOTHERDUCK_DATABASE: ${MOTHERDUCK_DATABASE:-production}
@@ -69,8 +48,6 @@ services:
       EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-16}
       EMBEDDING_IDLE_UNLOAD_SEC: ${EMBEDDING_IDLE_UNLOAD_SEC:-900}
       EMBEDDING_MAX_ROWS: ${EMBEDDING_MAX_ROWS:-200}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       TORCH_NUM_THREADS: ${TORCH_NUM_THREADS:-4}
       OMP_NUM_THREADS: ${OMP_NUM_THREADS:-4}
       HF_HOME: /models/huggingface
@@ -79,7 +56,10 @@ services:
       # Private data lake — required first-class plane (SeaweedFS / R2 / S3).
       # Boot is decoupled: no depends_on dapp-seaweed; /lake returns 503 if lake is down.
       # Point LAKE_S3_* at R2/S3 in production when not using in-stack SeaweedFS.
-      SKILLS_BACKEND: ${SKILLS_BACKEND:-local}
+      SKILLS_BACKEND: ${SKILLS_BACKEND:-s3}
+      MEMORY_BACKEND: ${MEMORY_BACKEND:-lake}
+      CONFIG_SOUL_BACKEND: ${CONFIG_SOUL_BACKEND:-lake}
+      STATE_KV_BACKEND: ${STATE_KV_BACKEND:-lake}
       HERMES_INSTANCE_ID: ${HERMES_INSTANCE_ID:-default}
       LAKE_S3_ENDPOINT: ${LAKE_S3_ENDPOINT:-http://dapp-seaweed:9000}
       LAKE_S3_ACCESS_KEY: ${LAKE_S3_ACCESS_KEY:?LAKE_S3_ACCESS_KEY is required}
@@ -95,9 +75,6 @@ services:
     mem_limit: ${DAPP_API_MEM_LIMIT:-4g}
     networks:
       - jager_network
-    depends_on:
-      dapp-db:
-        condition: service_healthy
     # Lake required but boot-decoupled: do NOT depends_on dapp-seaweed.
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)\""]
@@ -108,7 +85,7 @@ services:
 
   # Private data lake — S3-compatible object store (SeaweedFS single-process).
   # Fresh lake (no MinIO migration). Bucket created by app ensure_bucket() — no init container.
-  # Bucket zones: warehouse/ | hermes/{id}/(backups|memories|skills)/… | raw/
+  # Bucket zones: warehouse/ | hermes/{id}/(config|state|memories|skills|backups)/… | raw/
   dapp-seaweed:
     image: chrislusf/seaweedfs:4.57
     restart: unless-stopped
@@ -159,7 +136,6 @@ services:
   # Lakekeeper not in this stack — set LAKEKEEPER_URL when an Iceberg REST catalog exists.
 
 volumes:
-  dapp_pgdata:
   dapp_hf_cache:
   dapp_skills:
   dapp_seaweed_data:

@@ -1,6 +1,8 @@
 """Runtime DB / MotherDuck clients (engines + dlt destinations).
 
-Not schema DDL — VectorDB init/migrations live under ``src/ai/vectordb/``.
+Memories / soul / state / skill search live on the private lake — not Postgres.
+``SOURCE_DATABASE_URL`` remains the ops/source Postgres for OLAP PG→MD sync
+(and the legacy reverse_etl CLI). Public MD move-out is ``POST /run/offload`` → lake.
 """
 
 import logging
@@ -18,21 +20,19 @@ def setup_logging(name: str) -> logging.Logger:
         formatter = logging.Formatter(
             "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
         )
-        handler.setFormatter(formatter)
         logger.addHandler(handler)
         logger.setLevel(logging.INFO)
     return logger
 
 
 def require_source_database_url(env_var: str = "SOURCE_DATABASE_URL") -> str:
-    """Return SOURCE_DATABASE_URL or raise. Never falls back to DATABASE_URL or host ``db``."""
+    """Return SOURCE_DATABASE_URL or raise. Never falls back to another DATABASE_URL."""
     pg_url = (os.getenv(env_var) or "").strip()
     if not pg_url:
         raise RuntimeError(
             f"{env_var} is required for ops/source Postgres "
-            "(OLAP sync / reverse ETL). Set it to a reachable host "
-            "(e.g. Jager service `db` on jager_network, or host.docker.internal). "
-            "Do not use DATABASE_URL — that points at DAPP VectorDB (memories)."
+            "(OLAP PG→MD sync / legacy reverse ETL CLI). Set it to a reachable host "
+            "(e.g. Jager service `db` on jager_network, or host.docker.internal)."
         )
     return pg_url
 
@@ -41,27 +41,9 @@ def get_source_db_engine(env_var: str = "SOURCE_DATABASE_URL"):
     """
     SQLAlchemy engine for *ops/source* Postgres (Jager OLTP / landing schemas).
 
-    Requires SOURCE_DATABASE_URL. Does not fall back to DATABASE_URL or a legacy
-    ``@db`` default. For DAPP VectorDB (memory schemas), use ``get_vector_db_engine()``.
+    Requires SOURCE_DATABASE_URL. Agent durable data uses the private lake.
     """
     return create_engine(require_source_database_url(env_var))
-
-
-def get_vector_db_engine(
-    default_url: str = "postgresql://dapp:dapp@dapp-db:5432/memories",
-):
-    """
-    SQLAlchemy engine for DAPP VectorDB (staging / embeddings / fact / episodic / state).
-
-    Prefer VECTOR_DATABASE_URL, then DATABASE_URL. Never use SOURCE_DATABASE_URL
-    (that is ops/source Postgres for OLAP / AI connectors).
-    """
-    pg_url = (
-        os.getenv("VECTOR_DATABASE_URL")
-        or os.getenv("DATABASE_URL")
-        or default_url
-    )
-    return create_engine(pg_url)
 
 
 def create_motherduck_pipeline(pipeline_name: str, dataset_name: str):

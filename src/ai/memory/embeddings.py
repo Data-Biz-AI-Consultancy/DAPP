@@ -72,15 +72,6 @@ def apply_thread_caps() -> int:
     return threads
 
 
-def to_pgvector(values: list[float]) -> str:
-    """Render a 768-d vector as a pgvector literal (numbers only)."""
-    if len(values) != EMBEDDING_DIM:
-        raise EmbeddingDimError(
-            f"Expected {EMBEDDING_DIM}-d embeddings, got {len(values)}"
-        )
-    return "[" + ",".join(format(float(value), ".8f") for value in values) + "]"
-
-
 def encode_texts(texts: list[str]) -> list[list[float]]:
     """Encode texts on CPU. Returns one 768-d unit vector per input."""
     if not texts:

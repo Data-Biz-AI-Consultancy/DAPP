@@ -161,17 +161,17 @@ def test_validate_soul_helpers():
     assert ok == {"system_prompt": "hi", "persona": {"a": 1}}
 
 
-def test_factory_selects_memory_and_postgres(monkeypatch):
+def test_factory_selects_memory_and_lake(monkeypatch):
     from src.ai.config import factory
-    from src.ai.config.store import InMemorySoulStore, PostgresSoulStore
+    from src.ai.config.store import InMemorySoulStore, LakeSoulStore
 
     factory.clear_soul_store_cache()
     monkeypatch.setenv("CONFIG_SOUL_BACKEND", "memory")
     assert isinstance(factory.get_soul_store(), InMemorySoulStore)
 
     factory.clear_soul_store_cache()
-    monkeypatch.setenv("CONFIG_SOUL_BACKEND", "postgres")
-    assert isinstance(factory.get_soul_store(), PostgresSoulStore)
+    monkeypatch.setenv("CONFIG_SOUL_BACKEND", "lake")
+    assert isinstance(factory.get_soul_store(), LakeSoulStore)
 
     factory.clear_soul_store_cache()
     monkeypatch.setenv("CONFIG_SOUL_BACKEND", "weird")
@@ -180,60 +180,51 @@ def test_factory_selects_memory_and_postgres(monkeypatch):
     factory.clear_soul_store_cache()
 
 
-def test_postgres_store_put_get(monkeypatch):
-    from src.ai.config.store import PostgresSoulStore
+def test_lake_store_put_get(monkeypatch):
+    from src.ai.config.store import LakeSoulStore
 
-    now = datetime.now(timezone.utc)
-    put_row = {
-        "instance_id": "default",
-        "payload": {"system_prompt": "hi"},
-        "updated_at": now,
-    }
-    get_row = dict(put_row)
+    stored: dict[str, bytes] = {}
 
-    conn = MagicMock()
-    execute_results = [
-        MagicMock(**{"mappings.return_value.one.return_value": put_row}),
-        MagicMock(**{"mappings.return_value.first.return_value": get_row}),
-    ]
-    conn.execute.side_effect = execute_results
+    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://localhost:9000")
+    monkeypatch.setenv("LAKE_S3_ACCESS_KEY", "a")
+    monkeypatch.setenv("LAKE_S3_SECRET_KEY", "b")
+    monkeypatch.setenv("LAKE_S3_BUCKET", "dapp-private")
 
-    engine = MagicMock()
-    engine.connect.return_value.__enter__.return_value = conn
-    engine.connect.return_value.__exit__.return_value = None
-    begin_cm = MagicMock()
-    begin_cm.__enter__.return_value = None
-    begin_cm.__exit__.return_value = None
-    conn.begin.return_value = begin_cm
+    def fake_put(key, body, *, content_type="application/octet-stream", metadata=None):
+        stored[key] = body
+        return key
 
-    monkeypatch.setattr(
-        "src.ai.config.store.get_vector_db_engine", lambda: engine
-    )
+    def fake_get(key):
+        if key not in stored:
+            from src.utils.lake_s3 import LakeObjectNotFoundError
 
-    store = PostgresSoulStore()
+            raise LakeObjectNotFoundError(key)
+        return stored[key], {"content_type": "application/json"}
+
+    monkeypatch.setattr("src.ai.config.store.lake_s3.lake_configured", lambda: True)
+    monkeypatch.setattr("src.ai.config.store.lake_s3.put_bytes", fake_put)
+    monkeypatch.setattr("src.ai.config.store.lake_s3.get_bytes", fake_get)
+
+    store = LakeSoulStore()
     put = store.put({"system_prompt": "hi"})
     assert put["payload"]["system_prompt"] == "hi"
-
     got = store.get()
     assert got["instance_id"] == "default"
+    assert got["payload"]["system_prompt"] == "hi"
 
 
-def test_postgres_store_get_not_found(monkeypatch):
+def test_lake_store_get_not_found(monkeypatch):
     from src.ai.config.errors import ConfigNotFoundError
-    from src.ai.config.store import PostgresSoulStore
+    from src.ai.config.store import LakeSoulStore
+    from src.utils.lake_s3 import LakeObjectNotFoundError
 
-    conn = MagicMock()
-    conn.execute.return_value = MagicMock(
-        **{"mappings.return_value.first.return_value": None}
-    )
-    engine = MagicMock()
-    engine.connect.return_value.__enter__.return_value = conn
-    engine.connect.return_value.__exit__.return_value = None
+    monkeypatch.setattr("src.ai.config.store.lake_s3.lake_configured", lambda: True)
     monkeypatch.setattr(
-        "src.ai.config.store.get_vector_db_engine", lambda: engine
+        "src.ai.config.store.lake_s3.get_bytes",
+        lambda key: (_ for _ in ()).throw(LakeObjectNotFoundError(key)),
     )
 
-    store = PostgresSoulStore()
+    store = LakeSoulStore()
     with pytest.raises(ConfigNotFoundError):
         store.get("missing")
 
@@ -260,10 +251,10 @@ def test_config_docs_contract():
     )
     assert "/config/*" in auth or "/config/soul" in auth
 
-    vector = (
-        root / ".agents" / "skills" / "dapp-vector-memory" / "SKILL.md"
+    lake_memory = (
+        root / ".agents" / "skills" / "dapp-lake-memory" / "SKILL.md"
     ).read_text(encoding="utf-8")
-    assert "config.soul" in vector
+    assert "config/soul.json" in lake_memory or "/config/soul" in lake_memory
 
     agents = (root / "AGENTS.md").read_text(encoding="utf-8")
     assert "/config" in agents

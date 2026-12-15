@@ -69,9 +69,7 @@ INGEST_SOURCES: Dict[str, Dict[str, str]] = {
     },
 }
 
-EXPORT_CMD = ["python", "olap/reverse_etl.py"]
-
-# Internal engine for Data Transformation (not part of the public API contract).
+# Internal OLAP transform engine (not part of the public API contract).
 _TRANSFORM_CMD = [
     "dbt",
     "build",
@@ -173,8 +171,44 @@ def run_ingest(
     )
 
 
-def run_export() -> Dict:
-    return run_pipeline_command(EXPORT_CMD, "export")
+def run_offload(
+    *,
+    tables: Optional[List[str]] = None,
+    fmt: str = "parquet",
+) -> Dict:
+    """MotherDuck → private lake offload (``raw/olap-offload/{ts}/``).
+
+    Not Hermes park-upload and not ops-Postgres reverse ETL.
+    """
+    from src.olap.offload import (
+        OffloadNotConfiguredError,
+        OffloadValidationError,
+        run_offload as _run_offload,
+    )
+
+    logger.info(
+        "===> [DAPP EXECUTION START] pipeline=offload tables=%s format=%s",
+        tables or "(default)",
+        fmt,
+    )
+    try:
+        result = _run_offload(tables=tables, fmt=fmt)
+    except OffloadNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except OffloadValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.error(
+            "===> [DAPP UNEXPECTED ERROR] pipeline=offload error=%s",
+            exc,
+        )
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    logger.info(
+        "===> [DAPP EXECUTION SUCCESS] pipeline=offload duration=%.2fs objects=%s",
+        result.get("duration_seconds"),
+        len(result.get("objects") or []),
+    )
+    return result
 
 
 def run_transform() -> Dict:

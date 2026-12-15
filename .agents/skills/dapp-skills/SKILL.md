@@ -2,20 +2,20 @@
 name: dapp-skills
 description: >-
   Use this skill when working on DAPP file-based agent skills: LocalSkillsStore
-  under SKILLS_ROOT or S3SkillsStore on the private lake (SKILLS_BACKEND=local|s3),
-  authenticated /skills HTTP CRUD + zip download, semantic /skills/search via
-  embeddings.skills, validation rules, and backend swap.
+  under SKILLS_ROOT or S3SkillsStore on the private lake (SKILLS_BACKEND=s3|local),
+  authenticated /skills HTTP CRUD + zip download, semantic /skills/search via lake
+  skill embeddings, validation rules, and backend swap.
 ---
 
 # DAPP Skills (file packages)
 
-Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + optional companions such as `SOUL.md` / `DESIGN.md`). Agents ingest and download via API. Storage is either a Docker volume on `dapp-api` or the private lake Hermes skills prefix — not repo `.agents/skills/`. Package bytes stay on the volume/lake; a separate pgvector index (`embeddings.skills`) powers semantic discovery.
+Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + optional companions such as `SOUL.md` / `DESIGN.md`). Agents ingest and download via API. Storage defaults to the private lake Hermes skills prefix — not repo `.agents/skills/`. Package bytes stay on the lake/volume; semantic discovery uses `skills/_embeddings/`.
 
 ## Ownership
 
-- **Runtime registry** — `SKILLS_BACKEND=local` (default): named volume `dapp_skills` → `/data/skills` (`SKILLS_ROOT`). `SKILLS_BACKEND=s3`: objects under `hermes/{HERMES_INSTANCE_ID}/skills/{name}/` on `LAKE_S3_BUCKET` (default instance `default`). Skills are a **Hermes subset**, not a top-level lake zone.
+- **Runtime registry** — `SKILLS_BACKEND=s3` (default): objects under `hermes/{HERMES_INSTANCE_ID}/skills/{name}/` on `LAKE_S3_BUCKET`. `SKILLS_BACKEND=local`: named volume `dapp_skills` → `/data/skills` (`SKILLS_ROOT`) as a **dev-only fallback**. Skills are a **Hermes subset**, not a top-level lake zone.
 - **Coding-agent runbooks** — repo [`.agents/skills/`](../../) stay in git; they are **not** synced into the volume or lake.
-- **Search index** — `embeddings.skills` on memories VectorDB (Alembic `0005_embeddings_skills`); not a `MEMORY_SOURCES` table; not mixed into `/memory/search`.
+- **Search index** — `hermes/{instance}/skills/_embeddings/{name}.json` (DuckDB/Python cosine); not mixed into `/memory/search`.
 
 ## Storage
 
@@ -26,14 +26,14 @@ Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + option
 | [`src/ai/skills/s3.py`](../../../src/ai/skills/s3.py) | `S3SkillsStore` (boto3 / `LAKE_S3_*`; reuses [`lake_s3`](../../../src/utils/lake_s3.py) when present) |
 | [`src/ai/skills/factory.py`](../../../src/ai/skills/factory.py) | `get_skills_store()` from `SKILLS_BACKEND` + env |
 | [`src/ai/skills/validation.py`](../../../src/ai/skills/validation.py) | Shared name/path/size caps (`SKILL.md` required; companions allowed) |
-| [`src/ai/skills/index.py`](../../../src/ai/skills/index.py) | Upsert/delete/reindex rows in `embeddings.skills` (`encode_texts` / `to_pgvector`) |
-| [`src/ai/skills/search.py`](../../../src/ai/skills/search.py) | Cosine search over `embeddings.skills` (`<=>`, `1 - distance AS score`) |
-| Compose | `dapp_skills:/data/skills` + `SKILLS_ROOT=/data/skills` + `SKILLS_BACKEND` (default `local`) |
+| [`src/ai/skills/index.py`](../../../src/ai/skills/index.py) | Upsert/delete/reindex lake skill embeddings (`encode_texts`) |
+| [`src/ai/skills/search.py`](../../../src/ai/skills/search.py) | DuckDB/Python cosine over lake skill embeddings |
+| Compose | `SKILLS_BACKEND=s3` default; optional `dapp_skills` volume for local fallback |
 
 ### Switch to S3
 
 1. Ensure lake S3 is reachable (`LAKE_S3_ENDPOINT`, `LAKE_S3_ACCESS_KEY`, `LAKE_S3_SECRET_KEY`, `LAKE_S3_BUCKET`; optional `LAKE_S3_REGION`, `LAKE_S3_PATH_STYLE`). See [dapp-private-lake](../dapp-private-lake/SKILL.md).
-2. Set `SKILLS_BACKEND=s3` on `dapp-api` (compose/env). Optionally set `HERMES_INSTANCE_ID` (default `default`). Leave unset or `local` until the lake is configured.
+2. Default is `SKILLS_BACKEND=s3`. Optionally set `HERMES_INSTANCE_ID` (default `default`). Use `local` + `SKILLS_ROOT` only for offline/dev.
 3. Restart `dapp-api`. HTTP `/skills` contract is unchanged.
 4. Misconfigured S3 → `SkillsStoreError` → HTTP **`503`** (same path as missing `SKILLS_ROOT`).
 
@@ -47,7 +47,7 @@ Router: [`src/api/routes/skills.py`](../../../src/api/routes/skills.py), mounted
 |--------|------|---------|
 | `GET` | `/skills` | List `name` + `description` (frontmatter) |
 | `GET` | `/skills/search` | Semantic search → `name`, `description`, `score` (register before `/{name}`) |
-| `POST` | `/skills/reindex` | Rebuild `embeddings.skills` from the store |
+| `POST` | `/skills/reindex` | Rebuild lake skill embeddings from the store |
 | `GET` | `/skills/download?all=true` | Zip of entire skills tree (`skills.zip`); empty store → valid empty zip (no skill dirs). Without `all=true` → `400` (per-skill is `/skills/{name}/download`). Register before `/{name}`. |
 | `GET` | `/skills/{name}` | JSON `{name, description, files}` |
 | `GET` | `/skills/{name}/download` | Zip of the skill package |
@@ -56,7 +56,7 @@ Router: [`src/api/routes/skills.py`](../../../src/api/routes/skills.py), mounted
 
 ### Search index sync
 
-On upsert, embed `name` + frontmatter description + truncated `SKILL.md` body (cap ~8k chars) into `embeddings.skills`. On delete, remove that row. Optional `POST /skills/reindex` rebuilds from the store. Search is **not** part of `/memory/search`.
+On upsert, embed `name` + frontmatter description + truncated `SKILL.md` body (cap ~8k chars) into `skills/_embeddings/`. On delete, remove that object. Optional `POST /skills/reindex` rebuilds from the store. Search is **not** part of `/memory/search`.
 
 ### Validation
 

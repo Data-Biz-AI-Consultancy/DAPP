@@ -1,1 +1,1 @@
-"""AI workloads: connectors, memory jobs, and VectorDB schema (`vectordb/`)."""
+"""AI workloads: connectors, lake-backed memory/state/soul/skills, embeddings."""

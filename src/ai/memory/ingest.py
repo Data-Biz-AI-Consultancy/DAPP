@@ -1,19 +1,17 @@
-"""HTTP agent memory ingest → staging.agent_memories (+ optional embed)."""
+"""HTTP agent memory ingest → lake staging (+ optional embed)."""
 
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import time
 from typing import Any, Mapping
 
-from sqlalchemy import text
-
-from src.ai.memory.embeddings import encode_texts, to_pgvector
+from src.ai.memory.embeddings import encode_texts
 from src.ai.memory.errors import EmbeddingDimError, MemoryStoreError
+from src.ai.memory.lake_store import get_memory_store
 from src.ai.memory.sources import staging_metadata
-from src.utils.db_clients import get_vector_db_engine
+from src.lake.errors import LakeNotConfiguredError
 
 logger = logging.getLogger("dapp.memory.ingest")
 
@@ -36,7 +34,7 @@ def ingest_memories(
     ingested_by: str | None = None,
     ingested_by_name: str | None = None,
 ) -> dict:
-    """Upsert agent memories into staging; optionally embed immediately."""
+    """Upsert agent memories into lake staging; optionally embed immediately."""
     prepared = _prepare_items(
         items,
         default_ingested_by=ingested_by,
@@ -46,17 +44,15 @@ def ingest_memories(
         raise MemoryStoreError("No valid memory items to ingest")
 
     started = time.perf_counter()
-    engine = get_vector_db_engine()
+    store = get_memory_store()
     ingested = 0
     embedded = 0
     try:
-        with engine.connect() as conn:
-            with conn.begin():
-                for item in prepared:
-                    _upsert_staging(conn, item)
-                    ingested += 1
-                if embed:
-                    embedded = _embed_prepared(conn, prepared)
+        for item in prepared:
+            store.put_staging(item)
+            ingested += 1
+        if embed:
+            embedded = _embed_prepared(store, prepared)
         return {
             "status": "success",
             "detail": f"Ingested {ingested} memories"
@@ -65,13 +61,11 @@ def ingest_memories(
             "embedded": embedded if embed else 0,
             "duration_seconds": round(time.perf_counter() - started, 3),
         }
-    except (MemoryStoreError, EmbeddingDimError):
+    except (MemoryStoreError, EmbeddingDimError, LakeNotConfiguredError):
         raise
     except Exception as exc:
         logger.warning("memory ingest failed: %s", type(exc).__name__)
         raise MemoryStoreError("Memory ingest failed") from exc
-    finally:
-        engine.dispose()
 
 
 def _prepare_items(
@@ -126,6 +120,7 @@ def _prepare_items(
                 "ingested_by": actor_id,
                 "ingested_by_name": actor_name,
                 "content_hash": digest,
+                "processed": 0,
             }
         )
     return prepared
@@ -147,46 +142,7 @@ def _optional_str(value: Any, *, max_len: int) -> str | None:
     return text_value[:max_len]
 
 
-def _upsert_staging(conn, item: dict[str, Any]) -> None:
-    conn.execute(
-        text(
-            """
-            INSERT INTO staging.agent_memories (
-                id, title, content, cleaned_content, category, metadata,
-                ingested_by, ingested_by_name, content_hash, processed
-            )
-            VALUES (
-                :id, :title, :content, :cleaned_content, :category,
-                CAST(:metadata AS jsonb), :ingested_by, :ingested_by_name,
-                :content_hash, 0
-            )
-            ON CONFLICT (content_hash) DO UPDATE SET
-                id = EXCLUDED.id,
-                title = EXCLUDED.title,
-                content = EXCLUDED.content,
-                cleaned_content = EXCLUDED.cleaned_content,
-                category = EXCLUDED.category,
-                metadata = EXCLUDED.metadata,
-                ingested_by = EXCLUDED.ingested_by,
-                ingested_by_name = EXCLUDED.ingested_by_name,
-                processed = 0
-            """
-        ),
-        {
-            "id": item["id"],
-            "title": item["title"],
-            "content": item["content"],
-            "cleaned_content": item["cleaned_content"],
-            "category": item["category"],
-            "metadata": json.dumps(item["metadata"]),
-            "ingested_by": item["ingested_by"],
-            "ingested_by_name": item["ingested_by_name"],
-            "content_hash": item["content_hash"],
-        },
-    )
-
-
-def _embed_prepared(conn, prepared: list[dict[str, Any]]) -> int:
+def _embed_prepared(store, prepared: list[dict[str, Any]]) -> int:
     texts = []
     for item in prepared:
         title = item.get("title") or ""
@@ -200,16 +156,8 @@ def _embed_prepared(conn, prepared: list[dict[str, Any]]) -> int:
         raise MemoryStoreError("Embedder returned an unexpected number of vectors")
 
     count = 0
-    for item, vector in zip(prepared, vectors):
-        row = {
-            "content_hash": item["content_hash"],
-            "id": item["id"],
-            "title": item["title"],
-            "category": item["category"],
-            "ingested_by": item["ingested_by"],
-            "ingested_by_name": item["ingested_by_name"],
-        }
-        meta = staging_metadata(AGENT_SOURCE, row)
+    for item, vector, content in zip(prepared, vectors, texts):
+        meta = staging_metadata(AGENT_SOURCE, item)
         extra = item.get("metadata") or {}
         if isinstance(extra, dict):
             for key, value in extra.items():
@@ -219,39 +167,15 @@ def _embed_prepared(conn, prepared: list[dict[str, Any]]) -> int:
                     meta[key] = value
                 else:
                     meta[key] = str(value)
-        content = texts[count]
-        conn.execute(
-            text(
-                """
-                INSERT INTO embeddings.agent_memories (id, content, metadata, embedding)
-                VALUES (
-                    :id,
-                    :content,
-                    CAST(:metadata AS jsonb),
-                    CAST(:embedding AS extensions.vector)
-                )
-                ON CONFLICT (id) DO UPDATE SET
-                    content = EXCLUDED.content,
-                    metadata = EXCLUDED.metadata,
-                    embedding = EXCLUDED.embedding
-                """
-            ),
+        store.put_embedding(
+            AGENT_SOURCE,
             {
                 "id": item["content_hash"],
                 "content": content,
-                "metadata": json.dumps(meta),
-                "embedding": to_pgvector(vector),
+                "metadata": meta,
+                "embedding": vector,
             },
         )
-        conn.execute(
-            text(
-                """
-                UPDATE staging.agent_memories
-                SET processed = 1
-                WHERE content_hash = :content_hash
-                """
-            ),
-            {"content_hash": item["content_hash"]},
-        )
+        store.mark_staging_processed(item["content_hash"])
         count += 1
     return count

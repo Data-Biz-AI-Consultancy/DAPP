@@ -8,7 +8,7 @@ _URL_RE = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://\S+")
 
 
 class MemoryStoreError(RuntimeError):
-    """VectorDB operation failed. The message is safe to return to callers."""
+    """Memory store operation failed. The message is safe to return to callers."""
 
 
 class UnknownSourceError(ValueError):
@@ -25,10 +25,6 @@ class ExportFormatError(ValueError):
 
 class EmbeddingDimError(ValueError):
     """Encoder returned a vector that is not 768-dimensional."""
-
-
-class LlmNotConfiguredError(RuntimeError):
-    """OPENAI_API_KEY (or equivalent) is missing for LLM memory jobs."""
 
 
 def redact(value: object) -> str:

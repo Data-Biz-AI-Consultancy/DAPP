@@ -8,11 +8,32 @@ import os
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+# Default agent planes to in-process stores (no lake / no Postgres).
+os.environ.setdefault("MEMORY_BACKEND", "memory")
+os.environ.setdefault("CONFIG_SOUL_BACKEND", "memory")
+os.environ.setdefault("STATE_KV_BACKEND", "memory")
 
 import pytest
 from fastapi.testclient import TestClient
 
 from src.api.main import app
+from src.ai.config.factory import clear_soul_store_cache
+from src.ai.memory.lake_store import clear_memory_store_cache
+from src.ai.skills.index import use_memory_index
+from src.ai.state.factory import clear_agent_kv_store_cache
+
+
+@pytest.fixture(autouse=True)
+def _reset_agent_stores():
+    clear_soul_store_cache()
+    clear_agent_kv_store_cache()
+    clear_memory_store_cache()
+    use_memory_index(True)
+    yield
+    clear_soul_store_cache()
+    clear_agent_kv_store_cache()
+    clear_memory_store_cache()
+    use_memory_index(True)
 
 
 @pytest.fixture

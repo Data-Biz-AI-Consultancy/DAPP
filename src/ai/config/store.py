@@ -1,14 +1,12 @@
-"""Durable agent soul store — Postgres ``config.soul`` + in-memory tests."""
+"""Durable agent soul store — lake ``hermes/{id}/config/soul.json`` + in-memory tests."""
 
 from __future__ import annotations
 
 import json
 import logging
 import threading
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Protocol
-
-from sqlalchemy import text
 
 from src.ai.config.errors import (
     ConfigNotFoundError,
@@ -16,7 +14,9 @@ from src.ai.config.errors import (
     ConfigValidationError,
 )
 from src.ai.config.validation import validate_instance_id, validate_soul_payload
-from src.utils.db_clients import get_vector_db_engine
+from src.ai.hermes_layout import soul_key
+from src.lake.errors import LakeNotConfiguredError
+from src.utils import lake_s3
 
 logger = logging.getLogger("dapp.config.soul")
 
@@ -25,16 +25,12 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _json_param(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False)
-
-
-def _row_to_dict(row: Any) -> dict[str, Any]:
-    return {
-        "instance_id": row["instance_id"],
-        "payload": row["payload"],
-        "updated_at": row["updated_at"],
-    }
+def _json_default(value: Any) -> Any:
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 
 
 class SoulStore(Protocol):
@@ -45,38 +41,36 @@ class SoulStore(Protocol):
     ) -> dict[str, Any]: ...
 
 
-class PostgresSoulStore:
-    """Postgres-backed store on the memories VectorDB (DATABASE_URL)."""
+class LakeSoulStore:
+    """Lake-backed soul at ``hermes/{instance}/config/soul.json``."""
 
     def get(self, instance_id: str | None = None) -> dict[str, Any]:
         iid = validate_instance_id(instance_id)
-        engine = get_vector_db_engine()
+        key = soul_key(iid)
+        if not lake_s3.lake_configured():
+            raise ConfigStoreError(
+                "Private lake S3 is not configured for soul store"
+            )
         try:
-            with engine.connect() as conn:
-                row = (
-                    conn.execute(
-                        text(
-                            """
-                            SELECT instance_id, payload, updated_at
-                            FROM config.soul
-                            WHERE instance_id = :instance_id
-                            """
-                        ),
-                        {"instance_id": iid},
-                    )
-                    .mappings()
-                    .first()
-                )
-            if row is None:
-                raise ConfigNotFoundError(f"soul not found for instance: {iid}")
-            return _row_to_dict(row)
-        except (ConfigValidationError, ConfigNotFoundError):
-            raise
+            raw, _ = lake_s3.get_bytes(key)
+        except lake_s3.LakeObjectNotFoundError as exc:
+            raise ConfigNotFoundError(f"soul not found for instance: {iid}") from exc
+        except lake_s3.LakeNotConfiguredError as exc:
+            raise ConfigStoreError(str(exc)) from exc
         except Exception as exc:
             logger.warning("soul get failed: %s", type(exc).__name__)
             raise ConfigStoreError("Soul get failed") from exc
-        finally:
-            engine.dispose()
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ConfigStoreError("Soul object is not valid JSON") from exc
+        if not isinstance(data, dict):
+            raise ConfigStoreError("Soul object must be a JSON object")
+        return {
+            "instance_id": data.get("instance_id") or iid,
+            "payload": data.get("payload"),
+            "updated_at": data.get("updated_at"),
+        }
 
     def put(
         self, payload: dict[str, Any], instance_id: str | None = None
@@ -84,41 +78,37 @@ class PostgresSoulStore:
         iid = validate_instance_id(instance_id)
         body = validate_soul_payload(payload)
         now = _utcnow()
-        engine = get_vector_db_engine()
+        entry = {
+            "instance_id": iid,
+            "payload": body,
+            "updated_at": now.isoformat(),
+        }
+        if not lake_s3.lake_configured():
+            raise ConfigStoreError(
+                "Private lake S3 is not configured for soul store"
+            )
         try:
-            with engine.connect() as conn:
-                with conn.begin():
-                    row = conn.execute(
-                        text(
-                            """
-                            INSERT INTO config.soul
-                                (instance_id, payload, updated_at)
-                            VALUES
-                                (:instance_id, CAST(:payload AS jsonb), :updated_at)
-                            ON CONFLICT (instance_id) DO UPDATE SET
-                                payload = EXCLUDED.payload,
-                                updated_at = EXCLUDED.updated_at
-                            RETURNING instance_id, payload, updated_at
-                            """
-                        ),
-                        {
-                            "instance_id": iid,
-                            "payload": _json_param(body),
-                            "updated_at": now,
-                        },
-                    ).mappings().one()
-            return _row_to_dict(row)
-        except (ConfigValidationError, ConfigNotFoundError):
-            raise
+            lake_s3.put_bytes(
+                soul_key(iid),
+                json.dumps(entry, ensure_ascii=False, default=_json_default).encode(
+                    "utf-8"
+                ),
+                content_type="application/json",
+            )
+        except (LakeNotConfiguredError, lake_s3.LakeNotConfiguredError) as exc:
+            raise ConfigStoreError(str(exc)) from exc
         except Exception as exc:
             logger.warning("soul put failed: %s", type(exc).__name__)
             raise ConfigStoreError("Soul put failed") from exc
-        finally:
-            engine.dispose()
+        return {
+            "instance_id": iid,
+            "payload": body,
+            "updated_at": now,
+        }
 
 
 class InMemorySoulStore:
-    """Process-local store for unit / API tests (no Postgres)."""
+    """Process-local store for unit / API tests (no lake)."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()

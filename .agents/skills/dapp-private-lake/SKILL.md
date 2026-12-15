@@ -16,8 +16,8 @@ Privately owned object lake beside MotherDuck for sensitive tabular data, Hermes
 | Zone | Prefix | Role |
 |------|--------|------|
 | **1 — Iceberg warehouse** | `warehouse/` | Open tabular warehouse that **extends** MotherDuck (durable Iceberg on SeaweedFS/R2/S3). Query via **DAPP-mediated DuckDB/PyIceberg** on `/lake/query` first (not native MotherDuck Iceberg attach yet). `LAKEKEEPER_URL` is optional catalog stub. |
-| **2 — Hermes agents** | `hermes/{instance_id}/…` | Instance backups (`backups/{ts}/…`), VectorDB dumps (`memories/{ts}/…`), **and** live/versioned skills (`skills/{name}/…` when `SKILLS_BACKEND=s3`). HTTP stay on `/skills` and `/memory/*`. |
-| **3 — Landing** | `raw/` | Schema-free sensitive blobs before promotion (CSV/PDF/exports). Not Hermes tarballs; not Iceberg tables. |
+| **2 — Hermes agents** | `hermes/{instance_id}/…` | Live agent planes (`config/`, `state/`, `memories/`, `skills/`), park-only uploads (`backups/{ts}/`). HTTP stays on `/skills`, `/memory/*`, `/state`, `/config`, `/backup`. |
+| **3 — Landing** | `raw/` | Schema-free sensitive blobs before promotion (CSV/PDF/exports), including OLAP offload under `raw/olap-offload/{ts}/`. Not Hermes tarballs; not Iceberg tables. |
 
 ### Object layout
 
@@ -26,11 +26,15 @@ s3://dapp-private/
   warehouse/                              # Zone 1 — Iceberg (MotherDuck extension)
   hermes/
     {instance_id}/
-      backups/{ts}/opt-data.tar.zst + manifest.json
-      memories/{ts}/…
-      skills/{name}/…                     # live SkillsStore when SKILLS_BACKEND=s3
-                                          # (+ optional versioned archives)
-  raw/...                                 # Zone 3 — landing
+      config/soul.json
+      state/{namespace}/{key}.json
+      memories/{staging|embeddings|facts|events}/…
+      skills/{name}/…                     # live SkillsStore (SKILLS_BACKEND=s3 default)
+      skills/_embeddings/{name}.json
+      backups/{ts}/…                      # external park-only uploads
+  raw/
+    olap-offload/{ts}/…                   # Zone 3 — MotherDuck offload (POST /run/offload)
+    ...                                   # other landing keys
 ```
 
 Skills are a **Hermes subset**, not a sibling top-level zone. Live packages under `hermes/{HERMES_INSTANCE_ID}/skills/{name}/` (default instance `default`) are owned by [dapp-skills](../dapp-skills/SKILL.md) (`S3SkillsStore`). Do not invent a parallel skill registry on `/lake`.
@@ -44,7 +48,7 @@ Skills are a **Hermes subset**, not a sibling top-level zone. Live packages unde
 | `LAKE_S3_BUCKET` | Bucket name (default intent `dapp-private`) |
 | `LAKE_S3_REGION` | Region string (R2 often `auto`; SeaweedFS often `us-east-1`) |
 | `LAKE_S3_PATH_STYLE` | Path-style addressing (`true` for SeaweedFS S3 gateway; R2 may differ) |
-| `SKILLS_BACKEND` | `local` (default) or `s3` — see [dapp-skills](../dapp-skills/SKILL.md) |
+| `SKILLS_BACKEND` | `s3` (default) or `local` — see [dapp-skills](../dapp-skills/SKILL.md) |
 | `HERMES_INSTANCE_ID` | Hermes path segment for backups/memories/skills (default `default`) |
 | `LAKEKEEPER_URL` | Phase 1 Iceberg REST catalog (optional until Zone 1 is up) |
 
@@ -109,13 +113,10 @@ Router: [`src/api/routes/lake.py`](../../../src/api/routes/lake.py) → thin ops
 | Method | Path | Notes |
 |--------|------|--------|
 | `GET` | `/lake/health` | S3 / Lakekeeper readiness (no secrets) |
-| `POST` | `/lake/backups` | Multipart: `instance_id`, `kind=hermes\|vectordb\|dapp`, `archive`, optional `manifest`. `hermes`/`dapp` → `backups/{ts}/`; `vectordb` → `memories/{ts}/` |
-| `GET` | `/lake/backups` | List prefixes; optional `instance_id`, `kind` |
-| `POST`/`PUT` | `/lake/objects` | Multipart put under `raw/{key}` |
+| `PUT` | `/lake/objects` | Multipart put under `raw/{key}` (POST multipart removed) |
 | `POST` | `/lake/objects/json` | JSON put (`content_base64` or `content_text`) |
 | `GET` | `/lake/objects` | List under `raw/` (+ optional `prefix`) |
 | `GET` | `/lake/objects/{key}` | Download landing object |
-| `GET` | `/lake/query` | Query readiness when S3 configured |
 | `POST` | `/lake/query` | Read-only DuckDB SQL (`SELECT`/`WITH`) against lake S3; Iceberg optional |
 
 ### Smoke
@@ -125,30 +126,34 @@ curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/lake/health
 curl -H "X-API-Key: $DAPP_API_KEY" "http://localhost:8000/lake/objects?prefix="
 ```
 
-## Hermes backups
+## Hermes park uploads (OpenAPI **AI**)
 
-- Source of truth for instance restore: Hermes `/opt/data` (e.g. la-passione `hermes_data` volume).
-- Upload **via DAPP HTTP only** (`POST /lake/backups`) — Hermes cron/clients hold `DAPP_API_KEY`, not bucket keys.
-- Artifact pair: compressed `opt-data` archive + `manifest.json` (instance id, timestamp, kind).
-- VectorDB dumps: `kind=vectordb` → `hermes/{id}/memories/{ts}/`; live VectorDB remains [`/memory/*`](../dapp-vector-memory/SKILL.md).
-- **DAPP export archive**: `POST /backup/create` assembles soul + memory JSONL + state KV + skills zip and uploads with `kind=dapp` → same `hermes/{id}/backups/{ts}/` zone (archive `dapp-backup.zip` + `manifest.json` with sha256 checksums). Implementation: [`src/ai/backup/`](../../../src/ai/backup/). **Server restore (`POST /backup/restore`) is OUT OF SCOPE** — clients Clone from the export (see root [README](../../../README.md)).
+Park-only uploads are on `/backup` (OpenAPI **AI**, not Lake). Object keys stay under `hermes/{id}/…` on the lake. Clone/export a Hermes instance via per-plane AI surfaces (`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`) — there is no bundled snapshot route.
+
+| Method | Path | Notes |
+|--------|------|--------|
+| `POST` | `/backup` | Multipart park-only: `instance_id`, `kind=hermes` or legacy `vectordb` park (**reject `kind=dapp`**), `archive`, optional `manifest` |
+| `GET` | `/backup` | List prefixes; optional `instance_id`, `kind` |
+
+- External park-only uploads: `POST /backup` with `kind=hermes` or legacy `kind=vectordb` (dump parking only). **`kind=dapp` is rejected.**
+- Live memories/state/soul/skills are lake subsets under `hermes/{id}/…` — see [dapp-lake-memory](../dapp-lake-memory/SKILL.md).
 
 ## MotherDuck + Iceberg (Zone 1)
 
-- MotherDuck stays the managed OLAP compute/control plane for existing [`/run/*`](../dapp-motherduck-olap/SKILL.md) pipelines (`src/olap/`). **`/run/*` is unchanged.**
+- MotherDuck stays the managed OLAP compute/control plane for existing [`/run/*`](../dapp-motherduck-olap/SKILL.md) pipelines (`src/olap/`).
+- **Offload** (`POST /run/offload`) copies MotherDuck tables into the lake landing zone `raw/olap-offload/{ts}/` (Parquet/JSONL). This is **not** Hermes park-upload (`POST /backup`) and **not** ops-Postgres reverse ETL.
 - Iceberg on `warehouse/` is the **owned storage extension** for private/portable tables.
 - **Locked bridge:** DAPP-mediated DuckDB (httpfs / optional iceberg extension) on `/lake/query`. Native MotherDuck Iceberg attach is a later option, not required for Phase 1.
 - Object store: **SeaweedFS** in local/production compose (`dapp-seaweed`, volume `dapp_seaweed_data`, endpoint `http://dapp-seaweed:9000`). Swap to Cloudflare R2 / AWS S3 by changing `LAKE_S3_*` only. App stays generic S3 (path-style boto3).
 - `LAKEKEEPER_URL`: optional Iceberg REST catalog stub (Lakekeeper not started in default compose — avoids CI/Postgres coupling). Warehouse keys still use `warehouse/`.
 - Promotion path: curated `raw/` → Iceberg tables (manual or small job); do not dual-write OLAP unless explicitly decided.
 
-### Hermes memory kinds
+### Park-upload kinds (`POST /backup`)
 
 | `kind` | Prefix | Source |
 |--------|--------|--------|
-| `hermes` | `hermes/{id}/backups/{ts}/` | Hermes `/opt/data` instance restore units |
-| `dapp` | `hermes/{id}/backups/{ts}/` | DAPP export zip from `POST /backup/create` (soul/memory/state/skills); path shares `backups/` with hermes |
-| `vectordb` | `hermes/{id}/memories/{ts}/` | DAPP VectorDB dumps (`pg_dump` / exports); list also accepts `backups/vectordb/` |
+| `hermes` | `hermes/{id}/backups/{ts}/` | External Hermes `/opt/data` archives |
+| `vectordb` (legacy park kind) | `hermes/{id}/memories/{ts}/` | External dump parking only — not a live memory store |
 
 ## Hard rules
 

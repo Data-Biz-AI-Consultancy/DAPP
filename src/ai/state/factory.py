@@ -1,11 +1,11 @@
-"""Agent KV store factory — Postgres by default; in-memory for tests."""
+"""Agent KV store factory — lake by default; in-memory for tests."""
 
 from __future__ import annotations
 
 import os
 from functools import lru_cache
 
-from src.ai.state.store import AgentKvStore, InMemoryAgentKvStore, PostgresAgentKvStore
+from src.ai.state.store import AgentKvStore, InMemoryAgentKvStore, LakeAgentKvStore
 
 
 @lru_cache(maxsize=1)
@@ -13,15 +13,17 @@ def get_agent_kv_store() -> AgentKvStore:
     """Return the configured AgentKvStore.
 
     ``STATE_KV_BACKEND=memory`` selects the in-memory store (tests).
-    Default is Postgres via ``DATABASE_URL`` / ``get_vector_db_engine``.
+    Default is lake via ``hermes/{instance}/state/{namespace}/{key}.json``.
     """
-    backend = os.getenv("STATE_KV_BACKEND", "postgres").strip().lower() or "postgres"
+    backend = os.getenv("STATE_KV_BACKEND", "lake").strip().lower() or "lake"
     if backend == "memory":
         return InMemoryAgentKvStore()
+    if backend in ("lake", "s3"):
+        return LakeAgentKvStore()
     if backend in ("postgres", "pg", "db"):
-        return PostgresAgentKvStore()
+        return LakeAgentKvStore()
     raise RuntimeError(
-        f"Unknown STATE_KV_BACKEND '{backend}' (expected 'postgres' or 'memory')"
+        f"Unknown STATE_KV_BACKEND '{backend}' (expected 'lake' or 'memory')"
     )
 
 

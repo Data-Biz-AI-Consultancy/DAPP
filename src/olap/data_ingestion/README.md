@@ -18,4 +18,4 @@ All MotherDuck **ingest** scripts live here. n8n / callers trigger them via auth
 Notion / Substack for AI/RAG staging live under [`../../ai/connectors/`](../../ai/connectors/) as **CLI only** — **not** MotherDuck and not HTTP.
 | `schema_sync.py` | Shared Postgres→MotherDuck table sync helper |
 
-Transforms after ingest: [`../dbt/`](../dbt/) (dbt is OLAP-only). Reverse ETL: [`../reverse_etl.py`](../reverse_etl.py).
+Transforms after ingest: [`../dbt/`](../dbt/) (dbt is OLAP-only). Lake offload: [`../offload.py`](../offload.py) (`POST /run/offload`). Legacy Postgres reverse ETL CLI: [`../reverse_etl.py`](../reverse_etl.py).

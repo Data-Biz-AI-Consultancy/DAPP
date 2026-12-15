@@ -250,17 +250,17 @@ def test_validate_slug_and_ttl_helpers():
         validate_value_size(object())
 
 
-def test_factory_selects_memory_and_postgres(monkeypatch):
+def test_factory_selects_memory_and_lake(monkeypatch):
     from src.ai.state import factory
-    from src.ai.state.store import InMemoryAgentKvStore, PostgresAgentKvStore
+    from src.ai.state.store import InMemoryAgentKvStore, LakeAgentKvStore
 
     factory.clear_agent_kv_store_cache()
     monkeypatch.setenv("STATE_KV_BACKEND", "memory")
     assert isinstance(factory.get_agent_kv_store(), InMemoryAgentKvStore)
 
     factory.clear_agent_kv_store_cache()
-    monkeypatch.setenv("STATE_KV_BACKEND", "postgres")
-    assert isinstance(factory.get_agent_kv_store(), PostgresAgentKvStore)
+    monkeypatch.setenv("STATE_KV_BACKEND", "lake")
+    assert isinstance(factory.get_agent_kv_store(), LakeAgentKvStore)
 
     factory.clear_agent_kv_store_cache()
     monkeypatch.setenv("STATE_KV_BACKEND", "weird")
@@ -269,165 +269,58 @@ def test_factory_selects_memory_and_postgres(monkeypatch):
     factory.clear_agent_kv_store_cache()
 
 
-def test_postgres_store_put_get_delete_list(monkeypatch):
-    from datetime import datetime, timezone
-    from unittest.mock import MagicMock
+def test_lake_store_put_get_delete_list(monkeypatch):
+    from src.ai.state.store import LakeAgentKvStore
 
-    from src.ai.state.store import PostgresAgentKvStore
+    stored: dict[str, bytes] = {}
 
-    now = datetime.now(timezone.utc)
-    put_row = {
-        "namespace": "ns",
-        "key": "k1",
-        "value": {"ok": True},
-        "updated_at": now,
-        "expires_at": None,
-    }
-    get_row = dict(put_row)
-    list_rows = [
-        {
-            "namespace": "ns",
-            "key": "k1",
-            "updated_at": now,
-            "expires_at": None,
+    def fake_put(key, body, *, content_type="application/octet-stream", metadata=None):
+        stored[key] = body
+        return key
+
+    def fake_get(key):
+        if key not in stored:
+            from src.utils.lake_s3 import LakeObjectNotFoundError
+
+            raise LakeObjectNotFoundError(key)
+        return stored[key], {"content_type": "application/json"}
+
+    def fake_list(prefix, *, max_keys=1000, continuation_token=None, delimiter=None):
+        objects = [
+            {"key": k, "size": len(v)}
+            for k, v in stored.items()
+            if k.startswith(prefix)
+        ]
+        return {
+            "objects": objects,
+            "prefix": prefix,
+            "is_truncated": False,
+            "next_continuation_token": None,
+            "common_prefixes": [],
         }
-    ]
 
-    conn = MagicMock()
-    # put → one(); get → first(); delete → rowcount; list → delete then all()
-    execute_results = [
-        MagicMock(**{"mappings.return_value.one.return_value": put_row}),
-        MagicMock(**{"mappings.return_value.first.return_value": get_row}),
-        MagicMock(rowcount=1),
-        MagicMock(),  # expired cleanup delete
-        MagicMock(**{"mappings.return_value.all.return_value": list_rows}),
-    ]
-    conn.execute.side_effect = execute_results
+    def fake_head(key):
+        return {"key": key} if key in stored else None
 
-    engine = MagicMock()
-    engine.connect.return_value.__enter__.return_value = conn
-    engine.connect.return_value.__exit__.return_value = None
-    # begin() used as context manager on the connection
-    begin_cm = MagicMock()
-    begin_cm.__enter__.return_value = None
-    begin_cm.__exit__.return_value = None
-    conn.begin.return_value = begin_cm
+    def fake_delete(key):
+        stored.pop(key, None)
 
-    monkeypatch.setattr(
-        "src.ai.state.store.get_vector_db_engine", lambda: engine
-    )
+    monkeypatch.setattr("src.ai.state.store.lake_s3.lake_configured", lambda: True)
+    monkeypatch.setattr("src.ai.state.store.lake_s3.put_bytes", fake_put)
+    monkeypatch.setattr("src.ai.state.store.lake_s3.get_bytes", fake_get)
+    monkeypatch.setattr("src.ai.state.store.lake_s3.list_keys", fake_list)
+    monkeypatch.setattr("src.ai.state.store.lake_s3.head_key", fake_head)
+    monkeypatch.setattr("src.ai.state.store.lake_s3.delete_key", fake_delete)
 
-    store = PostgresAgentKvStore()
+    store = LakeAgentKvStore()
     put = store.put("ns", "k1", {"ok": True})
     assert put["value"] == {"ok": True}
-
     got = store.get("ns", "k1")
     assert got["key"] == "k1"
-
+    listed = store.list_keys("ns")
+    assert len(listed) == 1
     deleted = store.delete("ns", "k1")
     assert deleted["deleted"] is True
-
-    listed = store.list_keys("ns")
-    assert listed == [
-        {
-            "namespace": "ns",
-            "key": "k1",
-            "updated_at": now,
-            "expires_at": None,
-        }
-    ]
-
-
-def test_postgres_store_export_all(monkeypatch):
-    from datetime import datetime, timezone
-    from unittest.mock import MagicMock
-
-    from src.ai.state.store import PostgresAgentKvStore
-
-    now = datetime.now(timezone.utc)
-    export_rows = [
-        {
-            "namespace": "ns-a",
-            "key": "k1",
-            "value": {"ok": True},
-            "updated_at": now,
-            "expires_at": None,
-        },
-        {
-            "namespace": "ns-b",
-            "key": "k2",
-            "value": 2,
-            "updated_at": now,
-            "expires_at": None,
-        },
-    ]
-    filtered_rows = [export_rows[0]]
-
-    conn = MagicMock()
-    conn.execute.side_effect = [
-        MagicMock(),  # global expired cleanup
-        MagicMock(**{"mappings.return_value.all.return_value": export_rows}),
-        MagicMock(),  # namespace expired cleanup
-        MagicMock(**{"mappings.return_value.all.return_value": filtered_rows}),
-    ]
-    begin_cm = MagicMock()
-    begin_cm.__enter__.return_value = None
-    begin_cm.__exit__.return_value = None
-    conn.begin.return_value = begin_cm
-    engine = MagicMock()
-    engine.connect.return_value.__enter__.return_value = conn
-    engine.connect.return_value.__exit__.return_value = None
-    monkeypatch.setattr(
-        "src.ai.state.store.get_vector_db_engine", lambda: engine
-    )
-
-    store = PostgresAgentKvStore()
-    all_rows = store.export_all()
-    assert len(all_rows) == 2
-    assert all_rows[0]["value"] == {"ok": True}
-
-    filtered = store.export_all("ns-a")
-    assert len(filtered) == 1
-    assert filtered[0]["namespace"] == "ns-a"
-    assert conn.execute.call_count == 4
-
-
-def test_postgres_store_get_lazy_deletes_expired(monkeypatch):
-    from datetime import datetime, timedelta, timezone
-    from unittest.mock import MagicMock
-
-    from src.ai.state.errors import StateNotFoundError
-    from src.ai.state.store import PostgresAgentKvStore
-
-    expired = {
-        "namespace": "ns",
-        "key": "old",
-        "value": 1,
-        "updated_at": datetime.now(timezone.utc),
-        "expires_at": datetime.now(timezone.utc) - timedelta(seconds=1),
-    }
-    conn = MagicMock()
-    conn.execute.side_effect = [
-        MagicMock(**{"mappings.return_value.first.return_value": expired}),
-        MagicMock(rowcount=1),
-    ]
-    begin_cm = MagicMock()
-    begin_cm.__enter__.return_value = None
-    begin_cm.__exit__.return_value = None
-    conn.begin.return_value = begin_cm
-    engine = MagicMock()
-    engine.connect.return_value.__enter__.return_value = conn
-    engine.connect.return_value.__exit__.return_value = None
-    monkeypatch.setattr(
-        "src.ai.state.store.get_vector_db_engine", lambda: engine
-    )
-
-    store = PostgresAgentKvStore()
-    with pytest.raises(StateNotFoundError):
-        store.get("ns", "old")
-    assert conn.execute.call_count == 2
-    sql = str(conn.execute.call_args_list[1][0][0])
-    assert "DELETE FROM state.agent_kv" in sql
 
 
 def test_state_docs_contract():
@@ -445,12 +338,5 @@ def test_state_docs_contract():
     assert "/state/*" in auth
     assert "/state/export" in auth
 
-    vector = (
-        root / ".agents" / "skills" / "dapp-vector-memory" / "SKILL.md"
-    ).read_text(encoding="utf-8")
-    assert "state.agent_kv" in vector
-    assert "/state" in vector
-
     agents = (root / "AGENTS.md").read_text(encoding="utf-8")
     assert "/state" in agents
-    assert "state.agent_kv" in agents
