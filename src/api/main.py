@@ -21,34 +21,54 @@ _OWNERSHIP_DESC = (
     "Hermes AI planes → `/memory/*`, `/skills/*`, `/state/*`, `/config/*`, "
     "`POST|GET /backup` (AI); "
     "probes → `/healthz`, `/readyz` (health). "
-    "No lake↔MotherDuck backup plane. Paths stay stable for n8n."
+    "No lake↔MotherDuck backup plane. Clone Hermes via per-plane exports "
+    "(`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`); "
+    "park archives on `/backup`. Paths stay stable for n8n."
 )
 
 OPENAPI_TAGS = [
     {
         "name": "OLAP",
         "description": (
-            "MotherDuck control plane: ingest, transform, and lake offload "
-            "via `/run/*`."
+            "MotherDuck control plane under `/run/*`. Use for analytics/CRM "
+            "ingest, dbt-style transform, and MD→lake offload "
+            "(`POST /run/offload` → `raw/olap-offload/{ts}/`). "
+            "Requires `X-API-Key` or Bearer `DAPP_API_KEY`. "
+            "Not Hermes park-upload (`POST /backup`) and not generic lake object I/O "
+            "(`/lake/*`). Common errors: 401 missing/invalid key; 400 bad source; "
+            "503 lake not configured on offload."
         ),
     },
     {
         "name": "Lake",
         "description": (
-            "Private lake objects and ops via `/lake/*`: objects, query, "
-            "lake health probe (not Hermes durability — those are AI)."
+            "Private S3/R2 lake under `/lake/*`: landing-zone objects (`raw/`), "
+            "DuckDB SQL query, and lake config health. "
+            "Requires API key. Use for PII/sensitive tabular landing and ad-hoc "
+            "lake SQL — not Hermes memories/skills/state/soul (those are **AI**), "
+            "and not MotherDuck jobs (**OLAP**). "
+            "Common errors: 401; 400 validation; 404 missing object; "
+            "503 `LAKE_S3_*` not configured."
         ),
     },
     {
         "name": "AI",
         "description": (
-            "Hermes AI against the lake: `/memory/ingest|search|export`, "
-            "`/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`."
+            "Hermes agent planes on the lake under `hermes/{instance}/`: "
+            "`/memory/*` (ingest/search/export), `/skills/*`, `/state/*`, "
+            "`/config/soul`, and park-only `POST|GET /backup`. "
+            "Requires API key. Clone durability via per-plane exports; "
+            "do not use OLAP offload or lake object APIs for agent state. "
+            "Common errors: 401; 404 missing resource; 503 store/lake unavailable."
         ),
     },
     {
         "name": "health",
-        "description": "Liveness (`/healthz`) and readiness (`/readyz`) probes (no API key).",
+        "description": (
+            "Public probes (no API key): `GET /healthz` process liveness; "
+            "`GET /readyz` lake `LAKE_S3_*` configured (503 when not). "
+            "For authenticated lake connectivity detail use `GET /lake/health`."
+        ),
     },
 ]
 
@@ -76,15 +96,15 @@ def _openapi_tag_for_path(path: str) -> str | None:
 app = FastAPI(
     title="DAPP",
     description=(
-        "Headless data control plane: private lake (Hermes agent data + PII) "
-        "and MotherDuck OLAP.\n\n"
-        "Authenticate with `X-API-Key` or `Authorization: Bearer` using `DAPP_API_KEY` "
-        "(except `/healthz` and `/readyz`).\n\n"
+        "Headless data control plane for agents and n8n: private lake "
+        "(Hermes agent data + PII landing) and MotherDuck OLAP.\n\n"
+        "**Auth:** send `X-API-Key` or `Authorization: Bearer` with `DAPP_API_KEY` "
+        "on every route except `/healthz` and `/readyz` (401 otherwise).\n\n"
         f"{_OWNERSHIP_DESC}\n\n"
-        "OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** "
-        "(`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `/backup`), "
-        "**health** (`/healthz`, `/readyz`). "
-        "MCP and ML are not part of the active surface."
+        "Tags: **OLAP** `/run/*` · **Lake** `/lake/*` · **AI** "
+        "`/memory/*` `/skills/*` `/state/*` `/config/*` `/backup` · "
+        "**health** `/healthz` `/readyz`. "
+        "MCP and ML are retired (not on this surface)."
     ),
     version=os.getenv("DAPP_VERSION", "0.1.0"),
     openapi_tags=OPENAPI_TAGS,
@@ -157,9 +177,22 @@ async def log_requests(request: Request, call_next):
         raise
 
 
-@app.get("/healthz", tags=["health"])
+@app.get(
+    "/healthz",
+    tags=["health"],
+    summary="Liveness probe",
+)
 async def healthz():
-    """Liveness — process is up (no dependency checks)."""
+    """Process is up — no lake, MotherDuck, or auth checks.
+
+    **When to use:** Kubernetes/compose liveness or a cheap ping that the API
+    process is running. Prefer `/readyz` before calling lake/AI routes, and
+    `GET /lake/health` (API key) for authenticated lake config detail.
+
+    **Auth:** none.
+
+    **Success:** `{status, service, version}` with HTTP 200.
+    """
     return {
         "status": "ok",
         "service": "dapp",
@@ -167,9 +200,23 @@ async def healthz():
     }
 
 
-@app.get("/readyz", tags=["health"])
+@app.get(
+    "/readyz",
+    tags=["health"],
+    summary="Readiness probe (lake configured)",
+)
 async def readyz():
-    """Readiness — private lake S3 configured (and optionally reachable)."""
+    """True when private lake `LAKE_S3_*` settings are present and loadable.
+
+    **When to use:** Gate traffic before lake/AI/OLAP-offload work. Does not
+    prove MotherDuck connectivity. For richer lake flags use `GET /lake/health`
+    (requires API key).
+
+    **Auth:** none.
+
+    **Success:** `{status: ok, lake: configured, bucket}` · **503** when
+    `LAKE_S3_*` missing or lake settings unreachable.
+    """
     from src.utils import lake_s3
 
     if not lake_s3.lake_configured():

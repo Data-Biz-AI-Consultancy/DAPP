@@ -36,6 +36,8 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 
 OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`). Paths stay stable for n8n.
 
+Operations publish agent-oriented `summary` + `description` (auth, when-to-use vs related routes, key fields, success/errors, ownership). See [`src/api/main.py`](../../../src/api/main.py) `OPENAPI_TAGS` and route modules under [`src/api/routes/`](../../../src/api/routes/).
+
 ## Caller contract (n8n, CDB, others)
 
 1. **HTTP only** — no shared Postgres or MotherDuck credentials for DAPP-owned planes.

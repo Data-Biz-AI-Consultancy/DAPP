@@ -19,7 +19,16 @@ router = APIRouter()
     summary="List MotherDuck ingest sources",
 )
 async def list_ingest_sources() -> IngestSourcesResponse:
-    """Catalog of allowed ``source`` values for ``POST /run/ingest``."""
+    """Catalog of allowed ``source`` ids for ``POST /run/ingest``.
+
+    **Ownership:** OLAP (MotherDuck). **Auth:** API key required.
+
+    **When to use:** Before ingest — discover valid ``source`` values and short
+    descriptions. Prefer this over guessing source ids.
+
+    **Success:** ``{sources: [{source, description, dataset?}]}``.
+    **Errors:** 401 missing/invalid key.
+    """
     sources = [
         IngestSourceInfo(
             source=source_id,
@@ -37,7 +46,22 @@ async def list_ingest_sources() -> IngestSourcesResponse:
     summary="Run one MotherDuck ingest",
 )
 async def ingest(body: IngestRequest) -> PipelineRunResponse:
-    """Run a single MotherDuck ingest selected by ``source``."""
+    """Run a single dlt ingest into MotherDuck, selected by ``source``.
+
+    **Ownership:** OLAP (MotherDuck). **Auth:** API key required.
+
+    **When to use:** Sync one analytics/CRM source into MD. Call
+    ``GET /run/ingest/sources`` first. For warehouse reshaping after ingest use
+    ``POST /run/transform``. To copy MD tables onto the lake use
+    ``POST /run/offload`` (not this route).
+
+    **Body:** ``source`` (required), optional ``table`` scope, optional
+    ``options`` map (per-source knobs).
+
+    **Success:** ``PipelineRunResponse`` (status, pipeline, duration, stdout/stderr).
+    **Errors:** 401; 400 unknown/invalid source; pipeline failures surface in
+    response status/stderr (not a separate Hermes plane).
+    """
     payload = run_ingest(
         body.source,
         table=body.table,
@@ -54,10 +78,19 @@ async def ingest(body: IngestRequest) -> PipelineRunResponse:
 async def offload(
     body: OffloadRequest = Body(default_factory=OffloadRequest),
 ) -> OffloadResponse:
-    """MotherDuck → private lake (``raw/olap-offload/{ts}/``).
+    """Copy MotherDuck tables to lake ``raw/olap-offload/{ts}/``.
 
-    Not Hermes park-upload (``POST /backup``) and not ops-Postgres reverse
-    ETL. Requires ``LAKE_S3_*`` (503 when lake is not configured).
+    **Ownership:** OLAP → lake landing (analytics artifacts). **Auth:** API key.
+
+    **When to use:** Park MD mart/tables on the private lake for archival or
+    downstream lake SQL. Not Hermes park-upload (``POST /backup``), not
+    ops-Postgres reverse ETL, and not generic ``PUT /lake/objects``.
+
+    **Body:** optional ``tables`` (empty → default ``t_jager`` mart set);
+    ``format`` ``parquet`` (default) or ``jsonl``.
+
+    **Success:** ``OffloadResponse`` with ``prefix``, ``objects``, ``manifest_key``.
+    **Errors:** 401; 503 when ``LAKE_S3_*`` is not configured.
     """
     payload = run_offload(tables=body.tables or None, fmt=body.format)
     return OffloadResponse(**payload)
@@ -69,5 +102,15 @@ async def offload(
     summary="Run OLAP data transformation",
 )
 async def transform() -> PipelineRunResponse:
-    """Run OLAP data transformation against MotherDuck."""
+    """Run OLAP transforms (dbt-style) against MotherDuck.
+
+    **Ownership:** OLAP (MotherDuck). **Auth:** API key required.
+
+    **When to use:** After ingest when models/marts need rebuilding. Does not
+    write Hermes planes or land objects under ``raw/`` — use ``/run/offload``
+    for MD→lake copies.
+
+    **Success:** ``PipelineRunResponse``. **Errors:** 401; transform failures
+    appear in status/stdout/stderr.
+    """
     return PipelineRunResponse(**run_transform())

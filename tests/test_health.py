@@ -9,6 +9,21 @@ def test_healthz(client):
     assert body["service"] == "dapp"
 
 
+_HTTP_METHODS = frozenset({"get", "post", "put", "delete", "patch", "head", "options"})
+_PUBLIC_PROBES = frozenset({("/healthz", "get"), ("/readyz", "get")})
+
+
+def _iter_openapi_operations(paths: dict):
+    """Yield (path, method, operation) for every HTTP operation in the schema."""
+    for path, methods in sorted(paths.items()):
+        if not isinstance(methods, dict):
+            continue
+        for method, op in methods.items():
+            if method not in _HTTP_METHODS or not isinstance(op, dict):
+                continue
+            yield path, method, op
+
+
 def test_openapi_registers_lake_hermes_and_config_routes(client):
     """Lake-first routers must appear in the published OpenAPI schema."""
     schema = client.get("/openapi.json").json()
@@ -55,6 +70,43 @@ def test_openapi_registers_lake_hermes_and_config_routes(client):
     assert (paths["/state/export"]["get"].get("tags") or []) == ["AI"]
     assert (paths["/healthz"]["get"].get("tags") or []) == ["health"]
     assert (paths["/readyz"]["get"].get("tags") or []) == ["health"]
+
+
+def test_openapi_operations_have_agent_oriented_docs(client):
+    """Every published operation exposes non-empty summary + description for agents."""
+    schema = client.get("/openapi.json").json()
+    assert (schema.get("info") or {}).get("description", "").strip()
+
+    tags_by_name = {t["name"]: t for t in schema.get("tags", [])}
+    for name in ("OLAP", "Lake", "AI", "health"):
+        desc = (tags_by_name.get(name) or {}).get("description") or ""
+        assert desc.strip(), f"tag {name} missing description"
+        assert any(
+            needle in desc
+            for needle in ("Auth", "API key", "X-API-Key", "no API key")
+        ), f"tag {name} should mention auth"
+
+    paths = schema["paths"]
+    ops = list(_iter_openapi_operations(paths))
+    assert ops, "OpenAPI paths must expose at least one operation"
+    auth_ops = [(p, m, op) for p, m, op in ops if (p, m) not in _PUBLIC_PROBES]
+    assert len(auth_ops) >= 20, (
+        f"expected a full authenticated surface, got {len(auth_ops)} ops"
+    )
+
+    for path, method, op in ops:
+        summary = (op.get("summary") or "").strip()
+        description = (op.get("description") or "").strip()
+        assert summary, f"{method.upper()} {path} missing summary"
+        assert description, f"{method.upper()} {path} missing description"
+        # Agent orientation: ownership / auth / when-to-use cues.
+        lowered = description.lower()
+        assert (
+            "auth" in lowered
+            or "api key" in lowered
+            or "ownership" in lowered
+            or (path, method) in _PUBLIC_PROBES
+        ), f"{method.upper()} {path} description lacks auth/ownership context"
 
 
 def test_readyz_without_lake(client, monkeypatch):

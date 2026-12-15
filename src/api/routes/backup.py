@@ -18,10 +18,10 @@ router = APIRouter()
 
 class BackupUploadResponse(BaseModel):
     status: str
-    instance_id: str
-    kind: str
-    timestamp: str
-    prefix: str
+    instance_id: str = Field(description="Hermes instance the archive was parked under")
+    kind: str = Field(description="hermes (default) or legacy vectordb")
+    timestamp: str = Field(description="Park timestamp segment in the lake path")
+    prefix: str = Field(description="Lake prefix under hermes/{instance}/…")
     archive_key: str
     manifest_key: str
     bytes: int
@@ -66,20 +66,37 @@ _LAKE_EXC = (
 )
 
 
-@router.post("", response_model=BackupUploadResponse)
+@router.post(
+    "",
+    response_model=BackupUploadResponse,
+    summary="Park Hermes archive on the lake",
+)
 async def post_backup(
-    instance_id: str = Form(...),
-    kind: Literal["hermes", "vectordb"] = Form("hermes"),
-    archive: UploadFile = File(...),
+    instance_id: str = Form(..., description="Hermes instance id path segment"),
+    kind: Literal["hermes", "vectordb"] = Form(
+        "hermes",
+        description="Park kind: hermes (default) or legacy vectordb; kind=dapp is rejected",
+    ),
+    archive: UploadFile = File(..., description="Archive bytes to park"),
     manifest: Optional[str] = Form(
         default=None,
         description="Optional JSON object string merged into stored manifest.json",
     ),
 ) -> BackupUploadResponse:
-    """Upload external park-only archive under hermes/{id}/backups|memories/{ts}/.
+    """Upload an external park-only archive under ``hermes/{id}/backups|memories/{ts}/``.
 
-    ``kind=dapp`` is rejected — clone via per-plane AI exports
-    (``/memory/export``, ``/state/export``, ``/skills/download``, ``/config/soul``).
+    **Ownership:** AI (Hermes on lake). **Auth:** API key required.
+
+    **When to use:** Store a caller-built archive on the lake. To *clone* live
+    Hermes planes, use per-plane exports instead: ``/memory/export``,
+    ``/state/export``, ``/skills/download``, ``/config/soul``. Do not use
+    ``POST /run/offload`` (OLAP) or invent ``kind=dapp`` (rejected).
+
+    **Form:** ``instance_id``, ``kind`` (``hermes``|``vectordb``), ``archive``
+    file, optional ``manifest`` JSON object string.
+
+    **Success:** ``BackupUploadResponse`` with prefix/keys.
+    **Errors:** 401; 400 invalid kind/manifest; 503 lake not configured.
     """
     raw = await archive.read()
     manifest_obj: Optional[dict[str, Any]] = None
@@ -108,13 +125,30 @@ async def post_backup(
     return BackupUploadResponse(**result)
 
 
-@router.get("", response_model=BackupListResponse)
+@router.get(
+    "",
+    response_model=BackupListResponse,
+    summary="List parked Hermes archives",
+)
 async def get_backups(
-    instance_id: Optional[str] = Query(default=None),
-    kind: Optional[Literal["hermes", "vectordb"]] = Query(default=None),
-    limit: int = Query(default=100, ge=1, le=500),
+    instance_id: Optional[str] = Query(
+        default=None, description="Filter by Hermes instance id"
+    ),
+    kind: Optional[Literal["hermes", "vectordb"]] = Query(
+        default=None, description="Filter by park kind"
+    ),
+    limit: int = Query(default=100, ge=1, le=500, description="Max backups to return"),
 ) -> BackupListResponse:
-    """List external park-only uploads (``hermes`` or legacy ``vectordb`` kind)."""
+    """List external park-only uploads (``hermes`` or legacy ``vectordb``).
+
+    **Ownership:** AI. **Auth:** API key required.
+
+    **When to use:** Inventory archives previously parked via ``POST /backup``.
+    Not a full Hermes clone listing — live planes use their own list/export
+    routes.
+
+    **Success:** ``{backups: [...]}``. **Errors:** 401; 503 lake not configured.
+    """
     try:
         items = await asyncio.to_thread(
             lake_service.list_backups,

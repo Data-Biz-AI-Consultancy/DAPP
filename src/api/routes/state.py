@@ -22,12 +22,16 @@ router = APIRouter()
 
 
 class StatePutRequest(BaseModel):
-    value: Any
-    ttl_seconds: Optional[int] = Field(default=None, gt=0)
+    value: Any = Field(description="JSON-serializable value to store")
+    ttl_seconds: Optional[int] = Field(
+        default=None,
+        gt=0,
+        description="Optional TTL in seconds; omitted → no expiry",
+    )
 
 
 class StateEntryResponse(BaseModel):
-    namespace: str
+    namespace: str = Field(description="KV namespace (often agent id)")
     key: str
     value: Any
     updated_at: datetime
@@ -46,7 +50,7 @@ class StateDeleteResponse(BaseModel):
     status: str = "deleted"
     namespace: str
     key: str
-    deleted: bool
+    deleted: bool = Field(description="True if a live entry was removed")
 
 
 def _store():
@@ -73,11 +77,26 @@ def _serialize_entry(entry: dict[str, Any]) -> StateEntryResponse:
     )
 
 
-@router.put("/{namespace}/{key}", response_model=StateEntryResponse)
+@router.put(
+    "/{namespace}/{key}",
+    response_model=StateEntryResponse,
+    summary="Upsert agent KV entry",
+)
 async def put_state(
     namespace: str, key: str, body: StatePutRequest
 ) -> StateEntryResponse:
-    """Upsert a KV entry (optional TTL)."""
+    """Upsert a durable KV entry under ``hermes/{instance}/state/`` (optional TTL).
+
+    **Ownership:** AI. **Auth:** API key required.
+
+    **When to use:** Persist working memory / session flags for an agent
+    namespace. Not for long-form memories (``POST /memory/ingest``) or soul
+    config (``PUT /config/soul``).
+
+    **Body:** ``value`` (any JSON), optional ``ttl_seconds``.
+
+    **Success:** ``StateEntryResponse``. **Errors:** 401; 400 validation; 503.
+    """
     try:
         entry = await asyncio.to_thread(
             _store().put, namespace, key, body.value, body.ttl_seconds
@@ -87,9 +106,21 @@ async def put_state(
     return _serialize_entry(entry)
 
 
-@router.get("/{namespace}/{key}", response_model=StateEntryResponse)
+@router.get(
+    "/{namespace}/{key}",
+    response_model=StateEntryResponse,
+    summary="Get agent KV entry",
+)
 async def get_state(namespace: str, key: str) -> StateEntryResponse:
-    """Fetch one key; 404 if missing or expired (lazy-deletes expired)."""
+    """Fetch one key; 404 if missing or expired (lazy-deletes expired).
+
+    **Ownership:** AI. **Auth:** API key required.
+
+    **When to use:** Read a single working-memory value. List keys with
+    ``GET /state/{namespace}``; dump all with ``GET /state/export``.
+
+    **Success:** ``StateEntryResponse``. **Errors:** 401; 404; 503.
+    """
     try:
         entry = await asyncio.to_thread(_store().get, namespace, key)
     except (StateValidationError, StateNotFoundError, StateStoreError) as exc:
@@ -97,9 +128,21 @@ async def get_state(namespace: str, key: str) -> StateEntryResponse:
     return _serialize_entry(entry)
 
 
-@router.delete("/{namespace}/{key}", response_model=StateDeleteResponse)
+@router.delete(
+    "/{namespace}/{key}",
+    response_model=StateDeleteResponse,
+    summary="Delete agent KV entry",
+)
 async def delete_state(namespace: str, key: str) -> StateDeleteResponse:
-    """Delete one key (idempotent)."""
+    """Delete one key (idempotent).
+
+    **Ownership:** AI. **Auth:** API key required.
+
+    **When to use:** Clear a working-memory key. Missing keys still return
+    success with ``deleted: false``.
+
+    **Success:** ``{status, namespace, key, deleted}``. **Errors:** 401; 400; 503.
+    """
     try:
         result = await asyncio.to_thread(_store().delete, namespace, key)
     except (StateValidationError, StateNotFoundError, StateStoreError) as exc:
@@ -113,7 +156,11 @@ def _json_default(obj: Any) -> Any:
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 
-@router.get("/export", response_model=None)
+@router.get(
+    "/export",
+    response_model=None,
+    summary="Export agent KV entries",
+)
 async def export_state(
     namespace: Optional[str] = Query(
         None,
@@ -125,7 +172,17 @@ async def export_state(
         description="Response shape: JSON array (default) or newline-delimited JSON.",
     ),
 ) -> Union[list[StateEntryResponse], Response]:
-    """Export non-expired KV entries (backup). Registered before /{namespace}."""
+    """Export non-expired KV entries (backup / clone).
+
+    **Ownership:** AI. **Auth:** API key required.
+
+    **When to use:** Clone the state plane alongside ``/memory/export``,
+    ``/skills/download``, ``/config/soul``. Registered before
+    ``/{namespace}`` so ``export`` is not captured as a namespace.
+
+    **Success:** JSON array or NDJSON stream of entries.
+    **Errors:** 401; 400; 503.
+    """
     try:
         items = await asyncio.to_thread(
             lambda: _store().export_all(namespace)
@@ -153,6 +210,7 @@ async def export_state(
     "/{namespace}",
     response_model=list[StateKeySummary],
     response_model_exclude_none=True,
+    summary="List keys in a namespace",
 )
 async def list_state(
     namespace: str,
@@ -160,7 +218,15 @@ async def list_state(
         False, description="Include values in the listing (default off)."
     ),
 ) -> list[StateKeySummary]:
-    """List keys in a namespace (+ updated_at); values optional."""
+    """List keys in a namespace (+ ``updated_at``); values optional.
+
+    **Ownership:** AI. **Auth:** API key required.
+
+    **When to use:** Discover keys before get/delete. For a full dump across
+    namespaces use ``GET /state/export``.
+
+    **Success:** array of ``StateKeySummary``. **Errors:** 401; 400; 503.
+    """
     try:
         items = await asyncio.to_thread(
             lambda: _store().list_keys(namespace, include_values=include_values)
