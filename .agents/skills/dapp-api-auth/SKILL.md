@@ -3,8 +3,8 @@ name: dapp-api-auth
 description: >-
   Use this skill when wiring or debugging DAPP HTTP auth: DAPP_API_KEY via X-API-Key
   and/or Authorization Bearer, public /healthz vs protected routers (/memory, /run,
-  /skills, /state, /lake), and the caller contract for Jager n8n / CDB clients
-  (API-only, no shared DB credentials).
+  /skills, /state, /config, /backup, /lake), and the caller contract for Jager n8n / CDB
+  clients (API-only, no shared DB credentials).
 ---
 
 # DAPP API Authentication & Caller Contract
@@ -30,6 +30,8 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 | `/memory/*` | Required | Router-level `Depends(require_api_key)` |
 | `/skills/*` | Required | File-based skill packages (list/get/upsert/download/delete/search/reindex) |
 | `/state/*` | Required | Durable agent working-memory KV (`state.agent_kv` on memories DB) |
+| `/config/*` | Required | Durable agent soul / system-prompt (`config.soul` on memories DB) |
+| `/backup/*` | Required | Export-phase archive assemble + lake upload (`POST /backup/create`) |
 | `/lake/*` | Required | Private lake (backups, landing objects, query); same auth as `/skills` |
 | `/run/*` | Required | Ingest, transform, export |
 
@@ -39,9 +41,11 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 2. Send `X-API-Key: $DAPP_API_KEY` or `Authorization: Bearer $DAPP_API_KEY` on every non-health request.
 3. Base URL (local): `http://localhost:8000` (compose maps host `8000` → container `8000`).
 4. Prefer stable paths:
-   - Memory: `/memory/ingest`, `/memory/embed`, `/memory/search`, `/memory/distill`, `/memory/episodic`
-   - Skills: `GET/POST /skills`, `GET /skills/search`, `POST /skills/reindex`, `GET/DELETE /skills/{name}`, `GET /skills/{name}/download`
-   - State: `PUT/GET/DELETE /state/{namespace}/{key}`, `GET /state/{namespace}`
+   - Memory: `/memory/ingest`, `/memory/embed`, `/memory/search`, `/memory/distill`, `/memory/episodic`, `/memory/export`
+   - Skills: `GET/POST /skills`, `GET /skills/search`, `POST /skills/reindex`, `GET /skills/download?all=true`, `GET/DELETE /skills/{name}`, `GET /skills/{name}/download`
+   - State: `PUT/GET/DELETE /state/{namespace}/{key}`, `GET /state/export`, `GET /state/{namespace}`
+   - Config: `GET/PUT /config/soul` (optional `?instance_id=`; default `HERMES_INSTANCE_ID` or `default`)
+   - Backup: `POST /backup/create` (server restore OUT OF SCOPE — client-side Clone)
    - Lake: `/lake/backups`, `/lake/objects`, `/lake/query` (see [dapp-private-lake](../dapp-private-lake/SKILL.md))
    - OLAP: `GET /run/ingest/sources`, `POST /run/ingest`, `POST /run/transform`, `POST /run/export`
 5. CDB sync into MotherDuck is initiated **from DAPP** (`POST /run/ingest` with `source=cdb` calling `CDB_SERVICE_URL` + `CDB_API_KEY`), not by granting CDB MotherDuck access. Do not give callers raw `LAKE_S3_*` credentials.

@@ -11,6 +11,20 @@ def test_healthz(client):
     assert body["service"] == "dapp"
 
 
+def test_openapi_registers_backup_and_config_routes(client):
+    """PR export-phase routers must appear in the published OpenAPI schema."""
+    schema = client.get("/openapi.json").json()
+    paths = schema["paths"]
+    assert "/backup/create" in paths
+    assert "/config/soul" in paths
+    assert "/memory/export" in paths
+    assert "/state/export" in paths
+    assert "/skills/download" in paths
+    tag_names = {t["name"] for t in schema.get("tags", [])}
+    assert "backup" in tag_names
+    assert "config" in tag_names
+
+
 def test_readyz_without_database_url(client, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     response = client.get("/readyz")

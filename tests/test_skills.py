@@ -46,6 +46,7 @@ def test_skills_routes_require_auth(client, api_key, skills_root):
     assert client.get("/skills").status_code == 401
     assert client.get("/skills/search", params={"query": "x"}).status_code == 401
     assert client.post("/skills/reindex").status_code == 401
+    assert client.get("/skills/download", params={"all": "true"}).status_code == 401
     assert client.get("/skills/demo").status_code == 401
     assert client.get("/skills/demo/download").status_code == 401
     assert client.post(
@@ -115,6 +116,75 @@ def test_skills_not_found(client, auth_headers, skills_root):
         == 404
     )
     assert client.delete("/skills/missing-skill", headers=auth_headers).status_code == 404
+
+
+def test_skills_download_all_requires_all_true(client, auth_headers, skills_root):
+    missing = client.get("/skills/download", headers=auth_headers)
+    assert missing.status_code == 400
+    assert "/skills/{name}/download" in missing.json()["detail"]
+
+    falsey = client.get(
+        "/skills/download",
+        headers=auth_headers,
+        params={"all": "false"},
+    )
+    assert falsey.status_code == 400
+    assert "/skills/{name}/download" in falsey.json()["detail"]
+
+
+def test_skills_download_all_zip(client, auth_headers, skills_root):
+    empty = client.get(
+        "/skills/download",
+        headers=auth_headers,
+        params={"all": "true"},
+    )
+    assert empty.status_code == 200
+    assert empty.headers["content-type"].startswith("application/zip")
+    assert 'filename="skills.zip"' in empty.headers["content-disposition"]
+    with zipfile.ZipFile(io.BytesIO(empty.content)) as zf:
+        assert zf.namelist() == []
+
+    for name in ("alpha-skill", "beta-skill"):
+        resp = client.post(
+            "/skills",
+            headers=auth_headers,
+            json={
+                "name": name,
+                "files": {
+                    "SKILL.md": _skill_md(name),
+                    "notes.md": f"# {name}\n",
+                },
+            },
+        )
+        assert resp.status_code == 200, resp.text
+
+    download = client.get(
+        "/skills/download",
+        headers=auth_headers,
+        params={"all": "true"},
+    )
+    assert download.status_code == 200
+    assert download.headers["content-type"].startswith("application/zip")
+    assert 'filename="skills.zip"' in download.headers["content-disposition"]
+    with zipfile.ZipFile(io.BytesIO(download.content)) as zf:
+        names_in_zip = set(zf.namelist())
+    assert "alpha-skill/SKILL.md" in names_in_zip
+    assert "alpha-skill/notes.md" in names_in_zip
+    assert "beta-skill/SKILL.md" in names_in_zip
+    assert "beta-skill/notes.md" in names_in_zip
+
+
+def test_skills_download_not_captured_as_skill_name(client, auth_headers, skills_root):
+    """GET /skills/download must not be routed as GET /skills/{name} with name=download."""
+    response = client.get(
+        "/skills/download",
+        headers=auth_headers,
+        params={"all": "true"},
+    )
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/zip")
+    # Contrast: a missing skill name still 404s.
+    assert client.get("/skills/download-me", headers=auth_headers).status_code == 404
 
 
 def test_skills_validation_errors(client, auth_headers, skills_root):
@@ -551,6 +621,7 @@ def test_skills_docs_and_compose_contract():
         "/skills",
         "/skills/search",
         "/skills/reindex",
+        "/skills/download",
         "/skills/{name}",
         "/skills/{name}/download",
         "embeddings.skills",

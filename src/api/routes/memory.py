@@ -2,12 +2,20 @@ import asyncio
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from src.ai.memory.distill import run_distill_job
 from src.ai.memory.embed_job import run_embed_job
 from src.ai.memory.episodic import run_episodic_job
-from src.ai.memory.errors import LlmNotConfiguredError, MemoryStoreError, UnknownSourceError
+from src.ai.memory.errors import (
+    ExportFormatError,
+    LlmNotConfiguredError,
+    MemoryStoreError,
+    UnknownExportTableError,
+    UnknownSourceError,
+)
+from src.ai.memory.export import iter_memory_export, parse_tables_param, validate_export_request
 from src.ai.memory.ingest import ingest_memories
 from src.ai.memory.search import search_memories
 from src.ai.memory.sources import DEFAULT_SEARCH_SOURCES
@@ -184,3 +192,40 @@ async def search_memory_route(
     except MemoryStoreError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     return MemorySearchResponse(**payload)
+
+
+@router.get("/export")
+async def export_memory_route(
+    export_format: str = Query(
+        default="jsonl",
+        alias="format",
+        description="Export encoding: jsonl (default) or csv (facts/events only).",
+    ),
+    tables: str | None = Query(
+        default=None,
+        description=(
+            "Comma-separated aliases: facts,events,staging,embeddings. "
+            "Default: all four."
+        ),
+    ),
+) -> StreamingResponse:
+    """Stream a VectorDB memory dump (JSONL preferred for multi-table).
+
+    JSONL lines: ``{"table":"<alias>","row":{...}}``. Embeddings serialize
+    ``embedding`` as a float array. CSV is facts/events only.
+    """
+    try:
+        chosen = parse_tables_param(tables)
+        chosen, fmt = validate_export_request(chosen, export_format)
+    except (UnknownExportTableError, ExportFormatError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    media_type = "application/x-ndjson" if fmt == "jsonl" else "text/csv"
+    extension = "jsonl" if fmt == "jsonl" else "csv"
+    filename = f"memory-export.{extension}"
+
+    return StreamingResponse(
+        iter_memory_export(chosen, fmt),
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

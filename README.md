@@ -57,6 +57,7 @@ All non-health routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorizati
 | `GET` | `/memory/search` | Cosine search over embeddings (`query`, optional `sources`, `limit`) |
 | `POST` | `/memory/distill` | OpenAI → `fact.memory_facts` (`OPENAI_API_KEY`) |
 | `POST` | `/memory/episodic` | OpenAI → `episodic.memory_events` |
+| `GET` | `/memory/export` | Stream memory dump (`format=jsonl` default; `csv` for facts/events; `tables=facts,events,staging,embeddings`) |
 
 The embedder loads on first use and unloads after `EMBEDDING_IDLE_UNLOAD_SEC` (default 900). VectorDB staging is `agent_memories` only — use `/memory/ingest`.
 
@@ -71,6 +72,7 @@ File-based Cursor-style packages (`SKILL.md` + optional companions). Default sto
 | `GET` | `/skills` | List name + description (frontmatter) |
 | `GET` | `/skills/search` | Semantic search → name, description, score |
 | `POST` | `/skills/reindex` | Rebuild `embeddings.skills` from the store |
+| `GET` | `/skills/download?all=true` | Zip of entire skills tree (`skills.zip`); without `all=true` → `400` |
 | `GET` | `/skills/{name}` | JSON files map |
 | `GET` | `/skills/{name}/download` | Zip of skill package |
 | `POST` | `/skills` | Upsert `{name, files}` (must include `SKILL.md`) + index sync |
@@ -85,7 +87,31 @@ Durable agent working-memory KV on the memories DB (`state.agent_kv` via `DATABA
 | `PUT` | `/state/{namespace}/{key}` | Upsert `{ "value": ..., "ttl_seconds"?: int }` |
 | `GET` | `/state/{namespace}/{key}` | Fetch one key (404 if missing/expired; lazy-deletes expired) |
 | `DELETE` | `/state/{namespace}/{key}` | Delete one key |
+| `GET` | `/state/export` | Backup export of non-expired KV (`?namespace=` optional; `?format=json|jsonl`) |
 | `GET` | `/state/{namespace}` | List keys (+ `updated_at`); `?include_values=true` optional |
+
+## Config (soul)
+
+Durable agent soul / system-prompt on the memories DB (`config.soul` via `DATABASE_URL`). Keyed by Hermes instance id (`HERMES_INSTANCE_ID` or `default`; override with `?instance_id=`). Required body field: `system_prompt` (string); optional `persona`, `routing`, `metadata` (objects). Payload capped at ~256 KiB.
+
+| Method | Path | Role |
+|--------|------|------|
+| `GET` | `/config/soul` | Fetch soul (404 if unset); optional `?instance_id=` |
+| `PUT` | `/config/soul` | Upsert soul payload; optional `?instance_id=` |
+
+## Backup (export)
+
+Assemble soul + memory dumps + state KV + skills zip into one lake archive (`kind=dapp` → `hermes/{id}/backups/{ts}/`). Requires configured `LAKE_S3_*` (else `503`). Archive size capped at 512 MiB (`400` if exceeded).
+
+| Method | Path | Role |
+|--------|------|------|
+| `POST` | `/backup/create` | Build zip + upload; optional `?instance_id=`; returns `archive_key`, `manifest_key`, `prefix`, `timestamp`, `checksums` |
+
+### Client-side Clone
+
+1. Call `POST /backup/create` (or download the lake objects under the returned `prefix`).
+2. On a new DAPP instance, restore **client-side**: `PUT /config/soul`, re-ingest / apply memory JSONL, `PUT /state/...`, and `POST /skills` (or unzip `skills.zip` into the skills store).
+3. **Server restore (`POST /backup/restore`) is OUT OF SCOPE** for this phase — DAPP only exports.
 
 ## Private lake
 
@@ -94,7 +120,7 @@ SeaweedFS (local) / R2 or S3 object lake (Hermes backups, landing `raw/`, DuckDB
 | Method | Path | Role |
 |--------|------|------|
 | `GET` | `/lake/health` | S3 / Lakekeeper readiness |
-| `POST`/`GET` | `/lake/backups` | Hermes backup upload / list |
+| `POST`/`GET` | `/lake/backups` | Backup upload / list (`kind=hermes\|vectordb\|dapp`) |
 | `POST`/`PUT`/`GET` | `/lake/objects` | Landing put / list; `GET /lake/objects/{key}` download |
 | `POST` | `/lake/objects/json` | Small JSON put (`content_base64` / `content_text`) |
 | `GET`/`POST` | `/lake/query` | Readiness / DuckDB read-only SQL |
@@ -122,10 +148,10 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 
 ## Layout
 
-- `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/state`, `/lake`, `/run`)
+- `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/state`, `/config`, `/backup`, `/lake`, `/run`)
 - `src/lake/` — private lake service helpers
 - `src/utils/lake_s3.py` — S3-compatible lake client (SeaweedFS locally, R2/S3 via `LAKE_S3_*`)
-- `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), skills store (`skills/`)
+- `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), skills store (`skills/`), soul config (`config/`), backup assemble (`backup/`)
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `src/ai/vectordb/` — VectorDB [init bootstrap](src/ai/vectordb/init/README.md) + [Alembic migrations](src/ai/vectordb/README.md)
 - `Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml` — container definitions at repo root

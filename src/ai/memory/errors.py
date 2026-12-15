@@ -15,6 +15,14 @@ class UnknownSourceError(ValueError):
     """Caller named a memory source outside the memory allowlist."""
 
 
+class UnknownExportTableError(ValueError):
+    """Caller named an export table alias outside the allowlist."""
+
+
+class ExportFormatError(ValueError):
+    """Caller requested an unsupported or incompatible export format."""
+
+
 class EmbeddingDimError(ValueError):
     """Encoder returned a vector that is not 768-dimensional."""
 

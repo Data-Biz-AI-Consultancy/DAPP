@@ -109,7 +109,7 @@ Router: [`src/api/routes/lake.py`](../../../src/api/routes/lake.py) → thin ops
 | Method | Path | Notes |
 |--------|------|--------|
 | `GET` | `/lake/health` | S3 / Lakekeeper readiness (no secrets) |
-| `POST` | `/lake/backups` | Multipart: `instance_id`, `kind=hermes\|vectordb`, `archive`, optional `manifest`. `hermes` → `backups/{ts}/`; `vectordb` → `memories/{ts}/` |
+| `POST` | `/lake/backups` | Multipart: `instance_id`, `kind=hermes\|vectordb\|dapp`, `archive`, optional `manifest`. `hermes`/`dapp` → `backups/{ts}/`; `vectordb` → `memories/{ts}/` |
 | `GET` | `/lake/backups` | List prefixes; optional `instance_id`, `kind` |
 | `POST`/`PUT` | `/lake/objects` | Multipart put under `raw/{key}` |
 | `POST` | `/lake/objects/json` | JSON put (`content_base64` or `content_text`) |
@@ -131,6 +131,7 @@ curl -H "X-API-Key: $DAPP_API_KEY" "http://localhost:8000/lake/objects?prefix="
 - Upload **via DAPP HTTP only** (`POST /lake/backups`) — Hermes cron/clients hold `DAPP_API_KEY`, not bucket keys.
 - Artifact pair: compressed `opt-data` archive + `manifest.json` (instance id, timestamp, kind).
 - VectorDB dumps: `kind=vectordb` → `hermes/{id}/memories/{ts}/`; live VectorDB remains [`/memory/*`](../dapp-vector-memory/SKILL.md).
+- **DAPP export archive**: `POST /backup/create` assembles soul + memory JSONL + state KV + skills zip and uploads with `kind=dapp` → same `hermes/{id}/backups/{ts}/` zone (archive `dapp-backup.zip` + `manifest.json` with sha256 checksums). Implementation: [`src/ai/backup/`](../../../src/ai/backup/). **Server restore (`POST /backup/restore`) is OUT OF SCOPE** — clients Clone from the export (see root [README](../../../README.md)).
 
 ## MotherDuck + Iceberg (Zone 1)
 
@@ -146,6 +147,7 @@ curl -H "X-API-Key: $DAPP_API_KEY" "http://localhost:8000/lake/objects?prefix="
 | `kind` | Prefix | Source |
 |--------|--------|--------|
 | `hermes` | `hermes/{id}/backups/{ts}/` | Hermes `/opt/data` instance restore units |
+| `dapp` | `hermes/{id}/backups/{ts}/` | DAPP export zip from `POST /backup/create` (soul/memory/state/skills); path shares `backups/` with hermes |
 | `vectordb` | `hermes/{id}/memories/{ts}/` | DAPP VectorDB dumps (`pg_dump` / exports); list also accepts `backups/vectordb/` |
 
 ## Hard rules

@@ -24,6 +24,7 @@ _INIT_SCRIPTS = (
     "01_extensions_and_schemas.sql",
     "02_memory_tables.sql",
     "03_state_tables.sql",
+    "04_config_tables.sql",
 )
 
 
@@ -46,7 +47,7 @@ def _run_init_sql() -> None:
             _exec_sql(
                 connection,
                 'SET search_path TO "$user", extensions, staging, '
-                "embeddings, fact, episodic, state",
+                "embeddings, fact, episodic, state, config",
             )
 
 

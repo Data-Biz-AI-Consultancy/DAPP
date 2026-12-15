@@ -29,9 +29,12 @@ def test_alembic_ini_and_single_head():
     cfg.set_main_option("script_location", str(DB_DIR / "alembic"))
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["0006_state_agent_kv"]
-    assert script.get_current_head() == "0006_state_agent_kv"
+    assert heads == ["0007_config_soul"]
+    assert script.get_current_head() == "0007_config_soul"
     assert "0005_embeddings_skills" in {
+        rev.revision for rev in script.walk_revisions()
+    }
+    assert "0006_state_agent_kv" in {
         rev.revision for rev in script.walk_revisions()
     }
 
@@ -59,6 +62,7 @@ def test_initial_revision_reads_init_sql():
     assert "01_extensions_and_schemas.sql" in text
     assert "02_memory_tables.sql" in text
     assert "03_state_tables.sql" in text
+    assert "04_config_tables.sql" in text
     assert "connection.execute(text(sql))" in text
     assert 'replace("DROP SCHEMA IF EXISTS public CASCADE;", "")' in text
     assert (DB_DIR / "init" / "00_create_memories_db.sh").is_file()
@@ -66,6 +70,7 @@ def test_initial_revision_reads_init_sql():
         "01_extensions_and_schemas.sql",
         "02_memory_tables.sql",
         "03_state_tables.sql",
+        "04_config_tables.sql",
     ):
         assert (DB_DIR / "init" / "memory" / name).is_file()
     assert ' / "memory"' in text or "/memory" in text
@@ -126,6 +131,24 @@ def test_revision_0006_adds_state_agent_kv():
     assert "CREATE SCHEMA IF NOT EXISTS state" in schemas
 
 
+def test_revision_0007_adds_config_soul():
+    path = DB_DIR / "alembic" / "versions" / "0007_config_soul.py"
+    text = path.read_text(encoding="utf-8")
+    assert 'down_revision: Union[str, None] = "0006_state_agent_kv"' in text
+    assert "CREATE SCHEMA IF NOT EXISTS config" in text
+    assert "config.soul" in text
+    assert "PRIMARY KEY (instance_id)" in text
+    init_config = (DB_DIR / "init" / "memory" / "04_config_tables.sql").read_text(
+        encoding="utf-8"
+    )
+    assert "config.soul" in init_config
+    schemas = (DB_DIR / "init" / "memory" / "01_extensions_and_schemas.sql").read_text(
+        encoding="utf-8"
+    )
+    assert "CREATE SCHEMA IF NOT EXISTS config" in schemas
+    assert "state, config" in schemas
+
+
 def test_alembic_revision_chain_to_head():
     cfg = Config(str(DB_DIR / "alembic.ini"))
     cfg.set_main_option("script_location", str(DB_DIR / "alembic"))
@@ -139,6 +162,7 @@ def test_alembic_revision_chain_to_head():
         "0004_agent_memories_ingested_by",
         "0005_embeddings_skills",
         "0006_state_agent_kv",
+        "0007_config_soul",
     ]
 
 

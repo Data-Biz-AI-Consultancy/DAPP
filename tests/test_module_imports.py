@@ -20,6 +20,7 @@ MEMORY_MODULES = [
     "search",
     "sources",
     "errors",
+    "export",
 ]
 
 OLAP_MODULES = [

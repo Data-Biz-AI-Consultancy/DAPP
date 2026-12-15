@@ -111,6 +111,33 @@ async def list_skills() -> list[SkillSummaryResponse]:
     return [SkillSummaryResponse(**item) for item in items]
 
 
+@router.get("/download")
+async def download_all_skills(
+    all: bool = Query(False, description="Must be true to download the full archive"),
+) -> Response:
+    """Download a zip of all skill packages when ``all=true``.
+
+    Registered before ``/{name}`` so ``/skills/download`` is not captured as a name.
+    """
+    if not all:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Per-skill download is /skills/{name}/download; "
+                "pass all=true for the full archive"
+            ),
+        )
+    try:
+        data = await asyncio.to_thread(_store().zip_all_bytes)
+    except (SkillValidationError, SkillNotFoundError, SkillsStoreError) as exc:
+        raise _map_errors(exc) from exc
+    return Response(
+        content=data,
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="skills.zip"'},
+    )
+
+
 @router.get("/{name}", response_model=SkillPackageResponse)
 async def get_skill(name: str) -> SkillPackageResponse:
     """Fetch one skill package as a files map."""

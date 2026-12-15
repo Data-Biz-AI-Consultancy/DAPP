@@ -119,7 +119,7 @@ async def get_lake_health() -> LakeHealthResponse:
 @router.post("/backups", response_model=BackupUploadResponse)
 async def post_backup(
     instance_id: str = Form(...),
-    kind: Literal["hermes", "vectordb"] = Form("hermes"),
+    kind: Literal["hermes", "vectordb", "dapp"] = Form("hermes"),
     archive: UploadFile = File(...),
     manifest: Optional[str] = Form(
         default=None,
@@ -157,7 +157,7 @@ async def post_backup(
 @router.get("/backups", response_model=BackupListResponse)
 async def get_backups(
     instance_id: Optional[str] = Query(default=None),
-    kind: Optional[Literal["hermes", "vectordb"]] = Query(default=None),
+    kind: Optional[Literal["hermes", "vectordb", "dapp"]] = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
 ) -> BackupListResponse:
     """List Hermes backups and/or VectorDB dumps (optionally filter instance/kind)."""

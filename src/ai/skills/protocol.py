@@ -38,3 +38,10 @@ class SkillsStore(Protocol):
     def zip_bytes(self, name: str) -> bytes:
         """Zip the skill directory. Raises SkillNotFoundError if missing."""
         ...
+
+    def zip_all_bytes(self) -> bytes:
+        """Zip the entire skills tree (each skill as a top-level folder).
+
+        Empty store → valid empty zip (no skill directories).
+        """
+        ...

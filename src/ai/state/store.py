@@ -51,6 +51,10 @@ class AgentKvStore(Protocol):
         self, namespace: str, *, include_values: bool = False
     ) -> list[dict[str, Any]]: ...
 
+    def export_all(
+        self, namespace: str | None = None
+    ) -> list[dict[str, Any]]: ...
+
 
 class PostgresAgentKvStore:
     """Postgres-backed store on the memories VectorDB (DATABASE_URL)."""
@@ -229,6 +233,73 @@ class PostgresAgentKvStore:
         finally:
             engine.dispose()
 
+    def export_all(
+        self, namespace: str | None = None
+    ) -> list[dict[str, Any]]:
+        ns = validate_namespace(namespace) if namespace is not None else None
+        engine = get_vector_db_engine()
+        try:
+            with engine.connect() as conn:
+                with conn.begin():
+                    if ns is not None:
+                        conn.execute(
+                            text(
+                                """
+                                DELETE FROM state.agent_kv
+                                WHERE namespace = :namespace
+                                  AND expires_at IS NOT NULL
+                                  AND expires_at <= NOW()
+                                """
+                            ),
+                            {"namespace": ns},
+                        )
+                        rows = (
+                            conn.execute(
+                                text(
+                                    """
+                                    SELECT namespace, key, value, updated_at, expires_at
+                                    FROM state.agent_kv
+                                    WHERE namespace = :namespace
+                                    ORDER BY namespace, key
+                                    """
+                                ),
+                                {"namespace": ns},
+                            )
+                            .mappings()
+                            .all()
+                        )
+                    else:
+                        conn.execute(
+                            text(
+                                """
+                                DELETE FROM state.agent_kv
+                                WHERE expires_at IS NOT NULL
+                                  AND expires_at <= NOW()
+                                """
+                            )
+                        )
+                        rows = (
+                            conn.execute(
+                                text(
+                                    """
+                                    SELECT namespace, key, value, updated_at, expires_at
+                                    FROM state.agent_kv
+                                    ORDER BY namespace, key
+                                    """
+                                )
+                            )
+                            .mappings()
+                            .all()
+                        )
+            return [_row_to_dict(row) for row in rows]
+        except StateValidationError:
+            raise
+        except Exception as exc:
+            logger.warning("state export failed: %s", type(exc).__name__)
+            raise StateStoreError("State export failed") from exc
+        finally:
+            engine.dispose()
+
 
 class InMemoryAgentKvStore:
     """Process-local store for unit / API tests (no Postgres)."""
@@ -316,6 +387,46 @@ class InMemoryAgentKvStore:
                 item["value"] = entry["value"]
             result.append(item)
         return result
+
+    def export_all(
+        self, namespace: str | None = None
+    ) -> list[dict[str, Any]]:
+        ns = validate_namespace(namespace) if namespace is not None else None
+        now = _utcnow()
+        with self._lock:
+            if ns is not None:
+                expired = [
+                    pair
+                    for pair, entry in self._data.items()
+                    if pair[0] == ns and _is_expired(entry["expires_at"], now=now)
+                ]
+            else:
+                expired = [
+                    pair
+                    for pair, entry in self._data.items()
+                    if _is_expired(entry["expires_at"], now=now)
+                ]
+            for pair in expired:
+                del self._data[pair]
+            if ns is not None:
+                items = [
+                    entry
+                    for pair, entry in self._data.items()
+                    if pair[0] == ns
+                ]
+            else:
+                items = list(self._data.values())
+        items.sort(key=lambda e: (e["namespace"], e["key"]))
+        return [
+            {
+                "namespace": entry["namespace"],
+                "key": entry["key"],
+                "value": entry["value"],
+                "updated_at": entry["updated_at"],
+                "expires_at": entry["expires_at"],
+            }
+            for entry in items
+        ]
 
 
 def _json_param(value: Any) -> str:

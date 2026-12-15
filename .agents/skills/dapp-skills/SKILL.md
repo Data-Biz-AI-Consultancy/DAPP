@@ -21,7 +21,7 @@ Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + option
 
 | Piece | Role |
 |-------|------|
-| [`src/ai/skills/protocol.py`](../../../src/ai/skills/protocol.py) | `SkillsStore` Protocol (`list` / `get` / `put` / `delete` / `zip_bytes`) |
+| [`src/ai/skills/protocol.py`](../../../src/ai/skills/protocol.py) | `SkillsStore` Protocol (`list` / `get` / `put` / `delete` / `zip_bytes` / `zip_all_bytes`) |
 | [`src/ai/skills/local.py`](../../../src/ai/skills/local.py) | `LocalSkillsStore` (filesystem under `SKILLS_ROOT`) |
 | [`src/ai/skills/s3.py`](../../../src/ai/skills/s3.py) | `S3SkillsStore` (boto3 / `LAKE_S3_*`; reuses [`lake_s3`](../../../src/utils/lake_s3.py) when present) |
 | [`src/ai/skills/factory.py`](../../../src/ai/skills/factory.py) | `get_skills_store()` from `SKILLS_BACKEND` + env |
@@ -48,6 +48,7 @@ Router: [`src/api/routes/skills.py`](../../../src/api/routes/skills.py), mounted
 | `GET` | `/skills` | List `name` + `description` (frontmatter) |
 | `GET` | `/skills/search` | Semantic search → `name`, `description`, `score` (register before `/{name}`) |
 | `POST` | `/skills/reindex` | Rebuild `embeddings.skills` from the store |
+| `GET` | `/skills/download?all=true` | Zip of entire skills tree (`skills.zip`); empty store → valid empty zip (no skill dirs). Without `all=true` → `400` (per-skill is `/skills/{name}/download`). Register before `/{name}`. |
 | `GET` | `/skills/{name}` | JSON `{name, description, files}` |
 | `GET` | `/skills/{name}/download` | Zip of the skill package |
 | `POST` | `/skills` | Upsert `{name, files: {"SKILL.md": "...", ...}}` + index sync |

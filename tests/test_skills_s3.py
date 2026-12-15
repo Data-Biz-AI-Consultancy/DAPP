@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+import zipfile
 from typing import Any, Optional
 
 import pytest
@@ -114,12 +116,23 @@ def test_s3_skills_crud_and_companions(s3_store: S3SkillsStore, fake_lake: FakeL
     zipped = s3_store.zip_bytes(name)
     assert zipped[:2] == b"PK"
 
+    all_zipped = s3_store.zip_all_bytes()
+    assert all_zipped[:2] == b"PK"
+    with zipfile.ZipFile(io.BytesIO(all_zipped)) as zf:
+        names_in_zip = set(zf.namelist())
+    assert f"{name}/SKILL.md" in names_in_zip
+    assert f"{name}/scripts/helper.sh" in names_in_zip
+
     s3_store.delete(name)
     assert not any(
         k.startswith("hermes/default/skills/demo-skill/") for k in fake_lake.objects
     )
     with pytest.raises(SkillNotFoundError):
         s3_store.get(name)
+
+    empty_zip = s3_store.zip_all_bytes()
+    with zipfile.ZipFile(io.BytesIO(empty_zip)) as zf:
+        assert zf.namelist() == []
 
 
 def test_s3_skills_custom_hermes_instance(monkeypatch):

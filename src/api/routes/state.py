@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional, Union
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from src.ai.state.errors import (
@@ -103,6 +105,48 @@ async def delete_state(namespace: str, key: str) -> StateDeleteResponse:
     except (StateValidationError, StateNotFoundError, StateStoreError) as exc:
         raise _map_errors(exc) from exc
     return StateDeleteResponse(**result)
+
+
+def _json_default(obj: Any) -> Any:
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
+@router.get("/export", response_model=None)
+async def export_state(
+    namespace: Optional[str] = Query(
+        None,
+        description="Optional single-namespace filter (agent id = namespace).",
+    ),
+    export_format: Literal["json", "jsonl"] = Query(
+        "json",
+        alias="format",
+        description="Response shape: JSON array (default) or newline-delimited JSON.",
+    ),
+) -> Union[list[StateEntryResponse], Response]:
+    """Export non-expired KV entries (backup). Registered before /{namespace}."""
+    try:
+        items = await asyncio.to_thread(
+            lambda: _store().export_all(namespace)
+        )
+    except (StateValidationError, StateNotFoundError, StateStoreError) as exc:
+        raise _map_errors(exc) from exc
+    entries = [_serialize_entry(item) for item in items]
+    if export_format == "jsonl":
+        lines = [
+            json.dumps(
+                entry.model_dump(mode="json"),
+                ensure_ascii=False,
+                default=_json_default,
+            )
+            for entry in entries
+        ]
+        body = "\n".join(lines)
+        if body:
+            body += "\n"
+        return Response(content=body, media_type="application/x-ndjson")
+    return entries
 
 
 @router.get(

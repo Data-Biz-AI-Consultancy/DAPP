@@ -119,6 +119,38 @@ class LocalSkillsStore:
             raise SkillsStoreError(f"Failed to zip skill '{name}': {exc}") from exc
         return buf.getvalue()
 
+    def zip_all_bytes(self) -> bytes:
+        """Zip every skill dir under the root. Empty store → valid empty zip."""
+        buf = io.BytesIO()
+        try:
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                try:
+                    entries = sorted(self.root.iterdir(), key=lambda p: p.name)
+                except OSError as exc:
+                    raise SkillsStoreError(f"Cannot list skills: {exc}") from exc
+                for entry in entries:
+                    if not entry.is_dir() or entry.is_symlink():
+                        continue
+                    skill_md = entry / SKILL_MD
+                    if not skill_md.is_file() or skill_md.is_symlink():
+                        continue
+                    name = entry.name
+                    for path in sorted(entry.rglob("*")):
+                        if path.is_symlink():
+                            continue
+                        if not path.is_file():
+                            continue
+                        rel = path.relative_to(entry).as_posix()
+                        assert_safe_relpath(rel)
+                        zf.write(path, arcname=f"{name}/{rel}")
+        except SkillValidationError:
+            raise
+        except SkillsStoreError:
+            raise
+        except OSError as exc:
+            raise SkillsStoreError(f"Failed to zip all skills: {exc}") from exc
+        return buf.getvalue()
+
     def _skill_dir(self, name: str) -> Path:
         validate_skill_name(name)
         return self.root / name

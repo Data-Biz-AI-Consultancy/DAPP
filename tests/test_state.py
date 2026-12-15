@@ -22,10 +22,97 @@ def state_store(monkeypatch):
 def test_state_routes_require_auth(client, api_key, state_store):
     assert client.get("/state/demo").status_code == 401
     assert client.get("/state/demo/key").status_code == 401
+    assert client.get("/state/export").status_code == 401
     assert (
         client.put("/state/demo/key", json={"value": {"x": 1}}).status_code == 401
     )
     assert client.delete("/state/demo/key").status_code == 401
+
+
+def test_state_export_json_and_jsonl(client, auth_headers, state_store):
+    import json
+
+    client.put(
+        "/state/agent-a/k1",
+        headers=auth_headers,
+        json={"value": {"a": 1}},
+    )
+    client.put(
+        "/state/agent-b/k2",
+        headers=auth_headers,
+        json={"value": "beta"},
+    )
+
+    all_json = client.get("/state/export", headers=auth_headers)
+    assert all_json.status_code == 200, all_json.text
+    assert all_json.headers["content-type"].startswith("application/json")
+    payload = all_json.json()
+    assert isinstance(payload, list)
+    assert len(payload) == 2
+    by_ns = {item["namespace"]: item for item in payload}
+    assert by_ns["agent-a"]["key"] == "k1"
+    assert by_ns["agent-a"]["value"] == {"a": 1}
+    assert by_ns["agent-b"]["value"] == "beta"
+    for item in payload:
+        assert "updated_at" in item
+        assert "expires_at" in item
+
+    filtered = client.get(
+        "/state/export",
+        headers=auth_headers,
+        params={"namespace": "agent-a"},
+    )
+    assert filtered.status_code == 200
+    only_a = filtered.json()
+    assert len(only_a) == 1
+    assert only_a[0]["namespace"] == "agent-a"
+    assert only_a[0]["key"] == "k1"
+
+    jsonl = client.get(
+        "/state/export",
+        headers=auth_headers,
+        params={"format": "jsonl"},
+    )
+    assert jsonl.status_code == 200, jsonl.text
+    assert "ndjson" in jsonl.headers["content-type"]
+    lines = [ln for ln in jsonl.text.splitlines() if ln.strip()]
+    assert len(lines) == 2
+    parsed = [json.loads(ln) for ln in lines]
+    assert {p["namespace"] for p in parsed} == {"agent-a", "agent-b"}
+    for p in parsed:
+        assert "key" in p and "value" in p and "updated_at" in p
+
+
+def test_state_export_skips_expired(client, auth_headers, state_store):
+    from src.ai.state.factory import get_agent_kv_store
+
+    store = get_agent_kv_store()
+    assert isinstance(store, InMemoryAgentKvStore)
+
+    client.put(
+        "/state/exp-ns/alive",
+        headers=auth_headers,
+        json={"value": 1},
+    )
+    client.put(
+        "/state/exp-ns/dead",
+        headers=auth_headers,
+        json={"value": 2, "ttl_seconds": 60},
+    )
+    store._data[("exp-ns", "dead")]["expires_at"] = (
+        datetime.now(timezone.utc) - timedelta(seconds=1)
+    )
+
+    exported = client.get(
+        "/state/export",
+        headers=auth_headers,
+        params={"namespace": "exp-ns"},
+    )
+    assert exported.status_code == 200
+    items = exported.json()
+    assert len(items) == 1
+    assert items[0]["key"] == "alive"
+    assert ("exp-ns", "dead") not in store._data
 
 
 def test_state_put_get_list_delete(client, auth_headers, state_store):
@@ -251,6 +338,60 @@ def test_postgres_store_put_get_delete_list(monkeypatch):
     ]
 
 
+def test_postgres_store_export_all(monkeypatch):
+    from datetime import datetime, timezone
+    from unittest.mock import MagicMock
+
+    from src.ai.state.store import PostgresAgentKvStore
+
+    now = datetime.now(timezone.utc)
+    export_rows = [
+        {
+            "namespace": "ns-a",
+            "key": "k1",
+            "value": {"ok": True},
+            "updated_at": now,
+            "expires_at": None,
+        },
+        {
+            "namespace": "ns-b",
+            "key": "k2",
+            "value": 2,
+            "updated_at": now,
+            "expires_at": None,
+        },
+    ]
+    filtered_rows = [export_rows[0]]
+
+    conn = MagicMock()
+    conn.execute.side_effect = [
+        MagicMock(),  # global expired cleanup
+        MagicMock(**{"mappings.return_value.all.return_value": export_rows}),
+        MagicMock(),  # namespace expired cleanup
+        MagicMock(**{"mappings.return_value.all.return_value": filtered_rows}),
+    ]
+    begin_cm = MagicMock()
+    begin_cm.__enter__.return_value = None
+    begin_cm.__exit__.return_value = None
+    conn.begin.return_value = begin_cm
+    engine = MagicMock()
+    engine.connect.return_value.__enter__.return_value = conn
+    engine.connect.return_value.__exit__.return_value = None
+    monkeypatch.setattr(
+        "src.ai.state.store.get_vector_db_engine", lambda: engine
+    )
+
+    store = PostgresAgentKvStore()
+    all_rows = store.export_all()
+    assert len(all_rows) == 2
+    assert all_rows[0]["value"] == {"ok": True}
+
+    filtered = store.export_all("ns-a")
+    assert len(filtered) == 1
+    assert filtered[0]["namespace"] == "ns-a"
+    assert conn.execute.call_count == 4
+
+
 def test_postgres_store_get_lazy_deletes_expired(monkeypatch):
     from datetime import datetime, timedelta, timezone
     from unittest.mock import MagicMock
@@ -296,11 +437,13 @@ def test_state_docs_contract():
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "/state/{namespace}/{key}" in readme
     assert "include_values" in readme
+    assert "/state/export" in readme
 
     auth = (root / ".agents" / "skills" / "dapp-api-auth" / "SKILL.md").read_text(
         encoding="utf-8"
     )
     assert "/state/*" in auth
+    assert "/state/export" in auth
 
     vector = (
         root / ".agents" / "skills" / "dapp-vector-memory" / "SKILL.md"

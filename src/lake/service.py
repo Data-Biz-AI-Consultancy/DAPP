@@ -19,7 +19,7 @@ from src.utils import lake_s3
 
 logger = logging.getLogger(__name__)
 
-BackupKind = Literal["hermes", "vectordb"]
+BackupKind = Literal["hermes", "vectordb", "dapp"]
 
 _INSTANCE_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
 _KEY_SEGMENT_RE = re.compile(r"^[a-zA-Z0-9._@+-]+$")
@@ -48,9 +48,16 @@ def _validate_instance_id(instance_id: str) -> str:
 
 def _validate_kind(kind: str) -> BackupKind:
     normalized = (kind or "hermes").strip().lower()
-    if normalized not in {"hermes", "vectordb"}:
-        raise LakeValidationError("kind must be 'hermes' or 'vectordb'")
+    if normalized not in {"hermes", "vectordb", "dapp"}:
+        raise LakeValidationError("kind must be 'hermes', 'vectordb', or 'dapp'")
     return normalized  # type: ignore[return-value]
+
+
+def _zone_for_kind(backup_kind: BackupKind) -> str:
+    # hermes + dapp → backups/; vectordb → memories/
+    if backup_kind in ("hermes", "dapp"):
+        return "backups"
+    return "memories"
 
 
 def _normalize_raw_key(key: str) -> str:
@@ -98,9 +105,10 @@ def upload_backup(
         raise LakeValidationError("archive_filename must be a single safe path segment")
 
     ts = _backup_ts()
-    # Both kinds land under backups/{ts}/; kind is recorded in manifest + metadata.
-    # hermes → backups/; vectordb → memories/
-    zone = "backups" if backup_kind == "hermes" else "memories"
+    # hermes / dapp → backups/{ts}/; vectordb → memories/{ts}/
+    # Kind is recorded in manifest + object metadata (path alone cannot distinguish
+    # hermes vs dapp under backups/).
+    zone = _zone_for_kind(backup_kind)
     prefix = lake_s3.hermes_prefix(instance, zone, ts)
     archive_key = f"{prefix}{name}"
     manifest_key = f"{prefix}{_MANIFEST_NAME}"
@@ -193,7 +201,7 @@ def list_backups(
         instance = _validate_instance_id(instance_id)
         if filter_kind == "vectordb":
             prefix = lake_s3.hermes_prefix(instance, "memories")
-        elif filter_kind == "hermes":
+        elif filter_kind in ("hermes", "dapp"):
             prefix = lake_s3.hermes_prefix(instance, "backups")
         else:
             prefix = lake_s3.hermes_prefix(instance)
@@ -233,6 +241,8 @@ def list_backups(
                     f"hermes/{inst}/backups/vectordb/{ts}/" if ts else None
                 )
             else:
+                # Path cannot distinguish hermes vs dapp; default hermes.
+                # Filter kind=dapp still matches this zone (same prefix).
                 inferred = "hermes"
                 ts = parts[3]
                 entry_prefix = f"hermes/{inst}/backups/{ts}/"
@@ -244,8 +254,13 @@ def list_backups(
             continue
         if not ts or not entry_prefix:
             continue
-        if filter_kind and inferred != filter_kind:
-            continue
+        if filter_kind:
+            if filter_kind == "dapp":
+                # dapp archives share the hermes backups/ path; accept path match.
+                if inferred != "hermes":
+                    continue
+            elif inferred != filter_kind:
+                continue
         bucket_key = f"{inst}/{inferred}/{ts}"
         entry = grouped.setdefault(
             bucket_key,

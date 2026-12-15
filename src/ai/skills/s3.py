@@ -114,6 +114,24 @@ class S3SkillsStore:
             raise SkillsStoreError(f"Failed to zip skill '{name}': {exc}") from exc
         return buf.getvalue()
 
+    def zip_all_bytes(self) -> bytes:
+        """Zip every skill under the prefix. Empty store → valid empty zip."""
+        buf = io.BytesIO()
+        try:
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for name in self._list_skill_names():
+                    files = self._read_files(name)
+                    for rel, content in sorted(files.items()):
+                        assert_safe_relpath(rel)
+                        zf.writestr(f"{name}/{rel}", content.encode("utf-8"))
+        except SkillValidationError:
+            raise
+        except SkillsStoreError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise SkillsStoreError(f"Failed to zip all skills: {exc}") from exc
+        return buf.getvalue()
+
     def _require_skill(self, name: str) -> None:
         validate_skill_name(name)
         meta = lake_s3.head_key(f"{self.prefix}{name}/{SKILL_MD}")

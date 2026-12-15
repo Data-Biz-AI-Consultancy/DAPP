@@ -7,7 +7,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from src.api.auth import require_api_key
-from src.api.routes import lake, memory, olap, skills, state
+from src.api.routes import backup, config, lake, memory, olap, skills, state
 
 logging.basicConfig(
     level=logging.INFO,
@@ -47,6 +47,20 @@ OPENAPI_TAGS = [
         ),
     },
     {
+        "name": "config",
+        "description": (
+            "Durable agent soul / system-prompt store (`config.soul` on memories DB); "
+            "keyed by Hermes instance id."
+        ),
+    },
+    {
+        "name": "backup",
+        "description": (
+            "Assemble and upload a DAPP export archive (soul + memory + state + "
+            "skills) to the private lake (`kind=dapp`). Server restore is out of scope."
+        ),
+    },
+    {
         "name": "lake",
         "description": (
             "Private data lake: Hermes backups, landing objects under raw/, "
@@ -66,9 +80,11 @@ app = FastAPI(
         "Authenticate with `X-API-Key` or `Authorization: Bearer` using `DAPP_API_KEY` "
         "(except `/healthz` and `/readyz`).\n\n"
         "Groups: **Data Ingestion**, **Data Transformation**, **export**, "
-        "**memory**, **skills**, **state**, **lake**, **health**. "
+        "**memory**, **skills**, **state**, **config**, **backup**, **lake**, "
+        "**health**. "
         "Memory is HTTP-only (`/memory/*`); skills are file packages under `/skills`; "
-        "durable agent KV under `/state`; private lake under `/lake`; "
+        "durable agent KV under `/state`; soul config under `/config`; "
+        "export backup under `/backup`; private lake under `/lake`; "
         "no MCP, connectors HTTP, or ML."
     ),
     version=os.getenv("DAPP_VERSION", "0.1.0"),
@@ -183,6 +199,18 @@ app.include_router(
     state.router,
     prefix="/state",
     tags=["state"],
+    dependencies=[Depends(require_api_key)],
+)
+app.include_router(
+    config.router,
+    prefix="/config",
+    tags=["config"],
+    dependencies=[Depends(require_api_key)],
+)
+app.include_router(
+    backup.router,
+    prefix="/backup",
+    tags=["backup"],
     dependencies=[Depends(require_api_key)],
 )
 app.include_router(

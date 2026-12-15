@@ -10,10 +10,11 @@ OpenAI distill / episodic extraction. This is **not** source connectors and
 | [`embeddings.py`](embeddings.py) | Lazy `all-mpnet-base-v2` (768-d). Not loaded at boot. |
 | [`embed_job.py`](embed_job.py) | Pending `staging` rows → `embeddings` |
 | [`search.py`](search.py) | Cosine search (`<=>`) over `embeddings` |
+| [`export.py`](export.py) | Streaming dump of facts/events/staging/embeddings (`GET /memory/export`) |
 | [`llm.py`](llm.py) | OpenAI chat JSON helper (`OPENAI_API_KEY`) |
 | [`distill.py`](distill.py) | Staging → `fact.memory_facts` |
 | [`episodic.py`](episodic.py) | Staging → `episodic.memory_events` |
-| API | `POST /memory/ingest`, `/embed`, `/distill`, `/episodic`; `GET /memory/search` |
+| API | `POST /memory/ingest`, `/embed`, `/distill`, `/episodic`; `GET /memory/search`, `/export` |
 
 Agents write via `POST /memory/ingest` → `staging.agent_memories`. Legacy Notion/Substack/LinkedIn VectorDB staging tables were removed.
 
