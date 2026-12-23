@@ -1,18 +1,22 @@
 # DAPP
 
-Headless data control plane for the Jager ecosystem (private lake + MotherDuck OLAP, authenticated HTTP API).
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+Open-source headless data control plane: private lake, MotherDuck OLAP, and an authenticated HTTP API.
 
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
+
+DAPP stores Hermes agent durable data on a private lake, syncs analytics into MotherDuck, and exposes those planes over HTTP. Callers authenticate with `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
 
 ## Responsibilities
 
 1. **Private lake** — SeaweedFS / R2 / S3 for PII landing (`raw/`), Iceberg (`warehouse/`), and **all Hermes agent durable data** under `hermes/{instance}/`
 2. **MotherDuck control plane** — default analytics via dlt ingest, OLAP transformation, lake offload (`/run/*`)
-3. **API** — the only way other apps (Jager n8n, CDB, etc.) interact with (1) and (2)
+3. **API** — the only way other apps interact with (1) and (2)
 
 **Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes agents → lake `hermes/{instance}/` only. No lake↔MotherDuck backup plane. Hermes memories are lake-only (fresh re-ingest). No MCP; no ML in the active surface.
 
-OpenAPI tags (URL paths stay stable for n8n): **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
+OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 
 ## Local stack
 
@@ -20,7 +24,7 @@ Docker definitions live at the repo root: [`Dockerfile`](Dockerfile), [`docker-c
 
 ```bash
 cp .env.example .env
-# Required for OLAP PG→MD sync: set SOURCE_DATABASE_URL to reachable Jager Postgres
+# Set DAPP_API_KEY. For OLAP PG→MD sync, set SOURCE_DATABASE_URL to a reachable Postgres.
 # Required for /readyz + agent planes: LAKE_S3_* (compose defaults point at dapp-seaweed)
 docker network create jager_network || true
 docker compose up -d --build
@@ -30,7 +34,7 @@ curl http://localhost:8000/readyz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
 ```
 
-Local compose attaches `dapp-api` / `dapp-seaweed` to external `jager_network` so Jager n8n can call `http://dapp-api:8000` (use the same `DAPP_API_KEY` in both stacks). No dedicated memories Postgres service.
+Compose attaches `dapp-api` / `dapp-seaweed` to the external Docker network `jager_network`. Create that network once, even for a standalone local stack. Sibling services on the same network can call `http://dapp-api:8000`. No dedicated memories Postgres service.
 
 | Service | Host port | Notes |
 |---------|-----------|--------|
@@ -40,13 +44,13 @@ Local compose attaches `dapp-api` / `dapp-seaweed` to external `jager_network` s
 
 `dapp-api` lazy-loads the local embedding model. Weights cache in the `dapp_hf_cache` volume (`HF_HOME=/models/huggingface`). `mem_limit` defaults to `4g` (`DAPP_API_MEM_LIMIT`).
 
-### Alongside Jager n8n
+### Optional: run beside another Compose stack
 
 1. Create `jager_network` (once).
-2. Start Jager app stack (`db` + `n8n`) so n8n is on that network.
+2. Attach the other stack to that network.
 3. Start this DAPP stack (above).
-4. Set the **same** `DAPP_API_KEY` in Jager `.env` (n8n) and DAPP `.env`.
-5. From n8n: `wget -qO- http://dapp-api:8000/healthz`.
+4. Set the **same** `DAPP_API_KEY` in both stacks.
+5. From the other stack: `wget -qO- http://dapp-api:8000/healthz`.
 
 ## Auth
 
@@ -128,8 +132,6 @@ SeaweedFS (local) / R2 or S3. **Local compose** also runs DuckDB’s official UI
 
 Ingest sources: `buffer`, `zernio`, `linkedin`, `nager`, `cdb`, `reddit`, `meetup`, `eurostat`, `yahoo_finance`, `manual` (`cdb` covers CDB/CDP; no separate `cdp`).
 
-Copied from Jager `src/dapp` (Jager left unchanged for now):
-
 - [`src/olap/`](src/olap/) — dlt ingest + lake offload (`offload.py`); legacy Postgres reverse ETL CLI only
 - [`src/olap/dbt/`](src/olap/dbt/) — MotherDuck transforms (engine behind `/run/transform`; not used by AI staging scripts)
 - [`src/utils/db_clients.py`](src/utils/db_clients.py) — runtime engines / dlt destinations
@@ -147,6 +149,8 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml` — container definitions at repo root
 - [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/)
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — local setup and pull-request notes
+- [`SECURITY.md`](SECURITY.md) — vulnerability reporting
 
 ## Tests & CI
 
@@ -164,11 +168,11 @@ GitHub Actions:
 
 Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
-This repository **publishes** images to GHCR. It does **not** deploy, hold host secrets, or run a self-hosted production job. Den fetches the production image from GHCR and deploys it to the private machine.
+This repository **publishes** images to GHCR. It does **not** deploy or hold host secrets. Operators pull a pinned tag and run [`docker-compose.production.yml`](docker-compose.production.yml).
 
-[`docker-compose.production.yml`](docker-compose.production.yml) is the runtime compose contract. The image pin stays `ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}`.
+The image pin stays `ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}`.
 
-Manual pull (export secret **names** from Den / your shell; never commit values):
+Manual pull (export secret **names** into your shell; never commit values):
 
 ```bash
 docker network create jager_network || true
@@ -187,9 +191,9 @@ curl -fsS http://localhost:8000/readyz
 2. GHCR package `dapp` linked to this repository so Actions can push.
 3. Run **Actions → Release (production) → Run workflow** (use Conventional Commits: `feat:` / `fix:`).
 4. Confirm GHCR tags `vX.Y.Z`, `X.Y.Z`, `production`, and `latest`.
-5. Dispatch Den deploy pinned to `DAPP_IMAGE_TAG=vX.Y.Z` (`:production` is a floating alias only).
+5. Deploy with `DAPP_IMAGE_TAG=vX.Y.Z` (`:production` is a floating alias only).
 
-**Tag policy:** merge to `main` → GHCR `:staging` (float); production release → publish pin `vX.Y.Z`. Den deploys that pin.
+**Tag policy:** merge to `main` → GHCR `:staging` (float); production release → publish pin `vX.Y.Z`.
 
 | Tag | When |
 |-----|------|
@@ -198,4 +202,4 @@ curl -fsS http://localhost:8000/readyz
 
 ## License
 
-Proprietary — all rights reserved. See [`LICENSE`](LICENSE). This repository is **not** open source.
+MIT. See [`LICENSE`](LICENSE).

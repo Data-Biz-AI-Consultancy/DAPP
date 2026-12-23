@@ -32,14 +32,14 @@ def require_source_database_url(env_var: str = "SOURCE_DATABASE_URL") -> str:
         raise RuntimeError(
             f"{env_var} is required for ops/source Postgres "
             "(OLAP PG→MD sync / legacy reverse ETL CLI). Set it to a reachable host "
-            "(e.g. Jager service `db` on jager_network, or host.docker.internal)."
+            "(e.g. service `db` on jager_network, or host.docker.internal)."
         )
     return pg_url
 
 
 def get_source_db_engine(env_var: str = "SOURCE_DATABASE_URL"):
     """
-    SQLAlchemy engine for *ops/source* Postgres (Jager OLTP / landing schemas).
+    SQLAlchemy engine for *ops/source* Postgres (OLTP / landing schemas).
 
     Requires SOURCE_DATABASE_URL. Agent durable data uses the private lake.
     """

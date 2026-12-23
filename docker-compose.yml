@@ -2,7 +2,7 @@
 #   docker network create jager_network || true
 #   docker compose up -d --build
 #
-# Joins external jager_network so Jager n8n can resolve http://dapp-api:8000
+# Joins external jager_network so sibling stacks can resolve http://dapp-api:8000
 # (same contract as docker-compose.production.yml).
 
 networks:
@@ -19,7 +19,7 @@ services:
       # Host port matches container (override with DAPP_API_PORT if 8000 is taken).
       - "${DAPP_API_PORT:-8000}:8000"
     environment:
-      # Source Postgres for OLAP sync / reverse ETL (Jager ops DB during extract)
+      # Source Postgres for OLAP sync / reverse ETL
       SOURCE_DATABASE_URL: ${SOURCE_DATABASE_URL:-}
       MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN:-}
       MOTHERDUCK_DATABASE: ${MOTHERDUCK_DATABASE:-staging}

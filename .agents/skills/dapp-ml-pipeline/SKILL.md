@@ -15,6 +15,6 @@ If ML returns later:
 1. Recreate under `src/ml/<use_case>/` (1 use case, 1 subfolder).
 2. Mount with `X-API-Key` from [`src/api/main.py`](../../../src/api/main.py).
 3. Restore this skill with endpoints, env (`MOTHERDUCK_*` vs `SOURCE_DATABASE_URL`), and tests.
-4. Re-enable Jager n8n under `src/n8n/workflows/ml/` only after DAPP routes exist again.
+4. Re-enable caller n8n ML workflows only after DAPP routes exist again.
 
 Related: [dapp-data-plane](../dapp-data-plane/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md).

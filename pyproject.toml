@@ -2,6 +2,7 @@
 name = "dapp"
 version = "1.4.0"
 description = "Headless data control plane: private lake + MotherDuck OLAP API"
+license = { text = "MIT" }
 requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.111.0",

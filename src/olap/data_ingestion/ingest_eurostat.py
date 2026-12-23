@@ -241,7 +241,7 @@ def parse_house_price_index(data: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def parse_fx_rates(data: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Parse `ert_bil_eur_d` into USD/EUR and EUR/HKD rows (same logic as Jager OLTP FX ingest)."""
+    """Parse `ert_bil_eur_d` into USD/EUR and EUR/HKD rows."""
     dimensions = data.get("dimension") or {}
     values = data.get("value") or {}
     size = data.get("size") or []

@@ -3,8 +3,8 @@ name: dapp-api-auth
 description: >-
   Use this skill when wiring or debugging DAPP HTTP auth: DAPP_API_KEY via X-API-Key
   and/or Authorization Bearer, public /healthz vs /readyz (lake), protected routers
-  (/memory, /run, /skills, /state, /config, /lake, /backup), and the caller contract for Jager
-  n8n / CDB clients (API-only, no shared DB credentials).
+  (/memory, /run, /skills, /state, /config, /lake, /backup), and the caller contract for
+  n8n / CDB and other HTTP clients (API-only, no shared DB credentials).
 ---
 
 # DAPP API Authentication & Caller Contract
@@ -61,4 +61,4 @@ curl http://localhost:8000/readyz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
 ```
 
-Production: keep `DAPP_API_KEY` in sync between Jager-Deployment n8n and DAPP.
+Production: keep `DAPP_API_KEY` in sync between DAPP and every caller.

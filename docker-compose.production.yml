@@ -1,13 +1,11 @@
-# Production stack for Den (private-machine GitOps controller).
-# Pulls the API image from GHCR (no local build of dapp-api).
+# Production stack. Pulls the API image from GHCR (no local build of dapp-api).
 #
-# Den deploy (runs-on: self-hosted) checks this file out of DAPP at vX.Y.Z,
-# injects secrets/vars from Den GitHub Actions Environment "production",
-# and pins DAPP_IMAGE_TAG=vX.Y.Z. DAPP itself does not deploy.
-# No host .env file required.
+# Operators pin DAPP_IMAGE_TAG=vX.Y.Z and inject secrets/vars at deploy time.
+# DAPP itself does not deploy. No host .env file is required if the runtime
+# already has the variables.
 #
 # Manual:
-#   export DAPP_IMAGE_TAG=v1.0.0 DAPP_API_KEY=... POSTGRES_PASSWORD=... ...
+#   export DAPP_IMAGE_TAG=v1.4.0 DAPP_API_KEY=... MOTHERDUCK_TOKEN=... ...
 #   docker network create jager_network || true
 #   docker compose -f docker-compose.production.yml -p dapp pull
 #   docker compose -f docker-compose.production.yml -p dapp up -d
@@ -26,7 +24,7 @@ services:
     image: ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG:-production}
     restart: unless-stopped
     ports:
-      # Reachable on host for smoke tests; prefer jager_network DNS from n8n.
+      # Reachable on host for smoke tests; prefer jager_network DNS from callers.
       - "${DAPP_API_PORT:-8000}:8000"
     environment:
       DAPP_ENV: production
@@ -38,7 +36,7 @@ services:
       CDB_API_KEY: ${CDB_API_KEY:-}
       NOTION_API_KEY: ${NOTION_API_KEY:-}
       NOTION_MANUAL_INGESTION_PAGE_ID: ${NOTION_MANUAL_INGESTION_PAGE_ID:-}
-      # OLAP connector credentials (ingest_* → MotherDuck). Same secret names as Jager-Deployment.
+      # OLAP connector credentials (ingest_* → MotherDuck).
       BUFFER_API_KEY: ${BUFFER_API_KEY:-}
       ZERNIO_API_KEY: ${ZERNIO_API_KEY:-}
       LINKEDIN_ACCESS_TOKEN: ${LINKEDIN_ACCESS_TOKEN:-}

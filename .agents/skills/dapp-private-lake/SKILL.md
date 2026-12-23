@@ -157,7 +157,7 @@ Park-only uploads are on `/backup` (OpenAPI **AI**, not Lake). Object keys stay 
 
 ## Hard rules
 
-- No shared lake credentials with Jager, CDB, or Hermes beyond `DAPP_API_KEY`.
+- No shared lake credentials with callers or Hermes beyond `DAPP_API_KEY`.
 - Do not replace MotherDuck compute with Spark; do not add lakeFS/Ceph for this scale.
 - Repo [`.agents/skills/`](../../) coding runbooks are **not** lake objects; runtime skills are `/skills` → local volume or `hermes/{instance}/skills/` (Hermes subset).
 

@@ -1,7 +1,7 @@
 name: Release (production)
 
 # Production semantic release is manual only — never auto-run on push.
-# This workflow publishes GHCR tags. Production deploy lives in Den.
+# This workflow publishes GHCR tags. Operators deploy the pinned image.
 on:
   workflow_dispatch:
 
@@ -121,7 +121,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Print pull hints for Den
+      - name: Print pull hints
         run: |
           IMAGE="${{ steps.repo.outputs.IMAGE }}"
           VER="${{ needs.release.outputs.new_release_version }}"
@@ -130,5 +130,5 @@ jobs:
           echo "    docker pull ${IMAGE}:${VER}"
           echo "    docker pull ${IMAGE}:production"
           echo "    docker pull ${IMAGE}:latest"
-          echo "==> DAPP does not deploy. Dispatch Den with DAPP_IMAGE_TAG=v${VER}"
-          echo "    :production and :latest are floating aliases only; pin v${VER} on Den."
+          echo "==> DAPP does not deploy. Pin DAPP_IMAGE_TAG=v${VER}"
+          echo "    :production and :latest are floating aliases only."

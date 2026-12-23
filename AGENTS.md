@@ -17,17 +17,17 @@
   - PII / sensitive tabular → lake `raw/` → promote to `warehouse/`
   - ALL Hermes AI agent durable data → lake `hermes/{instance}/…` only (not MotherDuck, not Postgres)
   - No lake↔MotherDuck “backup” plane; clone via per-plane AI exports (`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`) and park archives on `POST|GET /backup`
-- **DAPP does not own**: n8n orchestration, CDB CRM UI/API product surface, or Jager application workflows.
-- Other apps (Jager n8n, CDB, etc.) interact **only via authenticated HTTP** (`X-API-Key` or `Authorization: Bearer`). No shared DB credentials with Jager or CDB.
+- **DAPP does not own**: n8n orchestration, CDB CRM UI/API product surface, or caller application workflows.
+- Other apps interact **only via authenticated HTTP** (`X-API-Key` or `Authorization: Bearer`). No shared DB credentials with callers.
 - OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
-- Do **not** modify the Jager or Jager-Deployment repos from DAPP work unless the user explicitly asks.
+- Do **not** modify caller or deployment repos from DAPP work unless the user explicitly asks.
 - Memory is HTTP-only (`/memory/*`) on the lake. MCP is retired — see [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
 - Hermes memories are lake-backed only — fresh re-ingest; do not migrate historical DB rows. See [dapp-lake-memory](.agents/skills/dapp-lake-memory/SKILL.md).
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.
 - Never log plain-text API keys, MotherDuck tokens, DB credentials, or `LAKE_S3_*` secrets.
-- This product repo publishes GHCR images and does **not** deploy. Production secrets live in the Den controller (GitHub Actions Environment `production`); never commit secrets or write them to a host `.env`.
+- This product repo publishes GHCR images and does **not** deploy. Operators inject production secrets at deploy time; never commit secrets or write them to a host `.env`.
 
 ### 4. Code Quality
 - Prefer exact dependency pins in `requirements.txt` / `pyproject.toml`.
@@ -35,7 +35,7 @@
 - Ensure all files end with **exactly one single trailing newline**.
 - Run `pytest` (or the project’s documented test command) before finalizing substantive changes.
 - Keep Docker definitions at the repo root (`Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml`); update [`.github/workflows/ci.yml`](.github/workflows/ci.yml) when compose/Dockerfile contracts change.
-- DAPP CI publishes GHCR images only. Staging tags publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release → GHCR). Den fetches the production image and deploys it. Do not auto-release on push.
+- DAPP CI publishes GHCR images only. Staging tags publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release → GHCR). Operators deploy a pinned `vX.Y.Z` image. Do not auto-release on push.
 
 ---
 

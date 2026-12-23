@@ -58,7 +58,7 @@ Allowlisted sources (`MEMORY_SOURCES`): `agent_memories` only. Embedder stays lo
 
 ## Fresh re-ingest policy
 
-- No migrate from Jager `m_*` or retired Postgres memory stores.
+- No migrate from historical `m_*` or retired Postgres memory stores.
 - Re-ingest via `POST /memory/ingest` (and skills upsert/reindex).
 - Clone via per-plane exports (`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`); park archives on `/backup`.
 
