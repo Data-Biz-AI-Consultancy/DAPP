@@ -16,6 +16,8 @@ DAPP stores Hermes agent durable data on a private lake, syncs analytics into Mo
 
 **Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes agents → lake `hermes/{instance}/` only. No lake↔MotherDuck backup plane. Hermes memories are lake-only (fresh re-ingest). No MCP; no ML in the active surface.
 
+**Planned:** restore **PG Vector** for memories and similarity search, and add **ontology / taxonomy** support.
+
 OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 
 ## Local stack
@@ -58,7 +60,7 @@ All non-health routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorizati
 
 ## Memory (lake Hermes)
 
-Persisted under `hermes/{instance}/memories/`. Search uses DuckDB cosine over embedding JSON objects.
+Persisted under `hermes/{instance}/memories/`. Search uses DuckDB cosine over embedding JSON objects. Planned: bring **PG Vector** back for memories and similarity search.
 
 | Method | Path | Role |
 |--------|------|------|
@@ -199,6 +201,11 @@ curl -fsS http://localhost:8000/readyz
 |-----|------|
 | `staging`, `sha-<short>`, `sha-<full>` | After CI passes on push to `main` |
 | `production`, `latest`, `vX.Y.Z`, `X.Y.Z` | After manual [Release](.github/workflows/release.yml) |
+
+## Planned
+
+- Restore **PG Vector** for Hermes memories and similarity search. Current `/memory/search` ranks lake embedding JSON with DuckDB cosine.
+- Add **ontology / taxonomy** support.
 
 ## License
 
