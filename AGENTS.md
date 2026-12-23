@@ -23,6 +23,7 @@
 - Do **not** modify caller or deployment repos from DAPP work unless the user explicitly asks.
 - Memory is HTTP-only (`/memory/*`) on the lake. MCP is retired — see [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
 - Hermes memories are lake-backed only — fresh re-ingest; do not migrate historical DB rows. See [dapp-lake-memory](.agents/skills/dapp-lake-memory/SKILL.md).
+- **Planned:** restore PG Vector for memories and similarity search, and add ontology / taxonomy support. Do not treat the current lake-only memory search as the final design.
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.

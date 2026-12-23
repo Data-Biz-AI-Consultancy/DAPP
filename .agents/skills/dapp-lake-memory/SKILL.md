@@ -56,6 +56,8 @@ Allowlisted sources (`MEMORY_SOURCES`): `agent_memories` only. Embedder stays lo
 
 [`src/ai/search/cosine.py`](../../../src/ai/search/cosine.py) ranks lake embedding objects (DuckDB `list_cosine_similarity` with Python fallback). Skills search uses `hermes/.../skills/_embeddings/`.
 
+**Planned:** restore PG Vector for memories and similarity search, and add ontology / taxonomy support. Current search stays lake/DuckDB until that work lands.
+
 ## Fresh re-ingest policy
 
 - No migrate from historical `m_*` or retired Postgres memory stores.

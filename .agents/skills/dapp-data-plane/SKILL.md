@@ -23,7 +23,7 @@ There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (
 ## What DAPP owns
 
 1. **Private data lake** — SeaweedFS (local) / R2 or S3 (`LAKE_S3_*`): `warehouse/`, Hermes zone, landing `raw/`. See [dapp-private-lake](../dapp-private-lake/SKILL.md).
-2. **Hermes agent planes on the lake** — `config/`, `state/`, `memories/`, `skills/`, `backups/` under `hermes/{instance}/`. Search via DuckDB cosine. See [dapp-lake-memory](../dapp-lake-memory/SKILL.md).
+2. **Hermes agent planes on the lake** — `config/`, `state/`, `memories/`, `skills/`, `backups/` under `hermes/{instance}/`. Search via DuckDB cosine. Planned: restore PG Vector for memories and similarity search, and add ontology / taxonomy support. See [dapp-lake-memory](../dapp-lake-memory/SKILL.md).
 3. **MotherDuck control plane** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
 4. **Agent skills** — lake `hermes/{instance}/skills/{name}/` (`SKILLS_BACKEND=s3` default) or local volume fallback (`SKILLS_ROOT` / `dapp_skills`). See [dapp-skills](../dapp-skills/SKILL.md).
 5. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`). Route `summary`/`description` are agent-oriented (auth, ownership, when-to-use). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
