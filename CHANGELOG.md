@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.3.0...v1.4.0) (2026-12-23)
+
+
+### Features
+
+* add local DuckDB UI sidecar for the private lake ([#17](https://github.com/Data-Biz-AI-Consultancy/DAPP/issues/17)) ([3fb7d89](https://github.com/Data-Biz-AI-Consultancy/DAPP/commit/3fb7d898f2b6cd16e46b67ccf55d6a9dda860c3b))
+
 # [1.3.0](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.2.8...v1.3.0) (2026-12-13)
 
 
