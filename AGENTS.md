@@ -27,7 +27,7 @@
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.
 - Never log plain-text API keys, MotherDuck tokens, DB credentials, or `LAKE_S3_*` secrets.
-- In production, secrets live in GitHub Actions (Environment `production` / repo secrets) and are injected into the self-hosted deploy job; never commit secrets or write them to a host `.env`.
+- This product repo publishes GHCR images and does **not** deploy. Production secrets live in the Den controller (GitHub Actions Environment `production`); never commit secrets or write them to a host `.env`.
 
 ### 4. Code Quality
 - Prefer exact dependency pins in `requirements.txt` / `pyproject.toml`.
@@ -35,7 +35,7 @@
 - Ensure all files end with **exactly one single trailing newline**.
 - Run `pytest` (or the project’s documented test command) before finalizing substantive changes.
 - Keep Docker definitions at the repo root (`Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml`); update [`.github/workflows/ci.yml`](.github/workflows/ci.yml) when compose/Dockerfile contracts change.
-- Staging GHCR images publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release → GHCR → deploy on `self-hosted`). Do not auto-release on push.
+- Staging GHCR images publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release → GHCR). Den owns production deploy. Do not auto-release on push.
 
 ---
 

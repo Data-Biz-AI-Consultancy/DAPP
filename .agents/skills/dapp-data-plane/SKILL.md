@@ -54,8 +54,9 @@ Local and production compose attach to external **`jager_network`**. Create once
 ### Release / GHCR
 
 - **Staging** (merge to `main`): [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) → `ghcr.io/.../dapp:staging`.
-- **Production** (manual): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → pytest → semantic-release → GHCR → deploy on `self-hosted` (compose pull/up + health smoke).
-- Required production secrets: `DAPP_API_KEY`, `MOTHERDUCK_TOKEN`, `LAKE_S3_ACCESS_KEY`, `LAKE_S3_SECRET_KEY`. See [`.env.production.example`](../../../.env.production.example).
+- **Production** (manual): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → pytest → semantic-release → GHCR `:vX.Y.Z` / `:X.Y.Z` / `:production` / `:latest`. DAPP publishes only; Den deploys the pinned image.
+- Runtime compose artifact: [`docker-compose.production.yml`](../../../docker-compose.production.yml) (`ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}`).
+- Production secret **names** (owned by Den): `DAPP_API_KEY`, `MOTHERDUCK_TOKEN`, `LAKE_S3_ACCESS_KEY`, `LAKE_S3_SECRET_KEY`. See [`.env.production.example`](../../../.env.production.example).
 - Health: `/healthz` (liveness), `/readyz` (lake `LAKE_S3_*` configured).
 
 ## Env contract (overview)

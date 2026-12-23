@@ -160,28 +160,22 @@ GitHub Actions:
 | Workflow | Trigger | What it does |
 |----------|---------|----------------|
 | [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest; Docker validate (incl. production compose); **on merge** push `:staging` (+ `sha-*`) |
-| [Release](.github/workflows/release.yml) | **Manual** only | Pytest → semantic-release → GHCR `:production` / `:latest` / `:vX.Y.Z` → **deploy on `self-hosted` runner** |
+| [Release](.github/workflows/release.yml) | **Manual** only | Pytest → semantic-release → GHCR `:production` / `:latest` / `:vX.Y.Z` / `:X.Y.Z` |
 
 Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
-### Production / self-hosted
+This repository **publishes** images. It does **not** deploy, hold host secrets, or run a self-hosted production job. Production deploy, Environment `production`, and host secrets live in private controller repo **Den**.
 
-Release **publishes** on GitHub-hosted runners, then **deploys** on `runs-on: self-hosted`. Secrets come from **GitHub Actions** (Environment `production`) — no host `.env`.
+[`docker-compose.production.yml`](docker-compose.production.yml) is the runtime artifact Den checks out. The image pin stays `ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}`.
 
-1. Install a [self-hosted runner](https://docs.github.com/en/actions/hosting-your-own-runners) (label `self-hosted`; Docker + compose on the host).
-2. Create Environment **`production`** and set secrets (see [`.env.production.example`](.env.production.example)):
-   - Required: `DAPP_API_KEY`, `MOTHERDUCK_TOKEN`, `LAKE_S3_ACCESS_KEY`, `LAKE_S3_SECRET_KEY`
-   - Optional: `SOURCE_DATABASE_URL`, connector keys, etc.
-3. Ensure GHCR is readable by the deploy job (`packages: read`).
-4. Once: `docker network create jager_network || true`.
-
-Manual pull (export the same names into your shell):
+Manual pull (export secret **names** from Den / your shell; never commit values):
 
 ```bash
 docker network create jager_network || true
-export DAPP_IMAGE_TAG=v1.2.0
+export DAPP_IMAGE_TAG=v1.4.0
 export DAPP_API_KEY=... MOTHERDUCK_TOKEN=...
 export LAKE_S3_ACCESS_KEY=... LAKE_S3_SECRET_KEY=...
+docker compose -f docker-compose.production.yml -p dapp pull
 docker compose -f docker-compose.production.yml -p dapp up -d
 curl -fsS http://localhost:8000/healthz
 curl -fsS http://localhost:8000/readyz
@@ -190,17 +184,17 @@ curl -fsS http://localhost:8000/readyz
 ### Production checklist (before cutting a release)
 
 1. CI green on `main` (pytest + Docker validate + staging publish).
-2. Self-hosted runner online; Environment `production` secrets set (strong keys).
-3. GHCR package readable by the deploy job.
-4. Run **Actions → Release (production) → Run workflow** (use Conventional Commits: `feat:` / `fix:`).
-5. Deploy job pins `DAPP_IMAGE_TAG=vX.Y.Z`, `compose pull && up -d`, smokes `/healthz` + `/readyz`.
+2. GHCR package `dapp` linked to this repository so Actions can push.
+3. Run **Actions → Release (production) → Run workflow** (use Conventional Commits: `feat:` / `fix:`).
+4. Confirm GHCR tags `vX.Y.Z`, `X.Y.Z`, `production`, and `latest`.
+5. Dispatch Den deploy pinned to `DAPP_IMAGE_TAG=vX.Y.Z` (`:production` is a floating alias only).
 
-**Tag policy:** merge to `main` → GHCR `:staging` (float); production release → pin `vX.Y.Z` on the self-hosted deploy (`:production` is a floating alias only).
+**Tag policy:** merge to `main` → GHCR `:staging` (float); production release → publish pin `vX.Y.Z`. Den deploys that pin.
 
 | Tag | When |
 |-----|------|
 | `staging`, `sha-<short>`, `sha-<full>` | After CI passes on push to `main` |
-| `production`, `latest`, `vX.Y.Z` | After manual [Release](.github/workflows/release.yml) |
+| `production`, `latest`, `vX.Y.Z`, `X.Y.Z` | After manual [Release](.github/workflows/release.yml) |
 
 ## License
 
