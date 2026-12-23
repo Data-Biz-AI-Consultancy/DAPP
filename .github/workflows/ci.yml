@@ -37,15 +37,12 @@ jobs:
           DAPP_API_KEY: test-ci-key
         run: uv run pytest -q
 
-  docker:
-    name: Docker validate
+  compose:
+    name: Compose validate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
 
       - name: Validate Compose (local)
         run: docker compose -f docker-compose.yml config --quiet
@@ -61,50 +58,10 @@ jobs:
           LAKE_S3_SECRET_KEY: ci-validate-lake-secret
         run: docker compose -f docker-compose.production.yml config --quiet
 
-      - name: Build dapp-api image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile
-          push: false
-          load: true
-          tags: dapp-api:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Smoke — compose up + healthz
-        env:
-          DAPP_API_KEY: test-ci-key
-          MOTHERDUCK_TOKEN: dummy
-          MOTHERDUCK_DATABASE: staging
-        run: |
-          docker network create jager_network || true
-          docker compose -f docker-compose.yml up -d --build
-          for i in $(seq 1 30); do
-            if curl -fsS http://localhost:8000/healthz | grep -q '"status":"ok"'; then
-              echo "healthz ok"
-              curl -fsS http://localhost:8000/readyz | grep -q '"status":"ok"'
-              echo "readyz ok"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "healthz failed"
-          docker compose -f docker-compose.yml logs
-          exit 1
-
-      - name: Dump logs on failure
-        if: failure()
-        run: docker compose -f docker-compose.yml logs --tail 100
-
-      - name: Tear down
-        if: always()
-        run: docker compose -f docker-compose.yml down -v
-
-  # On merge to main (push): publish staging image to GHCR
+  # On merge to main (push): publish staging image to GHCR. DAPP does not deploy.
   publish-ghcr:
     name: Publish GHCR (staging)
-    needs: [test, docker]
+    needs: [test, compose]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

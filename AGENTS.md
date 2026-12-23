@@ -35,7 +35,7 @@
 - Ensure all files end with **exactly one single trailing newline**.
 - Run `pytest` (or the project’s documented test command) before finalizing substantive changes.
 - Keep Docker definitions at the repo root (`Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml`); update [`.github/workflows/ci.yml`](.github/workflows/ci.yml) when compose/Dockerfile contracts change.
-- Staging GHCR images publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release → GHCR). Den owns production deploy. Do not auto-release on push.
+- DAPP CI publishes GHCR images only. Staging tags publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release → GHCR). Den fetches the production image and deploys it. Do not auto-release on push.
 
 ---
 

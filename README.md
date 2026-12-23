@@ -159,14 +159,14 @@ GitHub Actions:
 
 | Workflow | Trigger | What it does |
 |----------|---------|----------------|
-| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest; Docker validate (incl. production compose); **on merge** push `:staging` (+ `sha-*`) |
-| [Release](.github/workflows/release.yml) | **Manual** only | Pytest → semantic-release → GHCR `:production` / `:latest` / `:vX.Y.Z` / `:X.Y.Z` |
+| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest; compose config validate; **on merge** publish `:staging` (+ `sha-*`) to GHCR |
+| [Release](.github/workflows/release.yml) | **Manual** only | Pytest → semantic-release → publish GHCR `:production` / `:latest` / `:vX.Y.Z` / `:X.Y.Z` |
 
 Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
-This repository **publishes** images. It does **not** deploy, hold host secrets, or run a self-hosted production job. Production deploy, Environment `production`, and host secrets live in private controller repo **Den**.
+This repository **publishes** images to GHCR. It does **not** deploy, hold host secrets, or run a self-hosted production job. Den fetches the production image from GHCR and deploys it to the private machine.
 
-[`docker-compose.production.yml`](docker-compose.production.yml) is the runtime artifact Den checks out. The image pin stays `ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}`.
+[`docker-compose.production.yml`](docker-compose.production.yml) is the runtime compose contract. The image pin stays `ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}`.
 
 Manual pull (export secret **names** from Den / your shell; never commit values):
 
@@ -183,7 +183,7 @@ curl -fsS http://localhost:8000/readyz
 
 ### Production checklist (before cutting a release)
 
-1. CI green on `main` (pytest + Docker validate + staging publish).
+1. CI green on `main` (pytest + compose validate + staging publish).
 2. GHCR package `dapp` linked to this repository so Actions can push.
 3. Run **Actions → Release (production) → Run workflow** (use Conventional Commits: `feat:` / `fix:`).
 4. Confirm GHCR tags `vX.Y.Z`, `X.Y.Z`, `production`, and `latest`.
