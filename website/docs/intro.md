@@ -17,7 +17,7 @@ Vendor memory and vendor file stores keep that brain in someone else's account. 
 
 Give any AI a private brain. Teach a fact once. Drop a file on a lake you own. Attach the model you already use. The brain remembers. The lake multiplies what that brain can see: files, tables, skills, and later artifacts.
 
-DAPP Face is the planned human window over the same authenticated API. MotherDuck is an optional warehouse attach. Day-to-day work stays on the lake plus DuckDB.
+DAPP Face is the planned human window over the same authenticated API. Managed analytics is an optional warehouse attach when you need scale. Day-to-day work stays on the lake plus DuckDB.
 
 ## Who it is for
 
@@ -31,8 +31,9 @@ Shipped today:
 
 - A private brain: memories any AI can recall, plus skills, soul, and state
 - A private lake: files and tables the brain can query
+- Private analytics: lake plus DuckDB on the machine; day-to-day queries stay on hardware you control
 - Authenticated HTTP attach: callers send `DAPP_API_KEY` and never receive database or lake credentials
-- Optional MotherDuck: warehouse jobs when you want managed scale; offload brings results home to the lake
+- Optional managed analytics: warehouse jobs when you want managed scale; offload brings results home to the lake
 
 Planned, labeled as such:
 
@@ -54,4 +55,4 @@ The mascot is live. The Face UI is planned. See the [roadmap](./roadmap.md), the
 
 [Getting started](./getting-started.md) is the short path: Docker Compose, then one authenticated memory or lake call.
 
-When you want the machinery later: [private brain](./features/memories.md), [private lake](./features/private-lake.md), [API overview](./api.md), [operators](./operators.md).
+When you want the machinery later: [private brain](./features/private-brain.md), [private lake](./features/private-lake.md), [private analytics](./features/private-analytics.md), [DAPP Face](./features/dapp-face.md), [managed analytics](./features/managed-analytics.md), [attach any AI](./features/ai-first.md), [API overview](./api.md), [operators](./operators.md).

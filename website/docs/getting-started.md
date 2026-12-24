@@ -7,7 +7,7 @@ title: Getting started
 
 Get the private brain running on your machine, then teach it one memory.
 
-You need Docker, Docker Compose, and a clone of this repo. MotherDuck is optional. Skip it for this first loop.
+You need Docker, Docker Compose, and a clone of this repo. Managed analytics is optional. Skip it for this first loop.
 
 ## Compose up
 
@@ -69,6 +69,8 @@ Attach Hermes, Claude, or any HTTP client with that same key. Interactive API do
 
 - [Who it is for](./icp.md)
 - [Why DAPP](./usp.md)
-- [Private brain](./features/memories.md)
+- [Private brain](./features/private-brain.md)
 - [Private lake](./features/private-lake.md)
+- [Private analytics](./features/private-analytics.md)
+- [Attach any AI](./features/ai-first.md)
 - [Operators](./operators.md) for GHCR pins and production compose

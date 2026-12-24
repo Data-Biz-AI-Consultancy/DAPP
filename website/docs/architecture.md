@@ -51,8 +51,10 @@ Park uploads live on `/backup` (OpenAPI **AI**). Object keys stay under `hermes/
 
 ## Planes in this docs set
 
-- [Private brain](./features/memories.md)
+- [Private brain](./features/private-brain.md)
 - [Private lake](./features/private-lake.md)
+- [Private analytics](./features/private-analytics.md)
+- [DAPP Face](./features/dapp-face.md)
+- [Managed analytics](./features/managed-analytics.md)
 - [AI first](./features/ai-first.md)
-- [MotherDuck](./features/motherduck.md)
 - [API overview](./api.md)

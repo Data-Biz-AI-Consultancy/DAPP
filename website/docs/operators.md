@@ -22,7 +22,7 @@ Pin: `ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}`
 
 Merge to `main` publishes floating `:staging`. Production release publishes pin `vX.Y.Z` on the pre-1.0 `0.x` line. The first 0.x Release publishes `v0.1.0`. Deploy the pin; `:production` is a floating alias only.
 
-semantic-release last-release detection uses git tags matching `vX.Y.Z`. It does not read `pyproject.toml`, the changelog, or GHCR. After retired `v1.*` tags are deleted, the next Release is `0.1.0`. Until that image exists, leftover GHCR tags from the retired 1.x line may still be pullable (`v1.4.0`, `latest`, `production`).
+semantic-release last-release detection uses git tags matching `vX.Y.Z`. It does not read `pyproject.toml`, the changelog, or GHCR. After retired `v1.*` tags are deleted, the next Release is `0.1.0`. Until that image exists, leftover GHCR tags from the retired 1.x line may still be pullable (`v1.4.0`, `latest`, `production`). The Release workflow refuses a published version outside the `0.x` line.
 
 ## Production compose
 

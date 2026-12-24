@@ -35,7 +35,7 @@ DAPP Face the mascot is shipped. DAPP Face the human window is planned. Until th
 
 ## Callers already on the HTTP API
 
-n8n and CDB already talk to DAPP. Those products keep their own jobs: n8n orchestrates, CDB runs the CRM surface. DAPP stores memories, skills, soul, state, lake objects, and optional MotherDuck jobs.
+n8n and CDB already talk to DAPP. Those products keep their own jobs: n8n orchestrates, CDB runs the CRM surface. DAPP stores memories, skills, soul, state, lake objects, and optional managed analytics jobs.
 
 That path is live today. MCP is planned.
 
@@ -47,7 +47,7 @@ Look elsewhere if you want a hosted chat app or a generic BI suite. Hosted chat 
 
 ## Shipped vs planned
 
-Shipped today: pgvector memories with required CoALA `taxonomy`, authenticated HTTP API, private lake plus DuckDB, and MotherDuck `/run/*` as an optional warehouse attach.
+Shipped today: pgvector memories with required CoALA `taxonomy`, authenticated HTTP API, private lake plus DuckDB, and managed analytics `/run/*` as an optional warehouse attach.
 
 Planned: DAPP Face UI, MCP, lake artifacts, hierarchical taxonomy, and ontology. See the [roadmap](./roadmap.md).
 

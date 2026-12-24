@@ -14,6 +14,7 @@ const GITHUB = 'https://github.com/Data-Biz-AI-Consultancy/DAPP';
 type Card = {
   title: string;
   status: 'Shipped' | 'Planned';
+  kicker?: string;
   body: string;
   to: string;
   cta: string;
@@ -37,34 +38,47 @@ const LOOP: {step: string; title: string; body: string}[] = [
   },
 ];
 
-const CARDS: Card[] = [
+const KILLER: Card[] = [
   {
     title: 'Private brain',
     status: 'Shipped',
-    body: 'Teach a memory once. Any AI can recall it on your machine, with skills, soul, and state beside it.',
-    to: '/docs/features/memories',
+    kicker: 'Killer feature',
+    body: 'Teach a memory once. Any AI can recall it on your machine, with skills, soul, and state beside it. Hermes and Claude are first-class. Then Codex and other HTTP callers.',
+    to: '/docs/features/private-brain',
     cta: 'See the brain',
   },
   {
     title: 'Private lake',
     status: 'Shipped',
-    body: 'Files, tables, and skills the brain can see. Your storage, your queries, your machine.',
+    kicker: 'Value multiplier',
+    body: 'Files, tables, and skills the brain can see. Your storage, your queries, your machine. This is what makes the brain useful on real work.',
     to: '/docs/features/private-lake',
     cta: 'See the lake',
   },
   {
+    title: 'Private analytics',
+    status: 'Shipped',
+    kicker: 'Private default',
+    body: 'Runs on your machine with the lake and DuckDB. Day-to-day queries stay on hardware you control.',
+    to: '/docs/features/private-analytics',
+    cta: 'See private analytics',
+  },
+];
+
+const SECONDARY: Card[] = [
+  {
     title: 'DAPP Face',
     status: 'Planned',
     body: 'The human window over the same authenticated API. HTTP is how you attach today.',
-    to: '/docs/roadmap',
-    cta: 'Roadmap',
+    to: '/docs/features/dapp-face',
+    cta: 'DAPP Face',
   },
   {
-    title: 'Optional MotherDuck',
+    title: 'Managed analytics, when you need scale',
     status: 'Shipped',
-    body: 'Plug in managed warehouse scale when a job needs it. Results come home to the lake.',
-    to: '/docs/features/motherduck',
-    cta: 'Optional warehouse',
+    body: 'Day-to-day work stays on the lake plus DuckDB. Attach managed analytics when a job needs scale. Results come home to the lake.',
+    to: '/docs/features/managed-analytics',
+    cta: 'Managed analytics',
   },
 ];
 
@@ -79,6 +93,36 @@ const FACES: {label: string; src: string}[] = [
   {label: 'Lol', src: '/img/dapp-face/lol.svg'},
 ];
 
+function FeatureCard({
+  card,
+  variant,
+}: {
+  card: Card;
+  variant: 'lead' | 'secondary';
+}) {
+  return (
+    <article
+      className={`dapp-card${
+        variant === 'lead' ? ' dapp-card--lead' : ' dapp-card--secondary'
+      }`}>
+      {card.kicker ? (
+        <span className="dapp-card__kicker">{card.kicker}</span>
+      ) : null}
+      <h3>
+        {card.title}
+        <span
+          className={`chip ${
+            card.status === 'Shipped' ? 'chip--shipped' : 'chip--planned'
+          }`}>
+          {card.status}
+        </span>
+      </h3>
+      <p>{card.body}</p>
+      <Link to={card.to}>{card.cta}</Link>
+    </article>
+  );
+}
+
 function HomepageHeader() {
   const heroSvg = useBaseUrl('/img/dapp-face.svg');
   const heroPng = useBaseUrl('/img/dapp-face.png');
@@ -89,20 +133,24 @@ function HomepageHeader() {
           <div className="dapp-hero__kicker">DAPP (Data App)</div>
           <Heading as="h1">{ONE_LINER}</Heading>
           <p className="dapp-hero__who">
-            For open-source builders running Hermes, and for Claude, who want
-            that AI to remember, and to see files, on a machine they control.
+            Give Hermes, Claude, or any AI a private brain. The lake multiplies
+            that brain with files, tables, and skills you own. Private analytics
+            runs on the same machine.
           </p>
-          <ol className="dapp-loop">
-            {LOOP.map((item) => (
-              <li key={item.step}>
-                <span className="dapp-loop__step">{item.step}</span>
-                <div>
-                  <strong>{item.title}</strong>
-                  <p>{item.body}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <ul className="dapp-hero__highlights">
+            <li>
+              <strong>Private brain</strong>
+              <span>Killer feature</span>
+            </li>
+            <li>
+              <strong>Private lake</strong>
+              <span>Value multiplier</span>
+            </li>
+            <li>
+              <strong>Private analytics</strong>
+              <span>Private default</span>
+            </li>
+          </ul>
           <div className="dapp-hero__actions">
             <Link
               className="button button--primary button--lg"
@@ -124,6 +172,67 @@ function HomepageHeader() {
         </picture>
       </div>
     </header>
+  );
+}
+
+function KillerFeatures() {
+  return (
+    <main className="dapp-cards">
+      <div className="container">
+        <Heading as="h2">Killer features</Heading>
+        <p className={styles.lead}>
+          The private brain is the product. The lake and private analytics
+          sit beside it.
+        </p>
+        <div className={styles.leadGrid}>
+          {KILLER.map((card) => (
+            <FeatureCard key={card.title} card={card} variant="lead" />
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function SecondaryFeatures() {
+  return (
+    <section className="dapp-secondary">
+      <div className="container">
+        <Heading as="h2" className="dapp-secondary__title">
+          Also
+        </Heading>
+        <p className={styles.secondaryLead}>
+          Face stays planned. HTTP is how you attach today. Managed analytics
+          is optional, when you need scale.
+        </p>
+        <div className={styles.secondaryGrid}>
+          {SECONDARY.map((card) => (
+            <FeatureCard key={card.title} card={card} variant="secondary" />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function LoopSection() {
+  return (
+    <section className="dapp-loop-section">
+      <div className="container">
+        <Heading as="h2">The 60-second loop</Heading>
+        <ol className="dapp-loop dapp-loop--row">
+          {LOOP.map((item) => (
+            <li key={item.step}>
+              <span className="dapp-loop__step">{item.step}</span>
+              <div>
+                <strong>{item.title}</strong>
+                <p>{item.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
@@ -161,36 +270,9 @@ export default function Home(): ReactNode {
   return (
     <Layout title="Private brain for any AI" description={ONE_LINER}>
       <HomepageHeader />
-      <main className="dapp-cards">
-        <div className="container">
-          <Heading as="h2">What you get</Heading>
-          <p className={styles.lead}>
-            A private brain. A lake that multiplies it. Face when you want a
-            human window. MotherDuck when a warehouse job needs the attach.
-          </p>
-          <div className={`row ${styles.cards}`}>
-            {CARDS.map((card) => (
-              <div key={card.title} className="col col--3 margin-bottom--lg">
-                <article className="dapp-card">
-                  <h3>
-                    {card.title}
-                    <span
-                      className={`chip ${
-                        card.status === 'Shipped'
-                          ? 'chip--shipped'
-                          : 'chip--planned'
-                      }`}>
-                      {card.status}
-                    </span>
-                  </h3>
-                  <p>{card.body}</p>
-                  <Link to={card.to}>{card.cta}</Link>
-                </article>
-              </div>
-            ))}
-          </div>
-        </div>
-      </main>
+      <KillerFeatures />
+      <LoopSection />
+      <SecondaryFeatures />
       <FaceGallery />
       <section className="dapp-close">
         <div className="container">

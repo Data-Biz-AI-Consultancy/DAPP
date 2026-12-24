@@ -117,6 +117,7 @@ UI notes:
 **Do**
 
 - Make the landing page playful: mascot, thick borders, sketch cards, one-liner copy.
+- Lead the landing with a primary row of private brain, private lake, and private analytics, then the 60-second loop. Put DAPP Face (planned) and managed analytics in a smaller secondary row. Keep the Face gallery below those cards.
 - Product pages lead with the outcome. Keep API and operator docs readable; procedures, tables, and env names belong there.
 - Keep getting started a short path: compose up, then one authenticated memory or lake call.
 - Keep agent skills as runbooks. Skills document how to operate DAPP.

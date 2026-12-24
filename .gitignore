@@ -19,6 +19,8 @@ src/olap/dbt/dbt_packages/
 DAPP.session.sql
 DAPP (Dev).session.sql
 .vscode/settings.json
+node_modules/
 website/node_modules
+.github/semantic-release/node_modules/
 website/build
 website/.docusaurus

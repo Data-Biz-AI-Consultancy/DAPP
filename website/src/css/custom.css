@@ -147,7 +147,7 @@ article h1,
   background: var(--dapp-paper);
   color: var(--dapp-ink);
   border-bottom: var(--dapp-border);
-  padding: 3.5rem 0 3rem;
+  padding: 2.25rem 0 2rem;
 }
 
 .dapp-hero__grid {
@@ -155,6 +155,10 @@ article h1,
   grid-template-columns: minmax(0, 1.3fr) minmax(180px, 0.7fr);
   gap: 2rem;
   align-items: center;
+}
+
+.dapp-hero__grid > * {
+  min-width: 0;
 }
 
 .dapp-hero__mascot {
@@ -187,6 +191,39 @@ article h1,
   max-width: 42rem;
 }
 
+.dapp-hero__highlights {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+  max-width: 42rem;
+}
+
+.dapp-hero__highlights li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  border: var(--dapp-border);
+  border-radius: var(--dapp-sketch);
+  background: var(--dapp-paper);
+  box-shadow: 4px 4px 0 var(--dapp-ink);
+  padding: 0.5rem 0.7rem;
+}
+
+.dapp-hero__highlights strong {
+  font-size: 0.98rem;
+}
+
+.dapp-hero__highlights span {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
 .dapp-loop {
   list-style: none;
   padding: 0;
@@ -194,6 +231,15 @@ article h1,
   display: grid;
   gap: 0.75rem;
   max-width: 42rem;
+}
+
+.dapp-loop--row {
+  max-width: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dapp-loop-section {
+  padding: 0.25rem 0 2rem;
 }
 
 .dapp-loop li {
@@ -278,7 +324,19 @@ article h1,
 }
 
 .dapp-cards {
-  padding: 2.5rem 0 3.5rem;
+  padding: 1.75rem 0 1.5rem;
+}
+
+.dapp-secondary {
+  padding: 0 0 2rem;
+}
+
+.dapp-secondary__title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
 }
 
 .dapp-card {
@@ -291,6 +349,24 @@ article h1,
   padding: 1.15rem 1.2rem 1.3rem;
 }
 
+.dapp-card__kicker {
+  display: block;
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dapp-card--lead h3 {
+  font-size: 1.35rem;
+}
+
+.dapp-card--secondary {
+  box-shadow: 3px 3px 0 var(--dapp-ink);
+  padding: 0.8rem 0.95rem 0.95rem;
+}
+
 .dapp-card h3 {
   display: flex;
   flex-wrap: wrap;
@@ -300,8 +376,17 @@ article h1,
   font-size: 1.15rem;
 }
 
+.dapp-card--secondary h3 {
+  font-size: 1rem;
+  margin-bottom: 0.35rem;
+}
+
 .dapp-card p {
   margin: 0;
+}
+
+.dapp-card--secondary p {
+  font-size: 0.95rem;
 }
 
 .dapp-card a {
@@ -310,13 +395,27 @@ article h1,
   font-weight: 700;
 }
 
+.dapp-card--secondary a {
+  margin-top: 0.55rem;
+  font-size: 0.95rem;
+}
+
 @media screen and (max-width: 996px) {
   .dapp-hero__grid {
     grid-template-columns: 1fr;
   }
 
+  .dapp-hero__highlights {
+    grid-template-columns: 1fr;
+  }
+
   .dapp-hero__mascot {
-    max-width: 200px;
+    max-width: 112px;
+    justify-self: start;
+  }
+
+  .dapp-loop--row {
+    grid-template-columns: 1fr;
   }
 
   .dapp-gallery__list {
