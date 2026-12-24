@@ -2,6 +2,8 @@
 
 All MotherDuck **ingest** scripts live here. n8n / callers trigger them via authenticated DAPP HTTP (`POST /run/ingest` with a `source` id), not by importing this package directly.
 
+**Shipped:** first-class MotherDuck ingest through `/run/ingest`. **Planned:** deeper warehouse control plane work stays TBD and is not added here until it ships.
+
 | Script | MotherDuck dataset / role |
 |--------|---------------------------|
 | `ingest_buffer.py` | Buffer GraphQL API → `s_buffer` (direct; `BUFFER_API_KEY`, optional `BUFFER_POSTS_PAGE_SIZE`) |
@@ -14,8 +16,8 @@ All MotherDuck **ingest** scripts live here. n8n / callers trigger them via auth
 | `ingest_eurostat.py` | Eurostat JSON-stat API → `s_euro_stat` (direct; optional `EUROSTAT_GEO_CODES`, incl. FX via `ert_bil_eur_d`) |
 | `ingest_yahoo_finance_md.py` | Yahoo chart API → `s_yahoo_finance` (direct; `YAHOO_SYMBOLS` / `YAHOO_SYMBOLS_JSON`, `YAHOO_CHART_INTERVAL`, `YAHOO_CHART_RANGE` or `YAHOO_LOOKBACK_DAYS`) |
 | `ingest_manual.py` | `s_manual` |
-
-Notion / Substack for AI/RAG staging live under [`../../ai/connectors/`](../../ai/connectors/) as **CLI only** — **not** MotherDuck and not HTTP.
 | `schema_sync.py` | Shared Postgres→MotherDuck table sync helper |
+
+Notion / Substack for AI/RAG staging live under [`../../ai/connectors/`](../../ai/connectors/) as **CLI only** — **not** MotherDuck and not HTTP. Live agent memories use `POST /memory/ingest` on pgvector.
 
 Transforms after ingest: [`../dbt/`](../dbt/) (dbt is OLAP-only). Lake offload: [`../offload.py`](../offload.py) (`POST /run/offload`). Legacy Postgres reverse ETL CLI: [`../reverse_etl.py`](../reverse_etl.py).

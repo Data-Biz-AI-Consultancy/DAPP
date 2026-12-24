@@ -11,6 +11,8 @@ description: >-
 
 Privately owned object lake beside MotherDuck for sensitive tabular data, Hermes agent support (skills / state / soul / backups), and schema-free landing files. Callers use HTTP + `DAPP_API_KEY` only — no raw S3 credentials to Hermes, n8n, or CDB.
 
+**Shipped:** 100% private lake, DuckDB-powered `/lake/query`, and local structured/unstructured processing. **Planned:** artifacts on the lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)). Do not add artifact routes until they ship; live memories stay on pgvector (`POST /memory/ingest`).
+
 ## Three zones
 
 | Zone | Prefix | Role |

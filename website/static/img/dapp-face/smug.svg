@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DAPP Face smug">
+  <title>DAPP Face smug</title>
+  <rect width="512" height="512" fill="#000000"/>
+  <path fill="#ffffff"
+        d="M260 56
+           C306 50 348 70 378 102
+           C412 136 430 182 432 228
+           C434 276 418 320 390 356
+           C360 394 318 420 272 430
+           C224 440 176 428 140 400
+           C102 370 76 324 70 276
+           C64 226 80 178 112 140
+           C142 102 186 72 230 60
+           C240 56 250 56 260 56 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="12" d="M258 74 C298 70 336 88 362 116 C392 148 408 188 410 228 C412 270 398 310 374 342 C348 376 312 398 272 408 C230 418 188 408 154 384 C118 358 96 318 90 274 C84 230 98 186 126 152 C154 118 192 92 232 80 C240 76 250 74 258 74"/>
+    <path stroke-width="6" d="M254 82 C292 78 328 94 352 120 C380 150 394 188 396 226 C398 264 386 302 364 332 C340 362 306 384 268 392 C230 400 190 392 158 370 C126 346 106 310 100 270 C94 230 108 190 134 158 C160 126 196 102 234 90"/>
+    <path stroke-width="5" d="M120 170 C104 200 96 234 98 268 C100 300 114 330 134 354"/>
+    <path stroke-width="7" d="M366 330 C348 358 320 380 288 392 C260 402 230 402 204 394"/>
+  </g>
+
+  <!-- Left eye half-lidded side-eye. -->
+  <path fill="#ffffff" d="M138 274 C132 256 148 240 174 240 C200 240 216 256 210 276 C204 294 176 302 154 292 C142 286 136 280 138 274 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="11" d="M132 272 C124 250 144 232 176 232 C208 232 224 254 216 278 C208 298 176 306 150 294"/>
+    <path stroke-width="9" d="M130 250 C154 240 186 240 214 252"/>
+    <path stroke-width="5" d="M138 256 C160 248 188 248 210 258"/>
+  </g>
+  <path fill="#000000" d="M188 262 C198 260 204 268 200 276 C196 284 186 284 182 276 C178 268 182 262 188 262 Z"/>
+
+  <!-- Right brow way up, heavy lid, punchable side-eye. -->
+  <path fill="none" stroke="#000000" stroke-width="10" stroke-linecap="round" d="M268 148 C300 118 352 116 392 142"/>
+  <path fill="#ffffff" d="M262 228 C258 206 286 190 328 192 C370 194 398 214 392 238 C386 260 352 274 316 268 C284 262 262 246 262 228 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="12" d="M254 230 C248 204 280 182 328 184 C376 186 406 212 398 242 C390 268 352 284 312 276"/>
+    <path stroke-width="10" d="M256 208 C292 190 340 188 384 204 C400 210 410 222 412 234"/>
+    <path stroke-width="6" d="M266 216 C300 202 342 200 378 212"/>
+  </g>
+  <path fill="#000000" d="M356 226 C368 224 376 232 372 242 C368 250 356 250 350 242 C346 234 350 226 356 226 Z"/>
+
+  <!-- Extremely sideways punchable grin. -->
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="13" d="M168 368 C198 348 236 344 268 358 C304 374 340 368 372 338 C384 326 392 314 396 304"/>
+    <path stroke-width="7" d="M178 372 C206 356 240 352 270 364 C302 376 334 370 362 346"/>
+  </g>
+</svg>

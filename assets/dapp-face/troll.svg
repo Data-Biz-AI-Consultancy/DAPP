@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DAPP Face troll">
+  <title>DAPP Face troll</title>
+  <rect width="512" height="512" fill="#000000"/>
+
+  <!-- Lumpy original DAPP head: lopsided crown, heavier left cheek, no meme ears. -->
+  <path fill="#ffffff"
+        d="M232 46
+           C268 38 300 48 322 70
+           C338 58 368 62 392 88
+           C424 122 448 164 450 210
+           C454 248 444 286 428 316
+           C418 336 412 358 392 376
+           C364 404 318 428 270 440
+           C220 452 168 438 128 404
+           C86 368 54 318 50 266
+           C46 214 70 162 108 122
+           C132 98 154 78 176 64
+           C196 52 214 48 232 46 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="14" d="M230 64 C264 56 294 64 316 84 C334 70 364 76 386 100 C416 132 438 172 440 214 C444 250 436 284 420 312 C410 332 404 352 386 368 C358 394 314 416 268 426 C222 438 176 424 138 392 C98 358 70 314 66 266 C62 218 84 170 120 132 C142 108 162 90 182 76 C202 64 216 60 230 64"/>
+    <path stroke-width="6" d="M240 72 C272 66 300 74 320 92 C338 80 364 84 384 106 C410 136 428 172 430 210"/>
+    <path stroke-width="5" d="M96 170 C72 214 66 260 74 304"/>
+    <path stroke-width="7" d="M372 352 C350 378 312 402 272 412"/>
+    <path stroke-width="5" d="M168 56 C198 40 238 38 270 52"/>
+    <path stroke-width="5" d="M408 188 C424 222 426 260 414 292"/>
+    <path stroke-width="4" d="M70 248 C64 278 70 306 84 328"/>
+  </g>
+
+  <!-- Squinting mischievous DAPP eyes: tiny left, huge right, side-eye pupils. -->
+  <path fill="#ffffff" d="M118 252 C110 232 130 214 160 214 C190 214 210 234 202 256 C194 276 166 286 142 274 C128 266 114 258 118 252 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="12" d="M112 250 C102 226 126 206 162 206 C198 206 220 230 210 260 C200 284 166 294 136 280"/>
+    <path stroke-width="10" d="M116 228 C142 214 176 214 206 230"/>
+    <path stroke-width="5" d="M124 234 C148 222 178 222 202 234"/>
+    <path stroke-width="4" d="M108 262 C122 272 136 276 152 274"/>
+  </g>
+  <path fill="#000000" d="M176 238 C188 234 198 244 192 256 C186 266 172 264 168 254 C164 244 168 238 176 238 Z"/>
+
+  <path fill="none" stroke="#000000" stroke-width="10" stroke-linecap="round" d="M246 162 C288 138 342 136 384 160"/>
+  <path fill="#ffffff" d="M238 218 C228 188 264 162 318 164 C372 166 410 194 400 226 C390 256 350 276 306 268 C266 260 236 236 238 218 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="13" d="M230 220 C218 184 258 152 318 154 C378 156 418 190 406 228 C394 262 348 284 300 274"/>
+    <path stroke-width="11" d="M234 192 C274 168 330 166 378 186 C400 194 412 212 412 226"/>
+    <path stroke-width="6" d="M246 200 C282 180 332 178 374 194"/>
+    <path stroke-width="4" d="M248 236 C268 250 292 256 318 252"/>
+  </g>
+  <path fill="#000000" d="M346 208 C360 204 372 216 366 228 C360 240 344 240 338 228 C332 218 336 210 346 208 Z"/>
+
+  <!-- Wrinkled cheeks and laugh lines. -->
+  <g fill="none" stroke="#000000" stroke-linecap="round">
+    <path stroke-width="7" d="M90 252 C114 278 118 312 102 338"/>
+    <path stroke-width="6" d="M106 260 C128 284 132 316 118 338"/>
+    <path stroke-width="5" d="M122 270 C140 290 144 316 132 334"/>
+    <path stroke-width="7" d="M408 238 C428 264 430 300 412 324"/>
+    <path stroke-width="6" d="M392 250 C410 272 412 300 396 320"/>
+    <path stroke-width="5" d="M144 292 C160 310 162 332 148 348"/>
+    <path stroke-width="5" d="M368 286 C384 304 386 326 372 342"/>
+    <path stroke-width="5" d="M142 208 C162 188 194 188 216 204"/>
+    <path stroke-width="5" d="M252 182 C292 160 338 160 376 180"/>
+    <path stroke-width="4" d="M156 342 C176 356 204 360 228 352"/>
+    <path stroke-width="4" d="M300 348 C328 358 356 354 378 338"/>
+  </g>
+
+  <!-- Huge crooked grin with a jagged original tooth-band, not a tiled meme grid. -->
+  <path fill="#111111"
+        d="M108 322
+           C120 284 184 256 258 260
+           C340 264 412 302 420 346
+           C428 390 368 426 294 428
+           C210 430 128 394 112 348
+           C106 334 104 328 108 322 Z"/>
+
+  <!-- Upper jagged tooth band: uneven notches, mixed widths, slight tilt. -->
+  <path fill="#ffffff"
+        d="M136 310
+           C148 300 164 296 178 302
+           L186 300
+           C196 292 216 290 230 298
+           L238 294
+           C252 286 278 288 292 298
+           L300 294
+           C314 288 340 294 354 306
+           L362 304
+           C376 300 392 310 398 322
+           C392 334 372 338 358 332
+           L350 336
+           C334 344 312 340 302 330
+           L294 334
+           C278 344 252 342 238 330
+           L230 334
+           C214 344 190 340 178 328
+           L170 332
+           C154 340 138 332 132 320
+           C132 314 134 312 136 310 Z"/>
+  <!-- Lower jagged tooth band: fewer chunks, offset, one missing gap. -->
+  <path fill="#ffffff"
+        d="M154 372
+           C166 360 190 358 206 368
+           L214 364
+           C234 352 268 354 288 366
+           L296 362
+           C318 350 352 356 368 370
+           C360 384 336 390 316 382
+           L308 386
+           C286 398 248 396 230 382
+           L222 386
+           C200 398 172 392 158 378
+           C154 374 152 374 154 372 Z"/>
+  <!-- Black tooth gaps so the band reads as teeth without a rectangle tile. -->
+  <g fill="#111111">
+    <path d="M176 300 L184 298 L188 334 L178 336 Z"/>
+    <path d="M228 294 L238 292 L242 334 L230 336 Z"/>
+    <path d="M290 296 L300 294 L304 334 L292 336 Z"/>
+    <path d="M352 304 L362 302 L366 334 L354 336 Z"/>
+    <path d="M204 364 L214 362 L218 388 L206 390 Z"/>
+    <path d="M286 362 L296 360 L300 388 L288 390 Z"/>
+  </g>
+
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="13" d="M100 320 C114 274 182 248 258 252 C342 256 422 298 428 346 C434 396 366 436 290 438 C204 440 116 394 104 346"/>
+    <path stroke-width="6" d="M118 326 C132 292 190 270 258 272"/>
+    <path stroke-width="5" d="M140 312 C176 298 230 292 286 298"/>
+  </g>
+</svg>

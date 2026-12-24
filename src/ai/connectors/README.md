@@ -8,9 +8,12 @@ automation with cwd=`src/`.
 
 ## Memory note
 
-Agent memories use **`POST /memory/ingest`** onto the lake
-(`hermes/{instance}/memories/`). The Notion `vectordb` and Substack CLI modes
-below are **retired** stubs (raise at runtime).
+Agent memories use **`POST /memory/ingest`** onto dedicated pgvector Postgres
+(`DATABASE_URL`, `memories.agent_memories`). Search and export stay on
+`GET /memory/search` and `GET /memory/export`. The Notion `vectordb` and
+Substack CLI modes below are **retired** stubs (raise at runtime). Lake
+`hermes/{instance}/memories/` is legacy park-only (`POST /backup` kind
+`vectordb`), not the live memory store.
 
 ## Pipelines
 

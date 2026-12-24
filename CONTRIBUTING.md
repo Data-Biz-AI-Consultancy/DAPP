@@ -1,6 +1,8 @@
 # Contributing
 
-Thanks for helping with DAPP.
+Thanks for helping with DAPP — the open-source, privately hostable, headless data plane for modern AI and data work.
+
+Product docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/)
 
 ## Setup
 
@@ -18,8 +20,9 @@ Optional live pgvector tests: set `DAPP_TEST_DATABASE_URL` to a throwaway databa
 
 1. Keep changes focused.
 2. Add or update tests when behavior changes.
-3. Update [`README.md`](README.md), colocated READMEs, and matching [`.agents/skills/`](.agents/skills/) runbooks in the same change.
-4. Use relative paths in project markdown files.
+3. Update [`README.md`](README.md), colocated READMEs, matching [`.agents/skills/`](.agents/skills/) runbooks, and the Docusaurus sources under [`website/`](website/) in the same change. Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/).
+4. Keep shipped vs planned labeling accurate. Do not document MCP, artifacts, hierarchical taxonomy, ontology, or DAPP Face as live until they ship.
+5. Use relative paths in project markdown files.
 
 ## Architecture
 

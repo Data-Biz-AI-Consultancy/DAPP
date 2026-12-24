@@ -5,12 +5,17 @@ Memories are centralized in dedicated pgvector Postgres (`DATABASE_URL`) as
 (UUID `id`, required `title`, `content`, `category`, required `taxonomy`,
 `metadata`, `ingested_by`, `ingested_by_name`, required 768-d embedding, HNSW
 cosine). `category` is optional free-form. `taxonomy` is required:
-`episodic` | `semantic` | `procedural` | `sensory`. Embedder: local
-`sentence-transformers/all-mpnet-base-v2`.
+`episodic` | `semantic` | `procedural` | `sensory` (CoALA API detail). Embedder:
+local `sentence-transformers/all-mpnet-base-v2`.
+
+**Shipped:** `POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`
+against this pgvector store, with private hosting.
 
 `MEMORY_BACKEND=memory` is the in-process test store.
 
 See [dapp-vector-memory](../../../.agents/skills/dapp-vector-memory/SKILL.md) and
 [dapp-lake-memory](../../../.agents/skills/dapp-lake-memory/SKILL.md).
 
+**Planned:** hierarchical taxonomy (domains, topics, tags) organizing memories and
+artifacts — a new organizer, separate from the shipped CoALA `taxonomy` field.
 **Planned:** ontology support.

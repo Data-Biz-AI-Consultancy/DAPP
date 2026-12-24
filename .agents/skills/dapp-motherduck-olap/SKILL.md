@@ -11,6 +11,8 @@ description: >-
 
 DAPP owns the MotherDuck control plane: **data ingestion** (dlt), **transforms** (internal engine under `src/olap/dbt/`), and **offload** (MotherDuck → private lake). Triggered only via authenticated `/run/*` HTTP (or local scripts with the same env).
 
+**Shipped:** MotherDuck first-class OLAP via `/run/*`. **Planned:** deeper data warehouse control plane (TBD). Keep using the current `/run/ingest`, `/run/transform`, and `/run/offload` routes.
+
 Layout:
 
 ```
@@ -30,7 +32,7 @@ src/olap/
 | `LAKE_S3_*` | **Required** for `POST /run/offload` (503 when missing) |
 | `CDB_SERVICE_URL` / `CDB_API_KEY` | REST source for [`ingest_cdb.py`](../../../src/olap/data_ingestion/ingest_cdb.py) |
 
-Routing: default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes agent data → lake `hermes/{instance}/` (not MotherDuck).
+Routing: default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes memories → pgvector; skills / state / soul / backups → lake `hermes/{instance}/` (not MotherDuck).
 
 Helpers: [`src/utils/db_clients.py`](../../../src/utils/db_clients.py) (`get_source_db_engine` / `require_source_database_url`, MotherDuck pipelines). Always set `SCHEMA__MAX_TABLE_NESTING=0` before dlt (helpers do this).
 
@@ -60,7 +62,7 @@ Legacy Notion/Substack → memory-staging CLIs under [`src/ai/connectors/`](../.
 - Layers: `staging`, `intermediate`, `marts`, `t_jager`, `t_reporting`
 - Public API: `POST /run/transform` (OpenAPI tag **OLAP**; response `pipeline=transform`); same tag for `/run/ingest*` and `/run/offload`
 - Engine detail (skills/code only): runner invokes `dbt build --project-dir olap/dbt --profiles-dir olap/dbt` with cwd `src/`
-- Do **not** dual-write Hermes agent data into MotherDuck; agent planes stay on the lake
+- Do **not** dual-write Hermes memories into MotherDuck; memories stay on pgvector. Skills / state / soul stay on the lake.
 
 ## Offload (`POST /run/offload`)
 
