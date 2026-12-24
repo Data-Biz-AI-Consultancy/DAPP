@@ -2,7 +2,7 @@
 
 Docusaurus 3 site for [DAPP (Data App)](https://github.com/Data-Biz-AI-Consultancy/DAPP). DAPP is the private brain for any AI. Open source. Runs on your machine.
 
-The homepage sells that story: one-liner, who it is for, the 60-second loop, and Get started / GitHub. Repo source files are [`../docs/ICP.md`](../docs/ICP.md), [`../docs/USP.md`](../docs/USP.md), and [`../docs/DESIGN.md`](../docs/DESIGN.md). The public changelog is [`docs/changelog.md`](docs/changelog.md). Technical API and operator pages stay later in the sidebar.
+The homepage sells that story: one-liner, killer features (private brain, then the lake), Get started / GitHub, then the 60-second loop and Face gallery. Repo source files are [`../docs/ICP.md`](../docs/ICP.md), [`../docs/USP.md`](../docs/USP.md), and [`../docs/DESIGN.md`](../docs/DESIGN.md). The public changelog is [`docs/changelog.md`](docs/changelog.md). Technical API and operator pages stay later in the sidebar.
 
 Published at [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/).
 

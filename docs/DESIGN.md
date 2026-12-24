@@ -128,6 +128,7 @@ UI notes from that stylesheet:
 **Do**
 
 - Make the landing page playful: mascot, thick borders, sketch cards, one-liner copy.
+- Lead the landing with the private brain, then the lake. Keep the Face gallery below those cards.
 - Keep API, getting-started, architecture, and operator docs readable. Procedures, tables, and env names come first.
 - Keep [`.agents/skills/`](../.agents/skills/) as runbooks. Skills document how to operate DAPP; they are not a brand gallery.
 - Use the primary mark wherever one face must stand for the product.

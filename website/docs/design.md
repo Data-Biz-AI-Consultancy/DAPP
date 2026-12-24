@@ -117,6 +117,7 @@ UI notes:
 **Do**
 
 - Make the landing page playful: mascot, thick borders, sketch cards, one-liner copy.
+- Lead the landing with the private brain, then the lake. Keep the Face gallery below those cards.
 - Product pages lead with the outcome. Keep API and operator docs readable; procedures, tables, and env names belong there.
 - Keep getting started a short path: compose up, then one authenticated memory or lake call.
 - Keep agent skills as runbooks. Skills document how to operate DAPP.
