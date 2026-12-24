@@ -7,11 +7,14 @@
  * gone, or GHCR image tags.
  *
  * After historical v1.* tags are deleted, core semantic-release would treat
- * the repository as never released and publish 1.0.0. This plugin forces the
- * first 0.x release to 0.1.0 and remaps any later 1.x bump back onto 0.x.
+ * the repository as never released and publish FIRST_RELEASE (1.0.0).
+ * semantic-release also cloneDeep()s the plugin context, so mutating
+ * context.nextRelease in verifyRelease only changes a throwaway copy. The
+ * Release runner patches FIRST_RELEASE to 0.1.0; this plugin then refuses
+ * any next version that is not the resolved 0.x value.
  *
- * Graduating to 1.0.0 is a deliberate config change: remove this plugin and
- * the Release workflow leftover-tag guard.
+ * Graduating to 1.0.0 is a deliberate config change: remove this plugin,
+ * the FIRST_RELEASE patch, and the Release workflow leftover-tag guard.
  */
 
 "use strict";
@@ -43,11 +46,6 @@ function bump(parts, type) {
     return { major: parts.major, minor: parts.minor + 1, patch: 0 };
   }
   return { major: parts.major, minor: parts.minor, patch: parts.patch + 1 };
-}
-
-function applyGitTag(nextRelease) {
-  nextRelease.gitTag = `v${nextRelease.version}`;
-  nextRelease.name = nextRelease.gitTag;
 }
 
 /**
@@ -109,35 +107,27 @@ function verifyRelease(_pluginConfig, context) {
     releaseType,
   });
 
-  if (!context.nextRelease) {
-    context.nextRelease = {};
+  if (proposedVersion !== resolved.version) {
+    const err = new Error(
+      `DAPP pre-1.0 expected next version ${resolved.version} but semantic-release proposed ` +
+        `${proposedVersion || "none"} (last=${lastVersion || "none"}, reason=${resolved.reason}). ` +
+        "semantic-release cloneDeep()s plugin context, so verifyRelease cannot rewrite the " +
+        "version used by later steps. The Release runner must make core emit the 0.x version " +
+        "(first release 0.1.0)."
+    );
+    err.code = "EPRE1_VERSION";
+    throw err;
   }
 
-  if (context.nextRelease.version !== resolved.version) {
-    logger.log(
-      "DAPP pre-1.0: last=%s proposed=%s -> %s (%s)",
-      lastVersion || "none",
-      proposedVersion || "none",
-      resolved.version,
-      resolved.reason
-    );
-  } else {
-    logger.log(
-      "DAPP pre-1.0: keeping next version %s (last=%s)",
-      resolved.version,
-      lastVersion || "none"
-    );
-  }
+  logger.log(
+    "DAPP pre-1.0: keeping next version %s (last=%s)",
+    resolved.version,
+    lastVersion || "none"
+  );
 
-  context.nextRelease.version = resolved.version;
-  context.nextRelease.type = resolved.type;
-  applyGitTag(context.nextRelease);
-
-  const published = parseVersion(context.nextRelease.version);
+  const published = parseVersion(proposedVersion);
   if (!published || published.major !== 0) {
-    throw new Error(
-      `DAPP pre-1.0 refused next version ${context.nextRelease.version}`
-    );
+    throw new Error(`DAPP pre-1.0 refused next version ${proposedVersion}`);
   }
 }
 

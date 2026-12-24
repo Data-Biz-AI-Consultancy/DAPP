@@ -1,6 +1,8 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const plugin = require(path.join(
@@ -9,18 +11,41 @@ const plugin = require(path.join(
   ".github",
   "semantic-release-pre1.cjs"
 ));
+const runner = require(path.join(
+  __dirname,
+  "..",
+  ".github",
+  "semantic-release-pre1-run.cjs"
+));
 
 const silentLogger = { log() {} };
 
-function runVerify(context) {
-  plugin.verifyRelease({}, { logger: silentLogger, ...context });
-  return context;
+/**
+ * semantic-release lib/plugins/normalize.js cloneDeep()s context before
+ * calling verifyRelease. Mutating the hook argument never reaches later steps.
+ */
+function invokeVerifyReleaseLikeSemanticRelease(context) {
+  const cloned = structuredClone({
+    lastRelease: context.lastRelease,
+    nextRelease: context.nextRelease,
+  });
+  cloned.logger = context.logger || silentLogger;
+  plugin.verifyRelease({}, cloned);
+  return cloned;
 }
 
 function leftoverV1(fn) {
   assert.throws(fn, (err) => {
     assert.equal(err.code, "EPRE1_LEFTOVER_V1");
     assert.match(String(err.message), /pre-1\.0/);
+    return true;
+  });
+}
+
+function refusedVersion(fn) {
+  assert.throws(fn, (err) => {
+    assert.equal(err.code, "EPRE1_VERSION");
+    assert.match(String(err.message), /cloneDeep/);
     return true;
   });
 }
@@ -115,26 +140,41 @@ leftoverV1(() =>
   })
 );
 
-const first = { logger: silentLogger };
-plugin.verifyRelease({}, first);
-assert.equal(first.nextRelease.version, "0.1.0");
-assert.equal(first.nextRelease.type, "minor");
-assert.equal(first.nextRelease.gitTag, "v0.1.0");
-assert.equal(first.nextRelease.name, "v0.1.0");
+const firstCore = {
+  logger: silentLogger,
+  lastRelease: {},
+  nextRelease: { version: "1.0.0", type: "minor", gitTag: "v1.0.0", name: "v1.0.0" },
+};
+refusedVersion(() => invokeVerifyReleaseLikeSemanticRelease(firstCore));
+assert.equal(
+  firstCore.nextRelease.version,
+  "1.0.0",
+  "cloned verifyRelease must not be treated as rewriting the caller version"
+);
 
-const patch = runVerify({
+const firstPatched = {
+  logger: silentLogger,
+  lastRelease: {},
+  nextRelease: { version: "0.1.0", type: "minor", gitTag: "v0.1.0", name: "v0.1.0" },
+};
+invokeVerifyReleaseLikeSemanticRelease(firstPatched);
+assert.equal(firstPatched.nextRelease.version, "0.1.0");
+
+const patch = {
+  logger: silentLogger,
   lastRelease: { version: "0.1.0" },
   nextRelease: { version: "0.1.1", type: "patch" },
-});
+};
+invokeVerifyReleaseLikeSemanticRelease(patch);
 assert.equal(patch.nextRelease.version, "0.1.1");
-assert.equal(patch.nextRelease.gitTag, "v0.1.1");
 
-const remapped = runVerify({
+const majorJump = {
+  logger: silentLogger,
   lastRelease: { version: "0.2.0" },
   nextRelease: { version: "1.0.0", type: "minor" },
-});
-assert.equal(remapped.nextRelease.version, "0.3.0");
-assert.equal(remapped.nextRelease.gitTag, "v0.3.0");
+};
+refusedVersion(() => invokeVerifyReleaseLikeSemanticRelease(majorJump));
+assert.equal(majorJump.nextRelease.version, "1.0.0");
 
 leftoverV1(() =>
   plugin.verifyRelease(
@@ -145,6 +185,33 @@ leftoverV1(() =>
       nextRelease: { version: "1.5.0", type: "minor" },
     }
   )
+);
+
+const constantsPath = runner.resolveConstantsPath();
+const beforePatch = fs.readFileSync(constantsPath, "utf8");
+fs.writeFileSync(
+  constantsPath,
+  beforePatch.replace(
+    /FIRST_RELEASE\s*=\s*["'][^"']+["']/,
+    'FIRST_RELEASE = "1.0.0"'
+  )
+);
+runner.patchFirstRelease(constantsPath);
+const afterPatch = fs.readFileSync(constantsPath, "utf8");
+assert.match(afterPatch, /FIRST_RELEASE\s*=\s*["']0\.1\.0["']/);
+assert.doesNotMatch(afterPatch, /FIRST_RELEASE\s*=\s*["']1\.0\.0["']/);
+runner.patchFirstRelease(constantsPath);
+fs.writeFileSync(constantsPath, beforePatch);
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dapp-pre1-"));
+fs.writeFileSync(
+  path.join(tmp, "constants.js"),
+  'export const FIRST_RELEASE = "1.0.0";\n'
+);
+runner.patchFirstRelease(path.join(tmp, "constants.js"));
+assert.match(
+  fs.readFileSync(path.join(tmp, "constants.js"), "utf8"),
+  /FIRST_RELEASE = "0.1.0"/
 );
 
 console.log("semantic-release-pre1 tests passed");

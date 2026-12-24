@@ -46,6 +46,9 @@ jobs:
         with:
           node-version: 20
 
+      - name: Install semantic-release test toolchain
+        run: npm ci --prefix .github/semantic-release
+
       - name: Install dependencies
         # setup-uv already creates/activates .venv (VIRTUAL_ENV)
         run: uv pip install --torch-backend cpu -r requirements.txt

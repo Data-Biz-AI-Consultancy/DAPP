@@ -11,6 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN_TEST = ROOT / "tests" / "semantic_release_pre1.test.cjs"
+PLUGIN_INTEGRATION_TEST = ROOT / "tests" / "semantic_release_pre1.integration.test.cjs"
+RELEASE_RUNNER = ROOT / ".github" / "semantic-release-pre1-run.cjs"
 PRE1_VERSION = "0.1.0"
 
 
@@ -117,18 +119,34 @@ def test_releaserc_keeps_pre1_plugin_and_tag_format():
     assert {"breaking": True, "release": "minor"} in rules
 
 
-def test_semantic_release_pre1_plugin_via_node():
+def _run_node_test(script: Path, expected: str) -> None:
     node = shutil.which("node")
     assert node, "node is required so CI can execute semantic-release-pre1 tests"
+    toolchain = ROOT / ".github" / "semantic-release" / "node_modules" / "semantic-release"
+    assert toolchain.is_dir(), (
+        "npm ci --prefix .github/semantic-release is required so tests can drive "
+        "the real semantic-release verifyRelease hook"
+    )
     result = subprocess.run(
-        [node, str(PLUGIN_TEST)],
+        [node, str(script)],
         cwd=ROOT,
         capture_output=True,
         text=True,
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "semantic-release-pre1 tests passed" in result.stdout
+    assert expected in result.stdout
+
+
+def test_semantic_release_pre1_plugin_via_node():
+    _run_node_test(PLUGIN_TEST, "semantic-release-pre1 tests passed")
+
+
+def test_semantic_release_later_steps_observe_pre1_version():
+    _run_node_test(
+        PLUGIN_INTEGRATION_TEST,
+        "semantic-release-pre1 integration tests passed",
+    )
 
 
 def test_release_workflow_guard_allows_only_0x_tags(tmp_path):
@@ -171,8 +189,14 @@ def test_ci_pytest_job_has_node_and_docs_build():
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     assert "actions/setup-node@v4" in ci
+    assert "npm ci --prefix .github/semantic-release" in ci
     assert "npm run build" in ci
     assert "working-directory: website" in ci
     assert "uv run pytest" in ci
     assert "actions/setup-node@v4" in release
     assert "Guard pre-1.0 git tags" in release
+    assert "node .github/semantic-release-pre1-run.cjs" in release
+    assert "cycjimmy/semantic-release-action" not in release
+    runner = RELEASE_RUNNER.read_text(encoding="utf-8")
+    assert "FIRST_RELEASE" in runner
+    assert 'FIRST_PRE1_VERSION = "0.1.0"' in runner

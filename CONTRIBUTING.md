@@ -14,7 +14,7 @@ pip install -r requirements.txt
 pytest
 ```
 
-`pytest` invokes Node for the pre-1.0 semantic-release plugin tests. Optional live pgvector tests: set `DAPP_TEST_DATABASE_URL` to a throwaway database on `pgvector/pgvector:1.0.0-pg15`. CI always sets that URL. The CI workflow also builds the Docusaurus site under [`website/`](website/).
+`pytest` invokes Node for the pre-1.0 semantic-release plugin tests, including a dry-run that checks later semantic-release steps observe `0.1.0`. Install the pinned toolchain with `npm ci --prefix .github/semantic-release`. Optional live pgvector tests: set `DAPP_TEST_DATABASE_URL` to a throwaway database on `pgvector/pgvector:1.0.0-pg15`. CI always sets that URL. The CI workflow also builds the Docusaurus site under [`website/`](website/).
 
 `.env` is local-only. Never commit it, and never put real secrets in issues, pull requests, or logs.
 

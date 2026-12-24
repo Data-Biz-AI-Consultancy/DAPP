@@ -202,7 +202,7 @@ pip install -r requirements.txt
 pytest
 ```
 
-Pytest also runs [`tests/semantic_release_pre1.test.cjs`](tests/semantic_release_pre1.test.cjs) through Node, so a local `node` binary is required for the pre-1.0 release-plugin checks.
+Pytest also runs [`tests/semantic_release_pre1.test.cjs`](tests/semantic_release_pre1.test.cjs) and [`tests/semantic_release_pre1.integration.test.cjs`](tests/semantic_release_pre1.integration.test.cjs) through Node, so a local `node` binary is required. Install the pinned toolchain first: `npm ci --prefix .github/semantic-release`. The integration test drives the real semantic-release `verifyRelease` hook and checks that later steps observe `0.1.0`.
 
 `MEMORY_BACKEND=memory` keeps unit tests in-process. Live pgvector coverage runs when `DAPP_TEST_DATABASE_URL` points at a throwaway `dapp` database (`pgvector/pgvector:1.0.0-pg15`). Do not point that variable at a durable memories volume — the live tests recreate schema and delete rows.
 
@@ -243,7 +243,7 @@ curl -fsS http://localhost:8000/readyz
 
 **Tag policy:** merge to `main` → GHCR `:staging` (float); production release → publish pin `vX.Y.Z` on the `0.x` line.
 
-**Last-release detection:** semantic-release reads git tags matching `vX.Y.Z` on `main`. It does not read `pyproject.toml`, [`CHANGELOG.md`](CHANGELOG.md), or GHCR. After the retired `v1.*` tags are gone, [`.github/semantic-release-pre1.cjs`](.github/semantic-release-pre1.cjs) forces the first 0.x release to `0.1.0` (core semantic-release would otherwise publish `1.0.0`). Later 0.x releases increment from the latest `v0.*` tag.
+**Last-release detection:** semantic-release reads git tags matching `vX.Y.Z` on `main`. It does not read `pyproject.toml`, [`CHANGELOG.md`](CHANGELOG.md), or GHCR. After the retired `v1.*` tags are gone, core semantic-release would publish `1.0.0` because no previous tag exists. Plugin `verifyRelease` cannot rewrite that value: semantic-release cloneDeep()s the plugin context, so a mutation never reaches later steps. [`.github/semantic-release-pre1-run.cjs`](.github/semantic-release-pre1-run.cjs) sets the first version to `0.1.0`; [`.github/semantic-release-pre1.cjs`](.github/semantic-release-pre1.cjs) refuses any next version that is not the resolved `0.x` value. Later 0.x releases increment from the latest `v0.*` tag.
 
 | Tag | When |
 |-----|------|
