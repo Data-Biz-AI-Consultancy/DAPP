@@ -13,6 +13,8 @@ from src.ai.memory.errors import EmbeddingDimError, MemoryStoreError, UnknownTax
 from src.ai.memory.lake_store import get_memory_store
 from src.ai.memory.sources import staging_metadata
 from src.ai.memory.taxonomy import normalize_category, normalize_taxonomy
+from src.ai.ontology.errors import OntologyValidationError
+from src.ai.ontology.validation import normalize_ontology_concepts
 from src.lake.errors import LakeNotConfiguredError
 
 logger = logging.getLogger("dapp.memory.ingest")
@@ -66,6 +68,7 @@ def ingest_memories(
         EmbeddingDimError,
         LakeNotConfiguredError,
         UnknownTaxonomyError,
+        OntologyValidationError,
     ):
         raise
     except Exception as exc:
@@ -107,6 +110,12 @@ def _prepare_items(
             title = title[:1024]
         category = normalize_category(raw.get("category"))
         taxonomy = normalize_taxonomy(raw.get("taxonomy"), required=True)
+        try:
+            ontology_concepts = normalize_ontology_concepts(
+                raw.get("ontology_concepts")
+            )
+        except OntologyValidationError as exc:
+            raise MemoryStoreError(str(exc)) from exc
         row_id = _memory_id(raw.get("id"))
         metadata = raw.get("metadata")
         if metadata is None:
@@ -124,6 +133,7 @@ def _prepare_items(
                 "content": content,
                 "category": category,
                 "taxonomy": taxonomy,
+                "ontology_concepts": ontology_concepts,
                 "metadata": metadata,
                 "ingested_by": actor_id,
                 "ingested_by_name": actor_name,
@@ -194,6 +204,7 @@ def _embed_prepared(store, prepared: list[dict[str, Any]]) -> int:
                 "content": item["content"],
                 "category": item.get("category"),
                 "taxonomy": item.get("taxonomy"),
+                "ontology_concepts": item.get("ontology_concepts") or [],
                 "metadata": meta,
                 "embedding": vector,
             },

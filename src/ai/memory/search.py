@@ -10,6 +10,7 @@ from src.ai.memory.errors import MemoryStoreError, UnknownSourceError, UnknownTa
 from src.ai.memory.lake_store import get_memory_store
 from src.ai.memory.sources import normalize_sources
 from src.ai.memory.taxonomy import normalize_category, normalize_taxonomy
+from src.ai.ontology.resolve import grounding_for_search
 from src.ai.search.cosine import duckdb_cosine_over_json_objects
 from src.lake.errors import LakeNotConfiguredError
 
@@ -24,11 +25,13 @@ def search_memories(
     limit: int = 8,
     category: str | None = None,
     taxonomy: str | None = None,
+    concept: str | None = None,
 ) -> dict:
     """Embed ``query`` and return the closest rows across the requested sources."""
     chosen = normalize_sources(sources)
     chosen_category = normalize_category(category)
     chosen_taxonomy = normalize_taxonomy(taxonomy)
+    chosen_concept = (concept or "").strip() or None
     capped = _clamp_limit(limit)
     query_text = (query or "").strip()
     if not query_text:
@@ -44,7 +47,13 @@ def search_memories(
     store = get_memory_store()
     try:
         ranked = _rank(
-            store, chosen, vector, capped, chosen_category, chosen_taxonomy
+            store,
+            chosen,
+            vector,
+            capped,
+            chosen_category,
+            chosen_taxonomy,
+            chosen_concept,
         )
     except (
         UnknownSourceError,
@@ -69,6 +78,7 @@ def search_memories(
                 "content": None if row.get("content") is None else str(row.get("content")),
                 "category": row.get("category"),
                 "taxonomy": row.get("taxonomy"),
+                "ontology_concepts": list(row.get("ontology_concepts") or []),
                 "metadata": metadata,
                 "score": float(row.get("score") or 0.0),
             }
@@ -76,6 +86,7 @@ def search_memories(
     return {
         "status": "success",
         "query": query_text,
+        "grounding": grounding_for_search(query_text),
         "results": hits[:capped],
     }
 
@@ -87,6 +98,7 @@ def _rank(
     limit: int,
     category: str | None = None,
     taxonomy: str | None = None,
+    concept: str | None = None,
 ) -> list[dict[str, Any]]:
     search_fn = getattr(store, "search_embeddings", None)
     if callable(search_fn):
@@ -94,7 +106,12 @@ def _rank(
         for source in sources:
             hits.extend(
                 search_fn(
-                    source, vector, limit, category=category, taxonomy=taxonomy
+                    source,
+                    vector,
+                    limit,
+                    category=category,
+                    taxonomy=taxonomy,
+                    concept=concept,
                 )
             )
         hits.sort(
@@ -112,10 +129,21 @@ def _rank(
                 continue
             if taxonomy and row.get("taxonomy") != taxonomy:
                 continue
+            if concept and not _has_concept(row.get("ontology_concepts"), concept):
+                continue
             entry = dict(row)
             entry.setdefault("source", source)
             rows.append(entry)
     return duckdb_cosine_over_json_objects(objects=rows, query=vector, limit=limit)
+
+
+def _has_concept(values: Any, concept: str) -> bool:
+    wanted = concept.strip().lower()
+    if not wanted:
+        return True
+    if not isinstance(values, list):
+        return False
+    return any(str(item).strip().lower() == wanted for item in values)
 
 
 def _clamp_limit(limit: int) -> int:

@@ -11,10 +11,11 @@ What you can use today is shipped. Planned work is labeled NOW, NEXT, or LATER. 
 
 ## Shipped today
 
-- Private brain: pgvector memories with required CoALA `taxonomy` (`episodic`, `semantic`, `procedural`, `sensory`), plus skills, soul, and state
+- Private brain: pgvector memories with required CoALA `taxonomy` (`episodic`, `semantic`, `procedural`, `sensory`), plus skills, soul, state, and ontology
 - Private lake: SeaweedFS, R2, or S3
 - Private analytics: lake plus DuckDB day-to-day queries on hardware you control
-- Authenticated HTTP attach for memories, skills, state, soul, backups, lake, and optional managed analytics `/run/*`
+- Authenticated HTTP attach for memories, ontology, skills, state, soul, backups, lake, and optional managed analytics `/run/*`
+- Ontology: operator RDF/OWL vocabulary, `/ontology` resolve and mappings, optional memory concept tags
 - GHCR image publish; operators deploy a pinned tag
 
 See [getting started](./getting-started.md) to run the shipped stack.
@@ -27,7 +28,6 @@ No planned item is in active implementation. The current product is the shipped 
 
 These are the next planned ships. They are not live.
 
-- **Ontology** — planned support so the brain can use a shared model of what things mean.
 - **Artifacts** — planned working files on the private lake, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts). There is no artifacts API yet.
 
 ## LATER

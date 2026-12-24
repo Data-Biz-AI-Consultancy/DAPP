@@ -9,7 +9,7 @@ description: >-
 
 # DAPP Data Plane (Overview)
 
-DAPP is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain. MotherDuck is an optional DWH attach. DAPP Face is the mascot; the Face UI is planned. Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
+DAPP is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain. MotherDuck is an optional DWH attach. DAPP Face is the mascot. Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
 
 Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). Positioning: [docs/ICP.md](../../../docs/ICP.md), [docs/USP.md](../../../docs/USP.md). Brand system: [docs/DESIGN.md](../../../docs/DESIGN.md).
 
@@ -20,26 +20,27 @@ Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-
 | Default analytics / CRM sync | MotherDuck via `/run/*` |
 | PII / sensitive tabular | Lake `raw/` → `warehouse/` |
 | Hermes memories + similarity search | Dedicated pgvector Postgres (`dapp-db`) |
-| Hermes skills / state / soul / backups | Lake `hermes/{instance}/…` |
+| Hermes skills / state / soul / ontology / backups | Lake `hermes/{instance}/…` |
 
-There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`); park archives on `POST|GET /backup`.
+There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (`/memory/export`, `/ontology` + export + mappings, `/state/export`, `/skills/download`, `/config/soul`); park archives on `POST|GET /backup`.
 
 ## What DAPP owns
 
 1. **Private data lake** — SeaweedFS (local) / R2 or S3 (`LAKE_S3_*`): `warehouse/`, Hermes zone, landing `raw/`. See [dapp-private-lake](../dapp-private-lake/SKILL.md).
 2. **pgvector memories** — dedicated `dapp-db` (`MEMORY_BACKEND=postgres`). `/memory` ingest/search/export. See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
-3. **Hermes lake planes** — `config/`, `state/`, `skills/`, `backups/` under `hermes/{instance}/`. See [dapp-lake-memory](../dapp-lake-memory/SKILL.md).
+3. **Hermes lake planes** — `config/`, `state/`, `skills/`, `ontology/`, `backups/` under `hermes/{instance}/`. See [dapp-lake-memory](../dapp-lake-memory/SKILL.md) and [dapp-ontology](../dapp-ontology/SKILL.md).
 4. **MotherDuck (optional DWH attach)** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/). Private default is lake + DuckDB. See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
 5. **Agent skills** — lake `hermes/{instance}/skills/{name}/` (`SKILLS_BACKEND=s3` default) or local volume fallback (`SKILLS_ROOT` / `dapp_skills`). See [dapp-skills](../dapp-skills/SKILL.md).
-6. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`). Route `summary`/`description` are agent-oriented (auth, ownership, when-to-use). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
+6. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/ontology/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`). Route `summary`/`description` are agent-oriented (auth, ownership, when-to-use). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
 7. **MCP** — planned on the product roadmap; still retired in current code (no `/mcp`). See [dapp-mcp](../dapp-mcp/SKILL.md).
 8. **ML** — retired; not a key feature. See [dapp-ml-pipeline](../dapp-ml-pipeline/SKILL.md).
 
 ## Shipped vs planned
 
-- **Shipped memories:** pgvector `/memory/ingest|search|export`; required CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`); optional free-form `category`.
-- **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; ontology; MCP; lake artifacts; deeper warehouse control plane; DAPP Face, the human window over the same authenticated API.
-- Do not invent `/mcp` or artifact endpoints. Current HTTP remains the shipped `/memory`, `/skills`, `/state`, `/config`, `/lake`, `/run`, `/backup` surfaces.
+- **Shipped memories:** pgvector `/memory/ingest|search|export`; required CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`); optional free-form `category`; optional `ontology_concepts`.
+- **Shipped ontology:** lake RDF vocabulary, `/ontology` upload/resolve/mappings. Optional; missing vocab does not fail `/readyz`. See [dapp-ontology](../dapp-ontology/SKILL.md).
+- **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; MCP; lake artifacts; deeper warehouse control plane; DAPP Face.
+- Do not invent `/mcp` or artifact endpoints. Current HTTP remains the shipped `/memory`, `/ontology`, `/skills`, `/state`, `/config`, `/lake`, `/run`, `/backup` surfaces.
 
 ## What DAPP does not own
 
@@ -84,7 +85,7 @@ Local and production compose attach to external **`jager_network`**. Create once
 | `SKILLS_BACKEND` | Default `s3`; `local` is a dev fallback (`SKILLS_ROOT`) |
 | `HERMES_INSTANCE_ID` | Hermes path / memory `instance_id` (default `default`) |
 | `MEMORY_BACKEND` | Default `postgres`; `memory` for tests |
-| `CONFIG_SOUL_BACKEND` / `STATE_KV_BACKEND` | Default `lake`; `memory` for tests |
+| `CONFIG_SOUL_BACKEND` / `STATE_KV_BACKEND` / `ONTOLOGY_BACKEND` | Default `lake`; `memory` for tests |
 | `EMBEDDING_*` | Local embedder (`/memory/ingest`, skills reindex) |
 
 ## Sibling skills
@@ -92,6 +93,7 @@ Local and production compose attach to external **`jager_network`**. Create once
 | Need | Skill |
 |------|-------|
 | pgvector memories / search | [dapp-vector-memory](../dapp-vector-memory/SKILL.md) |
+| Ontology vocabulary / resolve | [dapp-ontology](../dapp-ontology/SKILL.md) |
 | Lake state / soul | [dapp-lake-memory](../dapp-lake-memory/SKILL.md) |
 | MotherDuck `/run/*` | [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md) |
 | Skills packages | [dapp-skills](../dapp-skills/SKILL.md) |

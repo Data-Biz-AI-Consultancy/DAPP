@@ -6,6 +6,7 @@ Extra schemas from the retired VectorDB (staging / embeddings / fact / episodic)
 are dropped. ``id`` is UUID. ``title`` and 768-d ``embedding`` are required.
 ``category`` is optional free-form. ``taxonomy`` is required and must be
 ``episodic``, ``semantic``, ``procedural``, or ``sensory``.
+``ontology_concepts`` is optional JSONB.
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ SCHEMA_STATEMENTS: tuple[str, ...] = (
         category VARCHAR(255),
         taxonomy VARCHAR(32) NOT NULL,
         metadata JSONB,
+        ontology_concepts JSONB,
         ingested_by VARCHAR(255) NOT NULL,
         ingested_by_name VARCHAR(255) NOT NULL,
         embedding vector({EMBEDDING_DIM}) NOT NULL,

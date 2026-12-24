@@ -99,6 +99,7 @@ def test_live_init_and_bootstrap(live_pg):
     assert columns["title"] == "NO"
     assert columns["taxonomy"] == "NO"
     assert columns["embedding"] == "NO"
+    assert "ontology_concepts" in columns
 
 
 def test_live_store_ingest_search_export(live_pg, monkeypatch):

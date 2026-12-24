@@ -9,6 +9,10 @@ DAPP is the private brain for any AI. Open source. Runs on your machine.
 
 This page is the public, product-facing history. The release log that semantic-release updates lives at repo-root [`CHANGELOG.md`](https://github.com/Data-Biz-AI-Consultancy/DAPP/blob/main/CHANGELOG.md). This page summarizes that file. It does not invent releases.
 
+## Unreleased
+
+Ontology v1 is in the current tree: operator RDF/OWL vocabulary on the lake, authenticated `/ontology/*` HTTP, optional memory `ontology_concepts`, search grounding, and explicit lake-table mappings. This is not in a production tag yet.
+
 ## Version 0.1.0
 
 DAPP numbering is reset to **0.1.0** because the product is still pre-1.0.
@@ -46,4 +50,4 @@ These notes come from the retired 1.x tags. They describe work that already ship
 
 ## What is live now
 
-The current product story is the private brain, the private lake, private analytics, authenticated HTTP attach, and optional managed analytics. Planned work is on the [roadmap](./roadmap.md), labeled NOW, NEXT, or LATER. Planned items are not live.
+The current product story is the private brain, ontology, the private lake, private analytics, authenticated HTTP attach, and optional managed analytics. Planned work is on the [roadmap](./roadmap.md), labeled NOW, NEXT, or LATER. Planned items are not live.

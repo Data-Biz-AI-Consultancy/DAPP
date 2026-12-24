@@ -14,6 +14,7 @@ That brain holds:
 - **Skills** as file-based packages on the lake (`/skills`, default `SKILLS_BACKEND=s3`)
 - **Soul** on the lake (`/config/soul`)
 - **State** as durable KV on the lake (`/state`)
+- **Ontology** as operator RDF/OWL vocabulary on the lake (`/ontology` resolve, mappings, optional memory tags)
 - **Local embeddings** loaded by DAPP for memory search and skill discovery
 
 Any AI or HTTP caller uses that brain through the authenticated API. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, CDB, and similar callers talk the same HTTP contract with `DAPP_API_KEY`. MCP is planned; memory stays HTTP-only today.
@@ -39,7 +40,7 @@ DAPP is built to run on a machine you control: a laptop, a lab box, or a private
 
 The local stack is Docker Compose: API, dedicated pgvector Postgres, private lake, and optional DuckDB UI. Production operators pull a pinned GHCR image and inject secrets at deploy time. `/readyz` checks the lake and pgvector memories before callers depend on them.
 
-PII and sensitive tabular data land on the lake under `raw/` and promote to `warehouse/`. Memories stay on the dedicated pgvector Postgres. Skills, soul, state, and backups stay on `hermes/{instance}/`.
+PII and sensitive tabular data land on the lake under `raw/` and promote to `warehouse/`. Memories stay on the dedicated pgvector Postgres. Skills, soul, state, ontology, and backups stay on `hermes/{instance}/`.
 
 ## Open source
 
@@ -69,9 +70,9 @@ The planned Face is a simple human window over the same authenticated API: memor
 
 ## Shipped vs planned
 
-Shipped today: pgvector memories with CoALA `taxonomy`, authenticated HTTP API, private lake plus DuckDB, and MotherDuck `/run/*` as optional attach.
+Shipped today: pgvector memories with CoALA `taxonomy`, ontology vocabulary and grounding, authenticated HTTP API, private lake plus DuckDB, and MotherDuck `/run/*` as optional attach.
 
-Planned, not live: MCP, artifacts, hierarchical taxonomy, ontology, and DAPP Face UI.
+Planned, not live: MCP, artifacts, hierarchical taxonomy, and DAPP Face UI.
 
 ## Related
 

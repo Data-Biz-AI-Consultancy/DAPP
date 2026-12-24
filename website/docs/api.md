@@ -5,11 +5,11 @@ title: API overview
 
 # API overview (HTTP today)
 
-DAPP is the private brain for any AI. Any caller attaches here with `DAPP_API_KEY` and uses memories, the lake, skills, soul, state, and optional MotherDuck jobs. Credentials for Postgres, the lake, and MotherDuck stay inside DAPP.
+DAPP is the private brain for any AI. Any caller attaches here with `DAPP_API_KEY` and uses memories, ontology, the lake, skills, soul, state, and optional MotherDuck jobs. Credentials for Postgres, the lake, and MotherDuck stay inside DAPP.
 
 Base URL (local): `http://localhost:8000`. Auth: `X-API-Key` or `Authorization: Bearer` with `DAPP_API_KEY`, except health probes. Interactive docs: `/docs` on the API process.
 
-This page lists the **shipped** HTTP surface. Planned items are on the [roadmap](./roadmap.md). MCP, artifacts, hierarchical taxonomy, ontology, and DAPP Face UI are not live.
+This page lists the **shipped** HTTP surface. Planned items are on the [roadmap](./roadmap.md). MCP, artifacts, hierarchical taxonomy, and DAPP Face are not live.
 
 ## Health (no key)
 
@@ -22,9 +22,25 @@ This page lists the **shipped** HTTP surface. Planned items are on the [roadmap]
 
 | Method | Path | Role |
 |--------|------|------|
-| `POST` | `/memory/ingest` | Upsert memories + embedding |
-| `GET` | `/memory/search` | Cosine search; optional `category`, `taxonomy` |
+| `POST` | `/memory/ingest` | Upsert memories + embedding; optional `ontology_concepts` |
+| `GET` | `/memory/search` | Cosine search; optional `category`, `taxonomy`, `concept`; response includes `grounding` |
 | `GET` | `/memory/export` | Stream dump (`format=jsonl\|csv`) |
+
+## AI — ontology
+
+| Method | Path | Role |
+|--------|------|------|
+| `POST` | `/ontology` | Upload one RDF file + `ontology_key` |
+| `GET` | `/ontology` | List keys and metadata |
+| `GET` | `/ontology/{key}` | Metadata |
+| `GET` | `/ontology/{key}/export` | Download RDF (`format=turtle` default) |
+| `DELETE` | `/ontology/{key}` | Remove vocab |
+| `GET` | `/ontology/resolve` | Ground `query` to concepts; include mapped tables |
+| `GET` | `/ontology/mappings` | List table → concept maps |
+| `PUT` | `/ontology/mappings` | Upsert `{table, concept, owner?, authoritative?}` |
+| `DELETE` | `/ontology/mappings/{table}` | Remove one mapping |
+
+See [ontology](./features/ontology.md) for matching rules and clone notes.
 
 ## AI — skills
 

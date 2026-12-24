@@ -5,13 +5,17 @@ DAPP is the private brain for any AI. Open source. Runs on your machine. This pl
 Memories are centralized in dedicated pgvector Postgres (`DATABASE_URL`) as
 `memories.agent_memories` on database `dapp`, aligned with `/memory/ingest`
 (UUID `id`, required `title`, `content`, `category`, required `taxonomy`,
-`metadata`, `ingested_by`, `ingested_by_name`, required 768-d embedding, HNSW
-cosine). `category` is optional free-form. `taxonomy` is required:
-`episodic` | `semantic` | `procedural` | `sensory` (CoALA API detail). Embedder:
+`metadata`, optional `ontology_concepts`, `ingested_by`, `ingested_by_name`,
+required 768-d embedding, HNSW cosine). `category` is optional free-form.
+`taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`
+(CoALA API detail). `ontology_concepts` is optional; annotate mode keeps unknown
+tags. Search adds top-level `grounding`. Embedder:
 local `sentence-transformers/all-mpnet-base-v2`.
 
-**Shipped:** `POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`
-against this pgvector store, with private hosting.
+**Shipped:** `POST /memory/ingest`, `GET /memory/search`, and `GET /memory/export`
+against this pgvector store, with private hosting. Ontology vocabulary lives on
+the lake via `/ontology/*` — see
+[dapp-ontology](../../../.agents/skills/dapp-ontology/SKILL.md).
 
 `MEMORY_BACKEND=memory` is the in-process test store.
 
@@ -20,4 +24,3 @@ See [dapp-vector-memory](../../../.agents/skills/dapp-vector-memory/SKILL.md) an
 
 **Planned:** hierarchical taxonomy (domains, topics, tags) organizing memories and
 artifacts — a new organizer, separate from the shipped CoALA `taxonomy` field.
-**Planned:** ontology support.

@@ -70,6 +70,7 @@ Attach Hermes, Claude, or any HTTP client with that same key. Interactive API do
 - [Who it is for](./icp.md)
 - [Why DAPP](./usp.md)
 - [Private brain](./features/private-brain.md)
+- [Ontology](./features/ontology.md)
 - [Private lake](./features/private-lake.md)
 - [Private analytics](./features/private-analytics.md)
 - [Attach any AI](./features/ai-first.md)

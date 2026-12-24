@@ -43,7 +43,7 @@ const KILLER: Card[] = [
     title: 'Private brain',
     status: 'Shipped',
     kicker: 'Killer feature',
-    body: 'Teach a memory once. Any AI can recall it on your machine, with skills, soul, and state beside it. Hermes and Claude are first-class. Then Codex and other HTTP callers.',
+    body: 'Teach a memory once. Any AI can recall it on your machine, with skills, soul, state, and a shared ontology beside it. Hermes and Claude are first-class. Then Codex and other HTTP callers.',
     to: '/docs/features/private-brain',
     cta: 'See the brain',
   },

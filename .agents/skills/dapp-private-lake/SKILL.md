@@ -11,7 +11,7 @@ description: >-
 
 DAPP is the private brain for any AI. The private lake is the value multiplier: files, tables, skills, and later artifacts the brain can see. The private default for query is lake + DuckDB. MotherDuck is an optional DWH attach.
 
-Privately owned object lake for sensitive tabular data, Hermes agent support (skills / state / soul / backups), and schema-free landing files. Callers use HTTP + `DAPP_API_KEY` only — no raw S3 credentials to Hermes, n8n, or CDB.
+Privately owned object lake for sensitive tabular data, Hermes agent support (skills / state / soul / ontology / backups), and schema-free landing files. Callers use HTTP + `DAPP_API_KEY` only — no raw S3 credentials to Hermes, n8n, or CDB.
 
 **Shipped:** 100% private lake, DuckDB-powered `/lake/query`, and local structured/unstructured processing. **Planned:** artifacts on the lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)). Do not add artifact routes until they ship; live memories stay on pgvector (`POST /memory/ingest`).
 
@@ -20,7 +20,7 @@ Privately owned object lake for sensitive tabular data, Hermes agent support (sk
 | Zone | Prefix | Role |
 |------|--------|------|
 | **1 — Iceberg warehouse** | `warehouse/` | Open tabular warehouse that **extends** MotherDuck (durable Iceberg on SeaweedFS/R2/S3). Query via **DAPP-mediated DuckDB/PyIceberg** on `/lake/query` first (not native MotherDuck Iceberg attach yet). `LAKEKEEPER_URL` is optional catalog stub. |
-| **2 — Hermes agents** | `hermes/{instance_id}/…` | Live lake planes (`config/`, `state/`, `skills/`), park-only uploads (`backups/{ts}/`, legacy `memories/{ts}/`). HTTP stays on `/skills`, `/memory/*`, `/state`, `/config`, `/backup`. Live `/memory` is pgvector — see [dapp-vector-memory](../dapp-vector-memory/SKILL.md). |
+| **2 — Hermes agents** | `hermes/{instance_id}/…` | Live lake planes (`config/`, `state/`, `skills/`, `ontology/`), park-only uploads (`backups/{ts}/`, legacy `memories/{ts}/`). HTTP stays on `/skills`, `/ontology/*`, `/memory/*`, `/state`, `/config`, `/backup`. Live `/memory` is pgvector — see [dapp-vector-memory](../dapp-vector-memory/SKILL.md). Ontology: [dapp-ontology](../dapp-ontology/SKILL.md). |
 | **3 — Landing** | `raw/` | Schema-free sensitive blobs before promotion (CSV/PDF/exports), including OLAP offload under `raw/olap-offload/{ts}/`. Not Hermes tarballs; not Iceberg tables. |
 
 ### Object layout
@@ -35,6 +35,7 @@ s3://dapp-private/
       memories/{ts}/…                     # legacy park kind=vectordb only
       skills/{name}/…                     # live SkillsStore (SKILLS_BACKEND=s3 default)
       skills/_embeddings/{name}.json
+      ontology/{key}.*                    # RDF vocab + {key}.meta.json + mappings.json
       backups/{ts}/…                      # external park-only uploads
   raw/
     olap-offload/{ts}/…                   # Zone 3 — MotherDuck offload (POST /run/offload)
@@ -53,7 +54,8 @@ Skills are a **Hermes subset**, not a sibling top-level zone. Live packages unde
 | `LAKE_S3_REGION` | Region string (R2 often `auto`; SeaweedFS often `us-east-1`) |
 | `LAKE_S3_PATH_STYLE` | Path-style addressing (`true` for SeaweedFS S3 gateway; R2 may differ) |
 | `SKILLS_BACKEND` | `s3` (default) or `local` — see [dapp-skills](../dapp-skills/SKILL.md) |
-| `HERMES_INSTANCE_ID` | Hermes path segment for backups/memories/skills (default `default`) |
+| `HERMES_INSTANCE_ID` | Hermes path segment for backups/memories/skills/ontology (default `default`) |
+| `ONTOLOGY_BACKEND` | Default `lake` under `hermes/{instance}/ontology/`; `memory` for tests — see [dapp-ontology](../dapp-ontology/SKILL.md) |
 | `LAKEKEEPER_URL` | Phase 1 Iceberg REST catalog (optional until Zone 1 is up) |
 
 Shared client helper: [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py) (generic S3/boto3 path-style; no SeaweedFS-specific SDK). The lake is **required** in the stack (`dapp-seaweed` on `jager_network`), but `dapp-api` has **no** `depends_on` seaweed — unreachable or misconfigured `LAKE_S3_*` → clear `/lake` `503`, not API crash.
@@ -132,7 +134,7 @@ curl -H "X-API-Key: $DAPP_API_KEY" "http://localhost:8000/lake/objects?prefix="
 
 ## Hermes park uploads (OpenAPI **AI**)
 
-Park-only uploads are on `/backup` (OpenAPI **AI**, not Lake). Object keys stay under `hermes/{id}/…` on the lake. Clone/export a Hermes instance via per-plane AI surfaces (`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`) — there is no bundled snapshot route.
+Park-only uploads are on `/backup` (OpenAPI **AI**, not Lake). Object keys stay under `hermes/{id}/…` on the lake. Clone/export a Hermes instance via per-plane AI surfaces (`/memory/export`, `/ontology` + export + mappings, `/state/export`, `/skills/download`, `/config/soul`) — there is no bundled snapshot route.
 
 | Method | Path | Notes |
 |--------|------|--------|
@@ -167,4 +169,4 @@ Park-only uploads are on `/backup` (OpenAPI **AI**, not Lake). Object keys stay 
 
 Release note: MinIO → SeaweedFS lake + skills nested under Hermes (`hermes/{instance}/skills/`) shipped via #15/#16; this `feat:` commit is the Conventional Commits marker for semantic-release.
 
-Related: [dapp-data-plane](../dapp-data-plane/SKILL.md), [dapp-skills](../dapp-skills/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md), [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
+Related: [dapp-data-plane](../dapp-data-plane/SKILL.md), [dapp-skills](../dapp-skills/SKILL.md), [dapp-ontology](../dapp-ontology/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md), [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).

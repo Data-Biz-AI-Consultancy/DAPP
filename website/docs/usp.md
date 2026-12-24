@@ -13,7 +13,7 @@ You keep the model you already use. DAPP gives that model memory, files, and a p
 
 The killer feature is a private brain.
 
-That brain holds memories any AI can recall, skills as file-based procedures, a soul document, and durable working state. Local embeddings power memory search and skill discovery.
+That brain holds memories any AI can recall, skills as file-based procedures, a soul document, durable working state, and an operator ontology that names what those memories and lake tables mean. Local embeddings power memory search and skill discovery.
 
 Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, CDB, and similar callers talk the same authenticated HTTP contract with `DAPP_API_KEY`. MCP is planned. Memory stays HTTP-only today. See [private brain](./features/private-brain.md) and [AI first](./features/ai-first.md).
 
@@ -33,7 +33,7 @@ Private analytics runs on your machine with the lake and DuckDB. Day-to-day quer
 
 Laptop, lab box, or privately hosted server. Local Docker Compose brings up the API, pgvector memories, and the private lake. Production operators pull a pinned image and inject secrets at deploy time.
 
-PII and sensitive tabular data stay on the lake. Memories stay on dedicated pgvector Postgres. Skills, soul, state, and backups stay on the Hermes lake plane.
+PII and sensitive tabular data stay on the lake. Memories stay on dedicated pgvector Postgres. Skills, soul, state, ontology, and backups stay on the Hermes lake plane.
 
 ## Open source, credentials stay inside
 

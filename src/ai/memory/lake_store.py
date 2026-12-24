@@ -114,6 +114,9 @@ class InMemoryMemoryStore:
                 staged = self._staging.get(row_id) or {}
                 entry.setdefault("category", staged.get("category"))
                 entry.setdefault("taxonomy", staged.get("taxonomy"))
+                entry.setdefault(
+                    "ontology_concepts", staged.get("ontology_concepts") or []
+                )
                 rows.append(entry)
         rows.sort(key=lambda r: str(r.get("id") or ""))
         if limit is not None:

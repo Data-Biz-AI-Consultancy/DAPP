@@ -13,13 +13,13 @@ If you already have a model and you want that model to remember, follow skills, 
 
 Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then other agents and clients attach: Codex, Cursor, ChatGPT, n8n, local agents, and similar HTTP callers.
 
-You attach over authenticated HTTP with `DAPP_API_KEY`. Memories live on dedicated pgvector Postgres. Each memory carries the required CoALA `taxonomy` field: `episodic`, `semantic`, `procedural`, or `sensory`. Skills, soul, and state live on a lake you own.
+You attach over authenticated HTTP with `DAPP_API_KEY`. Memories live on dedicated pgvector Postgres. Each memory carries the required CoALA `taxonomy` field: `episodic`, `semantic`, `procedural`, or `sensory`. Skills, soul, state, and the operator ontology live on a lake you own.
 
 MCP is planned. HTTP is the live attach path today.
 
 ## Builders with a model they already trust
 
-You run Hermes on your own machine, or you run Claude. You want that AI to keep memories, skills, soul, and state on hardware you control. You refuse vendor memory and vendor file stores.
+You run Hermes on your own machine, or you run Claude. You want that AI to keep memories, skills, soul, state, and a shared vocabulary on hardware you control. You refuse vendor memory and vendor file stores.
 
 The brain is what you came for. The private lake multiplies it: files, tables, and skills the brain can see today. Artifacts on that lake are planned for later.
 
@@ -35,7 +35,7 @@ DAPP Face the mascot is shipped. DAPP Face the human window is planned. Until th
 
 ## Callers already on the HTTP API
 
-n8n and CDB already talk to DAPP. Those products keep their own jobs: n8n orchestrates, CDB runs the CRM surface. DAPP stores memories, skills, soul, state, lake objects, and optional managed analytics jobs.
+n8n and CDB already talk to DAPP. Those products keep their own jobs: n8n orchestrates, CDB runs the CRM surface. DAPP stores memories, ontology, skills, soul, state, lake objects, and optional managed analytics jobs.
 
 That path is live today. MCP is planned.
 
@@ -47,9 +47,9 @@ Look elsewhere if you want a hosted chat app or a generic BI suite. Hosted chat 
 
 ## Shipped vs planned
 
-Shipped today: pgvector memories with required CoALA `taxonomy`, authenticated HTTP API, private lake plus DuckDB, and managed analytics `/run/*` as an optional warehouse attach.
+Shipped today: pgvector memories with required CoALA `taxonomy`, ontology vocabulary and grounding, authenticated HTTP API, private lake plus DuckDB, and managed analytics `/run/*` as an optional warehouse attach.
 
-Planned: DAPP Face UI, MCP, lake artifacts, hierarchical taxonomy, and ontology. See the [roadmap](./roadmap.md).
+Planned: DAPP Face UI, MCP, lake artifacts, and hierarchical taxonomy. See the [roadmap](./roadmap.md).
 
 ## Next
 

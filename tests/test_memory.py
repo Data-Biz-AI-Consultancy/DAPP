@@ -165,7 +165,9 @@ def test_memory_search_returns_hits(client, auth_headers):
     assert body["status"] == "success"
     assert body["results"][0]["id"] == "abc"
     assert body["results"][0]["score"] == 0.91
-    mocked.assert_called_once_with("pricing", ["agent_memories"], 3, None, None)
+    mocked.assert_called_once_with(
+        "pricing", ["agent_memories"], 3, None, None, None
+    )
 
 
 def test_memory_search_defaults_sources_and_limit(client, auth_headers):
@@ -179,7 +181,7 @@ def test_memory_search_defaults_sources_and_limit(client, auth_headers):
             params={"query": "x"},
         )
     assert response.status_code == 200
-    mocked.assert_called_once_with("x", ["agent_memories"], 8, None, None)
+    mocked.assert_called_once_with("x", ["agent_memories"], 8, None, None, None)
 
 
 def test_memory_ingest_accepts_freeform_category(client, auth_headers):
