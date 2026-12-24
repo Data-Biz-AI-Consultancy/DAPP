@@ -44,7 +44,7 @@ Clone with `GET /ontology`, export each key, and `GET /ontology/mappings`. Pair 
 
 ## Later
 
-Hierarchical taxonomy, lake artifacts, MCP, and DAPP Face stay planned. See the [roadmap](../roadmap.md).
+Hierarchical taxonomy, lake artifacts, MCP, and DAPP Face stay planned. Knowledge-map HTTP can show memory `ontology_concepts` as types. See the [roadmap](../roadmap.md).
 
 ## Related
 

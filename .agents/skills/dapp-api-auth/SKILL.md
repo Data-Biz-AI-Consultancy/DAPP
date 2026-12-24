@@ -30,7 +30,7 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 |---------|------|--------|
 | `GET /healthz` | **None** | Liveness |
 | `GET /readyz` | **None** | Lake `LAKE_S3_*` configured and pgvector memories reachable |
-| `/memory/*` | Required | pgvector Hermes memories |
+| `/memory/*` | Required | pgvector Hermes memories, including knowledge-map |
 | `/ontology/*` | Required | Operator RDF vocabulary, resolve, lake-table mappings |
 | `/skills/*` | Required | Skill packages (default `SKILLS_BACKEND=s3`) |
 | `/state/*` | Required | Lake KV (`/state/export` included) |
@@ -48,7 +48,7 @@ Operations publish agent-oriented `summary` + `description` (auth, when-to-use v
 1. **HTTP only** — no shared Postgres or MotherDuck credentials for DAPP-owned planes.
 2. Send `X-API-Key` or Bearer on every non-health request.
 3. Prefer stable paths:
-   - Memory: `/memory/ingest`, `/memory/search`, `/memory/export`
+   - Memory: `/memory/ingest`, `/memory/search`, `/memory/export`, `/memory/knowledge-map`, `/memory/{id}`, `/memory/{id}/neighbors`
    - Ontology: `/ontology`, `/ontology/resolve`, `/ontology/mappings`, `/ontology/{key}/export`
    - Skills: `GET/POST /skills`, `GET /skills/search`, `POST /skills/reindex`, `GET /skills/download?all=true`, …
    - State: `PUT/GET/DELETE /state/{namespace}/{key}`, `GET /state/export`, `GET /state/{namespace}`
