@@ -55,6 +55,14 @@ const KILLER: Card[] = [
     to: '/docs/features/private-lake',
     cta: 'See the lake',
   },
+  {
+    title: 'Private analytics',
+    status: 'Shipped',
+    kicker: 'Private default',
+    body: 'Runs on your machine with the lake and DuckDB. Day-to-day queries stay on hardware you control.',
+    to: '/docs/features/private-lake#private-analytics',
+    cta: 'See private analytics',
+  },
 ];
 
 const SECONDARY: Card[] = [
@@ -126,7 +134,8 @@ function HomepageHeader() {
           <Heading as="h1">{ONE_LINER}</Heading>
           <p className="dapp-hero__who">
             Give Hermes, Claude, or any AI a private brain. The lake multiplies
-            that brain with files, tables, and skills you own.
+            that brain with files, tables, and skills you own. Private analytics
+            runs on the same machine.
           </p>
           <ul className="dapp-hero__highlights">
             <li>
@@ -136,6 +145,10 @@ function HomepageHeader() {
             <li>
               <strong>Private lake</strong>
               <span>Value multiplier</span>
+            </li>
+            <li>
+              <strong>Private analytics</strong>
+              <span>Private default</span>
             </li>
           </ul>
           <div className="dapp-hero__actions">
@@ -168,7 +181,8 @@ function KillerFeatures() {
       <div className="container">
         <Heading as="h2">Killer features</Heading>
         <p className={styles.lead}>
-          The private brain is the product. The lake is what makes it useful.
+          The private brain is the product. The lake and private analytics
+          sit beside it.
         </p>
         <div className={styles.leadGrid}>
           {KILLER.map((card) => (

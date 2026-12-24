@@ -5,6 +5,10 @@
   gap: 1.25rem;
 }
 
+.leadGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .secondaryGrid {
   gap: 1rem;
 }

@@ -25,6 +25,10 @@ Files, tables, and skills sit on storage you own. The brain sees them through DA
 
 Artifacts on the lake are planned, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts). See [private lake](./features/private-lake.md).
 
+## Private analytics
+
+Private analytics runs on your machine with the lake and DuckDB. Day-to-day queries stay on hardware you control. See [private lake](./features/private-lake.md#private-analytics).
+
 ## Runs on a machine you control
 
 Laptop, lab box, or privately hosted server. Local Docker Compose brings up the API, pgvector memories, and the private lake. Production operators pull a pinned image and inject secrets at deploy time.

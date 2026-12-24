@@ -31,7 +31,7 @@ Shipped today:
 
 Planned later: artifacts on the lake, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), so the brain can also see those working files.
 
-The private default for analytics is lake plus DuckDB. Attach a warehouse only when the job needs one.
+The shipped private default is private analytics: lake plus DuckDB on the machine. Day-to-day queries stay on hardware you control. Attach a warehouse only when the job needs one.
 
 ## 100% private, private-machine hosting
 

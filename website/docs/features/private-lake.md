@@ -8,7 +8,11 @@ The lake is what the brain can see. Drop a file you own. Query it on your machin
 
 A brain that only stores sentences can recall. A brain that can open this lake can work on your actual stuff: files, tables, skills, soul, and state. Artifacts come later.
 
-Private default analytics is DuckDB over this lake. Managed analytics is optional. Offload brings warehouse results home so the brain can see them.
+## Private analytics
+
+Private analytics runs on your machine with the lake and DuckDB. Day-to-day queries stay on hardware you control.
+
+Managed analytics is optional, when a job needs scale. Offload brings those results home so the brain can see them.
 
 ## What you can do today
 

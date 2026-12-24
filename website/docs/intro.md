@@ -31,6 +31,7 @@ Shipped today:
 
 - A private brain: memories any AI can recall, plus skills, soul, and state
 - A private lake: files and tables the brain can query
+- Private analytics: lake plus DuckDB on the machine; day-to-day queries stay on hardware you control
 - Authenticated HTTP attach: callers send `DAPP_API_KEY` and never receive database or lake credentials
 - Optional managed analytics: warehouse jobs when you want managed scale; offload brings results home to the lake
 
