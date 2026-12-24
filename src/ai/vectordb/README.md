@@ -19,7 +19,10 @@ Connection: `DATABASE_URL` or `VECTOR_DATABASE_URL` — **not** `SOURCE_DATABASE
 is a required API/schema field. `category` is optional free-form.
 `ontology_concepts` is optional JSONB for memory tags.
 
-**Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer
+**Planned NEXT:** DIKW columns (`dikw`, `derived_from`) on `memories.agent_memories`.
+They are not in this schema yet.
+
+**Planned LATER:** hierarchical taxonomy (domains, topics, tags) as a separate organizer
 for memories and artifacts. It is not in this schema.
 
 Tests: default pytest is in-process (`MEMORY_BACKEND=memory`). Live bootstrap/store tests need `DAPP_TEST_DATABASE_URL`; CI sets that against `pgvector/pgvector:1.0.0-pg15`.

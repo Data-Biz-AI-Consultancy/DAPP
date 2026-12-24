@@ -69,7 +69,7 @@ const SECONDARY: Card[] = [
   {
     title: 'DAPP Face',
     status: 'Shipped',
-    body: 'Knowledge Explorer maps pgvector memories. Remaining Face screens stay planned.',
+    body: 'Knowledge Explorer maps pgvector memories. Remaining Face screens are NOW.',
     to: '/docs/features/dapp-face',
     cta: 'DAPP Face',
   },
@@ -202,7 +202,7 @@ function SecondaryFeatures() {
           Also
         </Heading>
         <p className={styles.secondaryLead}>
-          Knowledge Explorer is live. Remaining Face screens stay planned.
+          Knowledge Explorer is live. Remaining Face screens are NOW.
           Managed analytics is optional, when you need scale.
         </p>
         <div className={styles.secondaryGrid}>

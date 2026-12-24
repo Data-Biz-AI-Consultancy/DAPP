@@ -10,14 +10,17 @@ Shipped today: pgvector memories with required CoALA `taxonomy`, ontology vocabu
 
 Callers: Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach with authenticated HTTP and `DAPP_API_KEY`. MCP remains planned.
 
-Ontology is shipped: operator RDF/OWL vocabulary on `hermes/{instance}/ontology/`, authenticated `/ontology/*`, optional memory `ontology_concepts`, and explicit lake-table mappings. See [dapp-ontology](.agents/skills/dapp-ontology/SKILL.md) and [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md). CoALA `taxonomy`, hierarchical taxonomy, and ontology stay separate organizers.
+Ontology is shipped: operator RDF/OWL vocabulary on `hermes/{instance}/ontology/`, authenticated `/ontology/*`, optional memory `ontology_concepts`, and explicit lake-table mappings. See [dapp-ontology](.agents/skills/dapp-ontology/SKILL.md) and [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md). CoALA `taxonomy`, hierarchical taxonomy, ontology, and planned DIKW stay separate organizers.
+
+**NOW (do not document as live until shipped):**
+- Remaining DAPP Face screens beyond Knowledge Explorer (ingest, skills, soul, state, lake, analytics). Knowledge Explorer is shipped.
 
 **Planned (do not implement unless asked; do not document as live):**
-- Hierarchical taxonomy (domains, topics, tags) organizing memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`).
-- MCP. Product roadmap lists MCP as planned. Current code still has MCP retired — no `/mcp`. See [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
-- Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
-- Deeper data warehouse control plane (TBD). MotherDuck `/run/*` is the shipped optional DWH attach.
-- Remaining DAPP Face screens beyond Knowledge Explorer (ingest, skills, soul, state, lake, analytics).
+- **NEXT:** DIKW Private Brain. Running memories start as Data. Curation or distillation writes derived Information, Knowledge, and Wisdom records that cite their sources. Source rows stay at their original level. The knowledge graph shows Knowledge. Soul stays identity; Wisdom is curated Knowledge. Do not add DIKW columns, promote routes, or Face DIKW layers until DIKW ships. Keep retired `/memory/distill` removed.
+- Hierarchical taxonomy (domains, topics, tags) organizing memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`). LATER.
+- MCP. Product roadmap lists MCP as planned. Current code still has MCP retired — no `/mcp`. See [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md). LATER.
+- Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)). NEXT.
+- Deeper data warehouse control plane (TBD). MotherDuck `/run/*` is the shipped optional DWH attach. LATER.
 
 ML under `src/ml/` remains retired and is not a key feature. See [dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md).
 
@@ -46,7 +49,7 @@ ML under `src/ml/` remains retired and is not a key feature. See [dapp-ml-pipeli
 - Do **not** modify caller or deployment repos from DAPP work unless the user explicitly asks.
 - Memory is HTTP-only (`/memory/*`) on pgvector. MCP is **planned** on the product roadmap and remains retired in current code — see [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
 - Hermes memories are pgvector-backed — fresh re-ingest; do not migrate historical DB rows. See [dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md).
-- Memory `category` is optional free-form. Memory `taxonomy` is required CoALA: `episodic` | `semantic` | `procedural` | `sensory`. Optional `ontology_concepts` tags memories. **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer.
+- Memory `category` is optional free-form. Memory `taxonomy` is required CoALA: `episodic` | `semantic` | `procedural` | `sensory`. Optional `ontology_concepts` tags memories. **Planned NEXT:** DIKW refinement (Data → Information → Knowledge → Wisdom) as a separate stage. **Planned LATER:** hierarchical taxonomy (domains, topics, tags) as a separate organizer.
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.

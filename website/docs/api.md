@@ -9,7 +9,7 @@ DAPP is the private brain for any AI. Any caller attaches here with `DAPP_API_KE
 
 Base URL (local): `http://localhost:8000`. Auth: `X-API-Key` or `Authorization: Bearer` with `DAPP_API_KEY`, except health probes. Interactive docs: `/docs` on the API process.
 
-This page lists the **shipped** HTTP surface. Planned items are on the [roadmap](./roadmap.md). MCP, artifacts, hierarchical taxonomy, and remaining Face screens are not live. Face Knowledge Explorer is at `/face`.
+This page lists the **shipped** HTTP surface. Planned items are on the [roadmap](./roadmap.md). Remaining Face screens are NOW. DIKW Private Brain and artifacts are NEXT. MCP and hierarchical taxonomy are LATER. Those planned items are not live. Face Knowledge Explorer is at `/face`.
 
 ## Health (no key)
 

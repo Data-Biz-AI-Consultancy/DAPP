@@ -23,12 +23,15 @@ See [getting started](./getting-started.md) to run the shipped stack.
 
 ## NOW
 
-No planned item is in active implementation. The current product is the shipped brain, lake, and HTTP attach.
+This is the only item in active implementation. It is not live.
+
+- **DAPP Face (frontend)** — remaining Face screens: ingest, skills, soul, state, lake, and analytics. Knowledge Explorer is shipped. See [DAPP Face](./features/dapp-face.md).
 
 ## NEXT
 
 These are the next planned ships. They are not live.
 
+- **DIKW Private Brain** — running memories start as Data. Curation or distillation writes a derived Information record that cites its sources. Distillation of Information writes Knowledge, which is what the knowledge graph shows. Curation of Knowledge writes Wisdom. Source rows stay at their original level. CoALA `taxonomy`, `category`, `ontology_concepts`, and planned hierarchical taxonomy stay separate organizers. Soul stays identity; Wisdom is curated Knowledge. See [private brain](./features/private-brain.md).
 - **Artifacts** — planned working files on the private lake, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts). There is no artifacts API yet.
 
 ## LATER
@@ -37,7 +40,6 @@ These stay planned. They are not live.
 
 - **Hierarchical taxonomy** — domains, topics, and tags for memories and artifacts. This is a separate organizer from the shipped CoALA `taxonomy` field.
 - **MCP attach** — currently retired. Memory stays HTTP-only. A future MCP surface would reuse `DAPP_API_KEY`.
-- **Remaining DAPP Face screens** — ingest, skills, soul, state, lake, and analytics. Knowledge Explorer is shipped. See [DAPP Face](./features/dapp-face.md).
 - **Analytics recipes** — richer lake processing so the brain can work more of what lands. Shipped today: private analytics as object I/O plus DuckDB over tabular files. See [private analytics](./features/private-analytics.md).
 - **Deeper DWH control plane** — beyond `/run/ingest`, `/run/transform`, and `/run/offload`. Managed analytics `/run/*` is the shipped optional attach.
 

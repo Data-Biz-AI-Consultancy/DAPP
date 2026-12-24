@@ -10,7 +10,7 @@ Hermes is first-class for open-source and self-hosted users. Claude is also firs
 
 They already have a model. They want that model to remember, follow skills, keep a soul, keep durable state, and share a vocabulary on a machine they control. Attachment today is authenticated HTTP with `DAPP_API_KEY`. Memories live on dedicated pgvector Postgres with the required CoALA `taxonomy` field (`episodic`, `semantic`, `procedural`, `sensory`). Skills, soul, state, and the operator ontology live on a private lake they own.
 
-The brain is the product they came for. The lake is the multiplier: files, tables, and skills the brain can see today. Artifacts on that lake are planned for later.
+The brain is the product they came for. The lake is the multiplier: files, tables, and skills the brain can see today. Artifacts on that lake are planned NEXT.
 
 MCP is planned. Current code has no `/mcp` route.
 
@@ -32,7 +32,7 @@ A small team hosting that brain and lake on one private box.
 
 They share one DAPP instance: the same memories, skills, soul, state, ontology, and lake. Each caller still talks HTTP with `DAPP_API_KEY`. Database, lake, and optional warehouse credentials stay inside DAPP. The box can be a laptop, a lab machine, or a privately hosted server. Local compose uses SeaweedFS for the lake and DuckDB for query. The same stack points at R2 or S3 when the team wants an object store they control.
 
-DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face` for browsing pgvector memories. Remaining Face screens are planned. HTTP, Swagger `/docs`, and local tools such as the DuckDB UI stay available.
+DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face` for browsing pgvector memories. Remaining Face screens are NOW on the roadmap and are not live. HTTP, Swagger `/docs`, and local tools such as the DuckDB UI stay available.
 
 ## Existing wedge
 
@@ -64,11 +64,18 @@ Shipped today:
 - Ontology: operator RDF vocabulary, `/ontology` resolve and mappings, optional memory `ontology_concepts`
 - DAPP Face Knowledge Explorer at `/face`
 
-Planned, not live:
+NOW, not live:
 
 - Remaining DAPP Face screens beyond Knowledge Explorer
-- MCP
+
+NEXT, not live:
+
+- DIKW Private Brain: memories start as Data; curation or distillation writes derived Information, Knowledge, and Wisdom; the knowledge graph shows Knowledge
 - Artifacts on the lake
+
+LATER, not live:
+
+- MCP
 - Hierarchical taxonomy (domains, topics, tags) as a separate organizer from CoALA `taxonomy`
 
 Keep this page honest when those items ship.

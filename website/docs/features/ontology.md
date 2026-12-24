@@ -8,7 +8,7 @@ Upload a shared vocabulary. Any attached AI can resolve terms, tag memories, and
 
 DAPP stores and serves that meaning. The caller’s model still does the extraction. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Other HTTP callers use the same `DAPP_API_KEY` contract.
 
-CoALA `taxonomy` (`episodic`, `semantic`, `procedural`, `sensory`) stays the shipped cognitive type. Hierarchical taxonomy is planned later. Ontology is classes, individuals, relationships, and IRIs.
+CoALA `taxonomy` (`episodic`, `semantic`, `procedural`, `sensory`) stays the shipped cognitive type. Hierarchical taxonomy is planned later. DIKW Private Brain is planned NEXT. Ontology is classes, individuals, relationships, and IRIs.
 
 Ontology is optional. Search still works with no vocabulary uploaded. A missing ontology does not fail `/readyz`.
 
@@ -44,7 +44,7 @@ Clone with `GET /ontology`, export each key, and `GET /ontology/mappings`. Pair 
 
 ## Later
 
-Hierarchical taxonomy, lake artifacts, MCP, and remaining Face screens stay planned. Knowledge Explorer can show memory `ontology_concepts` as types. See the [roadmap](../roadmap.md).
+Remaining Face screens are NOW. DIKW Private Brain and lake artifacts are NEXT. Hierarchical taxonomy and MCP are LATER. Knowledge Explorer can show memory `ontology_concepts` as types. See the [roadmap](../roadmap.md).
 
 ## Related
 

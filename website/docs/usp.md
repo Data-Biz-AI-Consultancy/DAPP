@@ -15,7 +15,7 @@ The killer feature is a private brain.
 
 That brain holds memories any AI can recall, skills as file-based procedures, a soul document, durable working state, and an operator ontology that names what those memories and lake tables mean. Local embeddings power memory search and skill discovery.
 
-Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, CDB, and similar callers talk the same authenticated HTTP contract with `DAPP_API_KEY`. MCP is planned. Memory stays HTTP-only today. See [private brain](./features/private-brain.md) and [AI first](./features/ai-first.md).
+Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, CDB, and similar callers talk the same authenticated HTTP contract with `DAPP_API_KEY`. MCP is planned. Memory stays HTTP-only today. DIKW Private Brain is planned NEXT: memories start as Data, then curation or distillation writes derived Information, Knowledge, and Wisdom. See [private brain](./features/private-brain.md) and [AI first](./features/ai-first.md).
 
 ## The lake multiplies the brain
 
@@ -23,7 +23,7 @@ A brain that only stores sentences can recall. A brain that can open your lake c
 
 Files, tables, and skills sit on storage you own. The brain sees them through DAPP. Query with DuckDB. Land sensitive files under `raw/`. Keep warehouse tables under `warehouse/`. Skills live on the lake beside the rest of the brain.
 
-Artifacts on the lake are planned, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts). See [private lake](./features/private-lake.md).
+Artifacts on the lake are planned NEXT, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts). See [private lake](./features/private-lake.md).
 
 ## Private analytics
 
@@ -49,7 +49,7 @@ A deeper warehouse control plane remains planned. See [managed analytics](./feat
 
 ## Face is the human window
 
-DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face`. Remaining Face screens stay planned. See [DAPP Face](./features/dapp-face.md), [design](./design.md), and the [roadmap](./roadmap.md).
+DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face`. Remaining Face screens are NOW on the roadmap and are not live. See [DAPP Face](./features/dapp-face.md), [design](./design.md), and the [roadmap](./roadmap.md).
 
 ## Next
 

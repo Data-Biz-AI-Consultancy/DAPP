@@ -23,5 +23,9 @@ against this pgvector store, with private hosting. Face Knowledge Explorer at
 See [dapp-vector-memory](../../../.agents/skills/dapp-vector-memory/SKILL.md) and
 [dapp-lake-memory](../../../.agents/skills/dapp-lake-memory/SKILL.md).
 
-**Planned:** hierarchical taxonomy (domains, topics, tags) organizing memories and
+**Planned NEXT:** DIKW Private Brain. Running memories start as Data.
+Curation or distillation writes derived Information, Knowledge, and Wisdom
+records that cite their sources. There is no DIKW HTTP surface yet.
+
+**Planned LATER:** hierarchical taxonomy (domains, topics, tags) organizing memories and
 artifacts — a new organizer, separate from the shipped CoALA `taxonomy` field.

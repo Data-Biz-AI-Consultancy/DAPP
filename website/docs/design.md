@@ -130,12 +130,12 @@ UI notes:
 - Recolor the mascot, add gradients, or restyle the marks as generic SaaS illustration.
 - Swap the navbar, favicon, or default face for a variant.
 - Put dramatic mascot art in the middle of operator steps or API tables.
-- Document remaining Face screens as live. Knowledge Explorer is shipped; ingest, skills, lake, and the other Face pages stay planned.
+- Document remaining Face screens as live. Knowledge Explorer is shipped; ingest, skills, lake, and the other Face pages are NOW and are not live.
 
 ## Next
 
 - [Intro](./intro.md) — private brain for any AI
 - [ICP](./icp.md) — who DAPP is for
 - [USP](./usp.md) — why DAPP wins
-- [Roadmap](./roadmap.md) — remaining Face screens
+- [Roadmap](./roadmap.md) — NOW is DAPP Face
 - [Operators](./operators.md) — image pins and deploy notes

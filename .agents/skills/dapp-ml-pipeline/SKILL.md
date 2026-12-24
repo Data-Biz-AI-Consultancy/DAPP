@@ -11,7 +11,7 @@ description: >-
 **Status:** `src/ml/` is **not** in the tree. LinkedIn timeslot and stock
 predict/evaluate/backtest routes are no longer mounted on the FastAPI app.
 ML is **retired** and is **not** a key DAPP feature. Product roadmap items
-(hierarchical taxonomy, MCP, lake artifacts, DAPP Face) do not
+(hierarchical taxonomy, MCP, lake artifacts, DIKW Private Brain, DAPP Face) do not
 include restoring this pipeline. Ontology shipped as its own HTTP plane.
 
 If ML returns later:

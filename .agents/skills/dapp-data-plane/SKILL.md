@@ -40,8 +40,10 @@ There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (
 - **Shipped memories:** pgvector `/memory/ingest|search|export`; required CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`); optional free-form `category`; optional `ontology_concepts`.
 - **Shipped ontology:** lake RDF vocabulary, `/ontology` upload/resolve/mappings. Optional; missing vocab does not fail `/readyz`. See [dapp-ontology](../dapp-ontology/SKILL.md).
 - **Shipped Face v0:** Knowledge Explorer at `/face` over pgvector memories.
-- **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; MCP; lake artifacts; deeper warehouse control plane; remaining DAPP Face screens.
-- Do not invent `/mcp` or artifact endpoints. Current HTTP remains the shipped `/memory`, `/ontology`, `/skills`, `/state`, `/config`, `/lake`, `/run`, `/backup` surfaces.
+- **NOW, not live:** remaining DAPP Face screens (ingest, skills, soul, state, lake, analytics).
+- **NEXT, not live:** DIKW Private Brain (memories start as Data; curation or distillation writes derived Information, Knowledge, and Wisdom); lake artifacts.
+- **LATER, not live:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; MCP; deeper warehouse control plane.
+- Do not invent `/mcp`, artifact endpoints, or DIKW promote routes. Current HTTP remains the shipped `/memory`, `/ontology`, `/skills`, `/state`, `/config`, `/lake`, `/run`, `/backup` surfaces. Keep retired `/memory/distill` removed.
 
 ## What DAPP does not own
 

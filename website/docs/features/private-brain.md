@@ -47,7 +47,13 @@ Browse the same memories in [DAPP Face Knowledge Explorer](./dapp-face.md) at `/
 
 ## Planned
 
-Hierarchical taxonomy (domains, topics, tags) is planned. It is a separate organizer from the shipped CoALA `taxonomy` field.
+DIKW Private Brain is planned NEXT. Running memories start as Data. Curation or distillation writes a derived Information record that cites its sources. Distillation of Information writes Knowledge, which is what the knowledge graph shows. Curation of Knowledge writes Wisdom. Source rows stay at their original level. Promotion is sequential: Data, then Information, then Knowledge, then Wisdom.
+
+CoALA `taxonomy`, `category`, `ontology_concepts`, and planned hierarchical taxonomy stay separate organizers. Soul stays identity. Wisdom is curated Knowledge.
+
+There is no DIKW HTTP surface yet. Ingest, search, export, and Knowledge Explorer stay on the shipped `/memory` routes. Face DIKW layers wait for the NEXT DIKW ship.
+
+Hierarchical taxonomy (domains, topics, tags) is planned LATER. It is a separate organizer from the shipped CoALA `taxonomy` field.
 
 ## Related
 

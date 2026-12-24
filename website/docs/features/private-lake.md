@@ -43,7 +43,7 @@ Skills, state, soul, ontology, and backups are exposed as OpenAPI **AI**, not `/
 
 ## Planned
 
-Artifacts on this lake are planned. There is no artifacts API yet.
+Artifacts on this lake are planned NEXT. There is no artifacts API yet.
 
 ## Related
 

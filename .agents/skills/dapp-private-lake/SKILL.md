@@ -13,7 +13,7 @@ DAPP is the private brain for any AI. The private lake is the value multiplier: 
 
 Privately owned object lake for sensitive tabular data, Hermes agent support (skills / state / soul / ontology / backups), and schema-free landing files. Callers use HTTP + `DAPP_API_KEY` only — no raw S3 credentials to Hermes, n8n, or CDB.
 
-**Shipped:** 100% private lake, DuckDB-powered `/lake/query`, and local structured/unstructured processing. **Planned:** artifacts on the lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)). Do not add artifact routes until they ship; live memories stay on pgvector (`POST /memory/ingest`).
+**Shipped:** 100% private lake, DuckDB-powered `/lake/query`, and local structured/unstructured processing. **Planned NEXT:** artifacts on the lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)). Do not add artifact routes until they ship; live memories stay on pgvector (`POST /memory/ingest`).
 
 ## Three zones
 

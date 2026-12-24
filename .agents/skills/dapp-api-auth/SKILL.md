@@ -11,7 +11,7 @@ description: >-
 
 DAPP is the private brain for any AI. Callers reach that brain over this authenticated HTTP API.
 
-**Shipped:** authenticated HTTP for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Face Knowledge Explorer is live at `/face`; static Face files are public, and map data calls still send `DAPP_API_KEY`. **Planned:** MCP and remaining Face screens. Current code has no `/mcp` route; callers use the HTTP paths below.
+**Shipped:** authenticated HTTP for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Face Knowledge Explorer is live at `/face`; static Face files are public, and map data calls still send `DAPP_API_KEY`. **NOW, not live:** remaining Face screens. **NEXT, not live:** DIKW Private Brain. **LATER, not live:** MCP. Current code has no `/mcp` route; callers use the HTTP paths below.
 
 ## Auth dependency
 

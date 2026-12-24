@@ -17,6 +17,8 @@ That brain holds:
 - **Ontology** as operator RDF/OWL vocabulary on the lake (`/ontology` resolve, mappings, optional memory tags)
 - **Local embeddings** loaded by DAPP for memory search and skill discovery
 
+**Planned NEXT:** DIKW Private Brain. Running memories start as Data. Curation or distillation writes a derived Information record that cites its sources. Distillation of Information writes Knowledge, which is what the knowledge graph shows. Curation of Knowledge writes Wisdom. Source rows stay at their original level. CoALA `taxonomy`, `category`, `ontology_concepts`, and planned hierarchical taxonomy stay separate organizers. Soul stays identity; Wisdom is curated Knowledge.
+
 Any AI or HTTP caller uses that brain through the authenticated API. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, CDB, and similar callers talk the same HTTP contract with `DAPP_API_KEY`. MCP is planned; memory stays HTTP-only today.
 
 ## Lake multiplier
@@ -30,7 +32,7 @@ Shipped today:
 - Skills on `hermes/{instance}/skills/`
 - Landing under `raw/`, warehouse tables under `warehouse/`
 
-Planned later: artifacts on the lake, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), so the brain can also see those working files.
+Planned NEXT: artifacts on the lake, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), so the brain can also see those working files.
 
 The shipped private default is private analytics: lake plus DuckDB on the machine. Day-to-day queries stay on hardware you control. Attach a warehouse only when the job needs one.
 
@@ -66,13 +68,13 @@ Day-to-day private work stays on the lake plus DuckDB. When a job needs MotherDu
 
 DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face`: a map of pgvector memories, from embedding-cluster domains down to individual memories.
 
-Remaining Face screens for skills, soul, state, lake, and warehouse jobs stay planned. HTTP and Swagger `/docs` stay available.
+Remaining Face screens for ingest, skills, soul, state, lake, and analytics are NOW on the [roadmap](../website/docs/roadmap.md). They are not live. HTTP and Swagger `/docs` stay available.
 
 ## Shipped vs planned
 
 Shipped today: pgvector memories with CoALA `taxonomy`, ontology vocabulary and grounding, authenticated HTTP API, Face Knowledge Explorer, private lake plus DuckDB, and MotherDuck `/run/*` as optional attach.
 
-Planned, not live: MCP, artifacts, hierarchical taxonomy, and remaining DAPP Face screens.
+NOW, not live: remaining DAPP Face screens. NEXT, not live: DIKW Private Brain and artifacts. LATER, not live: MCP, hierarchical taxonomy, and a deeper warehouse control plane.
 
 ## Related
 

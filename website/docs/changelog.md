@@ -13,6 +13,8 @@ This page is the public, product-facing history. The release log that semantic-r
 
 Ontology v1 is in the current tree: operator RDF/OWL vocabulary on the lake, authenticated `/ontology/*` HTTP, optional memory `ontology_concepts`, search grounding, and explicit lake-table mappings. Face v0 Knowledge Explorer is also in the current tree at `/face`, backed by `/memory/knowledge-map`. This is not in a production tag yet.
 
+Roadmap: DAPP Face remaining screens are NOW. DIKW Private Brain and artifacts are NEXT. Planned items are not live.
+
 ## Version 0.1.0
 
 DAPP numbering is reset to **0.1.0** because the product is still pre-1.0.

@@ -141,7 +141,7 @@ UI notes from that stylesheet:
 - Recolor the mascot, add gradients, or restyle the marks as generic SaaS illustration.
 - Swap the navbar, favicon, or README face for a variant.
 - Put dramatic mascot art in the middle of operator steps or API tables.
-- Document remaining Face screens as live. Knowledge Explorer is shipped; ingest, skills, lake, and the other Face pages stay planned.
+- Document remaining Face screens as live. Knowledge Explorer is shipped; ingest, skills, lake, and the other Face pages are NOW and are not live.
 - Use absolute filesystem URIs in project markdown.
 
 ## Related

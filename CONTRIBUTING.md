@@ -32,7 +32,7 @@ The Docker image builds Face in a Node stage. Local `uvicorn` serves `/face` whe
 1. Keep changes focused.
 2. Add or update tests when behavior changes.
 3. Update [`README.md`](README.md), colocated READMEs, matching [`.agents/skills/`](.agents/skills/) runbooks, and the Docusaurus sources under [`website/`](website/) in the same change. Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/).
-4. Keep shipped vs planned labeling accurate. Do not document MCP, artifacts, hierarchical taxonomy, or remaining Face screens as live until they ship. Ontology is shipped (`/ontology/*`). Face Knowledge Explorer is shipped at `/face`.
+4. Keep shipped vs planned labeling accurate. Remaining Face screens are NOW. DIKW Private Brain and artifacts are NEXT. MCP and hierarchical taxonomy are LATER. Do not document those items as live until they ship. Ontology is shipped (`/ontology/*`). Face Knowledge Explorer is shipped at `/face`.
 5. Use relative paths in project markdown files.
 
 ## Architecture

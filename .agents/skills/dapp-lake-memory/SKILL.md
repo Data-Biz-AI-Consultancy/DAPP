@@ -49,7 +49,7 @@ Ontology vocabulary lives on a sibling Hermes plane (`/ontology/*`, `hermes/{id}
   `/config/soul`); park archives on `/backup`.
 - `/memory/export` dumps the pgvector memories plane.
 
-**Planned:** hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a separate organizer from the shipped CoALA `taxonomy` field on `/memory`. It is not implemented on `/state` or `/config/soul`.
+**Planned NEXT:** DIKW Private Brain on pgvector memories. Soul stays identity on `/config/soul`; Wisdom is curated Knowledge. **Planned LATER:** hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a separate organizer from the shipped CoALA `taxonomy` field on `/memory`. It is not implemented on `/state` or `/config/soul`.
 
 ## Related
 

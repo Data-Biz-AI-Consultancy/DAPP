@@ -25,20 +25,21 @@ DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/s
 - **Shipped:** authenticated HTTP API for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Skills, soul, durable state, and ontology sit on this same contract.
 - **Shipped:** ontology — operator RDF/OWL vocabulary on the lake (`/ontology/*`), query resolve, optional memory `ontology_concepts`, and explicit lake-table mappings. See [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md).
 - **Shipped:** Knowledge Explorer map over pgvector memories (`GET /memory/knowledge-map`, `GET /memory/{id}`, `GET /memory/{id}/neighbors`).
-- **Planned:** hierarchical taxonomy (domains, topics, tags) that organizes memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field.
-- **Planned:** MCP. Current code still has MCP retired; there is no `/mcp` route.
+- **Planned NEXT:** DIKW Private Brain. Running memories start as Data. Curation or distillation writes derived Information, Knowledge, and Wisdom records that cite their sources. The knowledge graph shows Knowledge. CoALA `taxonomy` stays the shipped cognitive type. There is no DIKW HTTP surface yet.
+- **Planned LATER:** hierarchical taxonomy (domains, topics, tags) that organizes memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field.
+- **Planned LATER:** MCP. Current code still has MCP retired; there is no `/mcp` route.
 
 ### 2. Private lake
 
 The lake is the value multiplier: files, tables, skills, and later artifacts the brain can see.
 
 - **Shipped:** 100% private lake, DuckDB-powered, with local structured and unstructured processing (`/lake/*`, local DuckDB UI). File-based agent skills live on the lake.
-- **Planned:** artifacts, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), stored on the private lake.
+- **Planned NEXT:** artifacts, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), stored on the private lake.
 
 ### 3. DAPP Face
 
 - **Shipped:** Knowledge Explorer at `/face`. Open the map, paste `DAPP_API_KEY`, and drill from embedding-cluster domains to memory types and individual memories.
-- **Planned:** remaining Face screens for ingest, skills, soul, state, lake, and analytics.
+- **NOW, not live:** remaining Face screens for ingest, skills, soul, state, lake, and analytics.
 
 ### 4. Optional DWH
 
@@ -55,7 +56,7 @@ The lake is the value multiplier: files, tables, skills, and later artifacts the
 
 **Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes memories → pgvector; skills/state/soul/ontology → lake `hermes/{instance}/`. No lake↔MotherDuck backup plane. Fresh re-ingest for memories. MCP is **planned** on the product roadmap and remains retired in current code. ML is retired from the active surface.
 
-Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. Optional `ontology_concepts` tags memories. Hierarchical taxonomy (domains, topics, tags) is **planned**.
+Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. Optional `ontology_concepts` tags memories. **Planned NEXT:** DIKW (Data, Information, Knowledge, Wisdom) as a refinement stage on memories. Hierarchical taxonomy (domains, topics, tags) is **planned LATER**.
 
 OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/ontology/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 
@@ -272,11 +273,14 @@ curl -fsS http://localhost:8000/readyz
 
 ## Planned
 
-- Hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a new organizer, separate from the shipped CoALA `taxonomy` field.
-- MCP (product roadmap). Current code still has MCP retired; there is no `/mcp` route.
-- Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
-- Deeper data warehouse control plane (TBD).
-- Remaining DAPP Face screens beyond Knowledge Explorer.
+Roadmap labels: NOW, NEXT, LATER. Planned items are not live. See [website/docs/roadmap.md](website/docs/roadmap.md).
+
+- **NOW:** remaining DAPP Face screens beyond Knowledge Explorer.
+- **NEXT:** DIKW Private Brain. Memories start as Data; curation or distillation writes derived Information, Knowledge, and Wisdom.
+- **NEXT:** artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
+- **LATER:** hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a new organizer, separate from the shipped CoALA `taxonomy` field.
+- **LATER:** MCP (product roadmap). Current code still has MCP retired; there is no `/mcp` route.
+- **LATER:** deeper data warehouse control plane (TBD).
 
 ## License
 

@@ -33,9 +33,9 @@ Full path list: [API overview](../api.md).
 
 MCP is planned. There is no `/mcp` route today. Memory stays HTTP-only.
 
-Lake artifacts are planned. There is no artifacts HTTP API today.
+Lake artifacts are planned NEXT. There is no artifacts HTTP API today.
 
-Face Knowledge Explorer is live at `/face`. Remaining Face screens stay planned. See [DAPP Face](./dapp-face.md).
+Face Knowledge Explorer is live at `/face`. Remaining Face screens are NOW and are not live. DIKW Private Brain is NEXT. See [DAPP Face](./dapp-face.md).
 
 ## Related
 

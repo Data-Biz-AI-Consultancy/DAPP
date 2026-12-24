@@ -17,7 +17,7 @@ Vendor memory and vendor file stores keep that brain in someone else's account. 
 
 Give any AI a private brain. Teach a fact once. Drop a file on a lake you own. Attach the model you already use. The brain remembers. The lake multiplies what that brain can see: files, tables, skills, and later artifacts.
 
-DAPP Face Knowledge Explorer is the human window over pgvector memories. Managed analytics is an optional warehouse attach when you need scale. Day-to-day work stays on the lake plus DuckDB.
+DAPP Face Knowledge Explorer is the human window over pgvector memories. Managed analytics is an optional warehouse attach when you need scale. Day-to-day work stays on the lake plus DuckDB. DIKW Private Brain is planned NEXT: memories start as Data until curation or distillation writes Information, Knowledge, and Wisdom.
 
 ## Who it is for
 
@@ -37,13 +37,14 @@ Shipped today:
 
 Planned, labeled as such:
 
-- Remaining DAPP Face screens
-- MCP attach
-- Artifacts on the lake
-- Hierarchical taxonomy
-- A deeper warehouse control plane
+- NOW: remaining DAPP Face screens
+- NEXT: DIKW Private Brain
+- NEXT: artifacts on the lake
+- LATER: MCP attach
+- LATER: hierarchical taxonomy
+- LATER: a deeper warehouse control plane
 
-The mascot is live. Knowledge Explorer is live at `/face`. Remaining Face screens are planned. See the [roadmap](./roadmap.md), the [changelog](./changelog.md), and the [design gallery](./design.md).
+The mascot is live. Knowledge Explorer is live at `/face`. Remaining Face screens are NOW and are not live. See the [roadmap](./roadmap.md), the [changelog](./changelog.md), and the [design gallery](./design.md).
 
 ## The 60-second loop
 

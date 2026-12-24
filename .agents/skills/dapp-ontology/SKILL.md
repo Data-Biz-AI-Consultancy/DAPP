@@ -17,7 +17,7 @@ The operator uploads RDF/OWL. DAPP stores and serves that meaning. Extraction st
 
 Ontology is optional. A missing vocabulary does not fail `/readyz`. Search still works with no ontology uploaded.
 
-CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`) stays a separate shipped field. Hierarchical taxonomy (domains, topics, tags) stays **planned**. Codice architecture ontology is a different product. DAPP does not vendor Cognee or copy Cognee source.
+CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`) stays a separate shipped field. Hierarchical taxonomy (domains, topics, tags) stays **planned LATER**. DIKW Private Brain stays **planned NEXT**. Codice architecture ontology is a different product. DAPP does not vendor Cognee or copy Cognee source.
 
 ## Layout
 
