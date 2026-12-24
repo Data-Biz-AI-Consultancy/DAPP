@@ -155,6 +155,62 @@ class PostgresMemoryStore:
             limit=limit,
         )
 
+    def list_for_map(
+        self, *, taxonomy: str | None = None, limit: int | None = None
+    ) -> list[dict[str, Any]]:
+        sql = _SELECT + " WHERE instance_id = :instance_id"
+        params: dict[str, Any] = {}
+        if taxonomy:
+            sql += " AND taxonomy = :taxonomy"
+            params["taxonomy"] = taxonomy
+        sql += " ORDER BY created_at DESC NULLS LAST, id DESC"
+        return self._fetch(sql, params, limit=limit)
+
+    def neighbor_search(
+        self, memory_id: str, vector: list[float], limit: int
+    ) -> list[dict[str, Any]]:
+        literal = to_pgvector(vector)
+        try:
+            with self._engine().connect() as conn:
+                rows = conn.execute(
+                    text(
+                        """
+                        SELECT
+                            id,
+                            title,
+                            content,
+                            category,
+                            taxonomy,
+                            metadata,
+                            ontology_concepts,
+                            (1 - (embedding <=> CAST(:query_vec AS vector))) AS score
+                        FROM memories.agent_memories
+                        WHERE instance_id = :instance_id
+                          AND id <> CAST(:exclude_id AS uuid)
+                        ORDER BY embedding <=> CAST(:query_vec AS vector)
+                        LIMIT :limit
+                        """
+                    ),
+                    {
+                        "instance_id": self.instance_id,
+                        "query_vec": literal,
+                        "exclude_id": str(memory_id),
+                        "limit": max(1, int(limit)),
+                    },
+                ).mappings()
+                hits = []
+                for row in rows:
+                    item = _row(row)
+                    item["source"] = "agent_memories"
+                    item["score"] = float(item.get("score") or 0.0)
+                    hits.append(item)
+                return hits
+        except MemoryStoreError:
+            raise
+        except Exception as exc:
+            logger.warning("memory neighbor search failed: %s", type(exc).__name__)
+            raise MemoryStoreError("Memory search failed") from exc
+
     def mark_staging_processed(self, content_hash: str) -> None:
         return None
 

@@ -25,6 +25,9 @@ This page lists the **shipped** HTTP surface. Planned items are on the [roadmap]
 | `POST` | `/memory/ingest` | Upsert memories + embedding; optional `ontology_concepts` |
 | `GET` | `/memory/search` | Cosine search; optional `category`, `taxonomy`, `concept`; response includes `grounding` |
 | `GET` | `/memory/export` | Stream dump (`format=jsonl\|csv`) |
+| `GET` | `/memory/knowledge-map` | Map of embedding clusters, types, and memories; no embeddings |
+| `GET` | `/memory/{id}` | One memory; no embedding |
+| `GET` | `/memory/{id}/neighbors` | Cosine neighbors and shared-concept memories |
 
 ## AI — ontology
 

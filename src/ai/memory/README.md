@@ -12,10 +12,12 @@ required 768-d embedding, HNSW cosine). `category` is optional free-form.
 tags. Search adds top-level `grounding`. Embedder:
 local `sentence-transformers/all-mpnet-base-v2`.
 
-**Shipped:** `POST /memory/ingest`, `GET /memory/search`, and `GET /memory/export`
+**Shipped:** `POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`,
+`GET /memory/knowledge-map`, `GET /memory/{id}`, and `GET /memory/{id}/neighbors`
 against this pgvector store, with private hosting. Ontology vocabulary lives on
 the lake via `/ontology/*` — see
-[dapp-ontology](../../../.agents/skills/dapp-ontology/SKILL.md).
+[dapp-ontology](../../../.agents/skills/dapp-ontology/SKILL.md). DAPP Face stays
+planned.
 
 `MEMORY_BACKEND=memory` is the in-process test store.
 

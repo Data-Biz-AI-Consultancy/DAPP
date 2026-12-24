@@ -23,7 +23,7 @@ _OWNERSHIP_DESC = (
     "`POST|GET /backup` (AI); "
     "probes → `/healthz`, `/readyz` (health). "
     "No lake↔MotherDuck backup plane. Clone Hermes via per-plane exports "
-    "(`/memory/export`, `/ontology` + export + mappings, `/state/export`, `/skills/download`, `/config/soul`); "
+    "(`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`); "
     "park archives on `/backup`. Paths stay stable for n8n."
 )
 
@@ -55,7 +55,7 @@ OPENAPI_TAGS = [
     {
         "name": "AI",
         "description": (
-            "Hermes agent planes: `/memory/*` (pgvector ingest/search/export), "
+            "Hermes agent planes: `/memory/*` (pgvector ingest/search/export/knowledge-map), "
             "`/ontology/*` (vocabulary, resolve, lake-table mappings), "
             "`/skills/*`, `/state/*`, `/config/soul` on the lake under "
             "`hermes/{instance}/`, and park-only `POST|GET /backup`. "

@@ -212,5 +212,5 @@ Clone ontology with `GET /ontology` plus `GET /ontology/{key}/export`, and `GET 
 - Cognee as a DAPP dependency
 - Codice architecture ontology inside DAPP
 - Shared lake or database credentials with callers
-- Ontology authoring UI (DAPP Face stays planned)
+- Ontology authoring UI (DAPP Face stays planned; knowledge-map HTTP can use memory concept tags as types)
 - Changing `/readyz` to require an ontology

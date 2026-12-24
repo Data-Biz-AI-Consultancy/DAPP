@@ -56,7 +56,7 @@ Engine: [`get_vector_db_engine()`](../../../src/utils/db_clients.py). Store: [`s
 | `taxonomy` | Required CoALA cognitive type: `episodic` (what happened), `semantic` (what is true), `procedural` (how to act), `sensory` (raw incoming data). Case-insensitive on ingest. Search accepts `taxonomy=` to filter. Shipped API detail. |
 | `ontology_concepts` | Optional JSONB list of concept tags (max 20). Annotate mode keeps unknown tags. Search accepts `concept=` to filter; response adds top-level `grounding`. Additive column (`ADD COLUMN IF NOT EXISTS`); existing rows survive. |
 
-**Shipped:** ontology tags and search grounding via [dapp-ontology](../dapp-ontology/SKILL.md). **Planned:** hierarchical taxonomy (domains, topics, tags) organizing memories and artifacts. Keep the shipped CoALA `taxonomy` field as-is; the hierarchical organizer is a separate planned feature.
+**Shipped:** ontology tags and search grounding via [dapp-ontology](../dapp-ontology/SKILL.md). Knowledge-map HTTP clusters stored embeddings into domains; types come from `ontology_concepts` or `category`. **Planned:** hierarchical taxonomy (domains, topics, tags) organizing memories and artifacts. Keep the shipped CoALA `taxonomy` field as-is; the hierarchical organizer is a separate planned feature. Face stays planned.
 
 Embedder stays local (`all-mpnet-base-v2`, 768-d). Search uses pgvector `<=>` cosine
 (`score = 1 - distance`). Skills search is **not** this index — lake
@@ -71,6 +71,9 @@ Router: [`src/api/routes/memory.py`](../../../src/api/routes/memory.py) (`X-API-
 | `POST` | `/memory/ingest` | Upsert `memories.agent_memories`; always writes the 768-d embedding; optional `ontology_concepts` |
 | `GET` | `/memory/search` | pgvector cosine over `memories.agent_memories`; optional `category`, `taxonomy`, and `concept` filters; top-level `grounding` |
 | `GET` | `/memory/export` | Stream dump of `memories` (`format=jsonl|csv`), including `ontology_concepts` |
+| `GET` | `/memory/knowledge-map` | Map of embedding clusters, types, and memories. No embeddings in the response |
+| `GET` | `/memory/{id}` | One memory. No embedding |
+| `GET` | `/memory/{id}/neighbors` | Cosine neighbors plus memories that share a concept tag |
 
 Standalone `/memory/embed`, `/memory/distill`, and `/memory/episodic` stay **removed**.
 

@@ -24,6 +24,7 @@ DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/s
 - **Shipped:** pgvector memories (`POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`), private hosting, and a required CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`) as an API detail. `category` is optional free-form.
 - **Shipped:** authenticated HTTP API for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Skills, soul, durable state, and ontology sit on this same contract.
 - **Shipped:** ontology — operator RDF/OWL vocabulary on the lake (`/ontology/*`), query resolve, optional memory `ontology_concepts`, and explicit lake-table mappings. See [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md).
+- **Shipped:** knowledge-map HTTP over pgvector memories (`GET /memory/knowledge-map`, `GET /memory/{id}`, `GET /memory/{id}/neighbors`). Domains come from embedding clusters; types come from `ontology_concepts` or `category`.
 - **Planned:** hierarchical taxonomy (domains, topics, tags) that organizes memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field.
 - **Planned:** MCP. Current code still has MCP retired; there is no `/mcp` route.
 

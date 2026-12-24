@@ -11,7 +11,7 @@ This page is the public, product-facing history. The release log that semantic-r
 
 ## Unreleased
 
-Ontology v1 is in the current tree: operator RDF/OWL vocabulary on the lake, authenticated `/ontology/*` HTTP, optional memory `ontology_concepts`, search grounding, and explicit lake-table mappings. This is not in a production tag yet.
+Ontology v1 is in the current tree: operator RDF/OWL vocabulary on the lake, authenticated `/ontology/*` HTTP, optional memory `ontology_concepts`, search grounding, and explicit lake-table mappings. Knowledge-map HTTP is also in the current tree (`GET /memory/knowledge-map`, `GET /memory/{id}`, `GET /memory/{id}/neighbors`). DAPP Face stays planned. This is not in a production tag yet.
 
 ## Version 0.1.0
 

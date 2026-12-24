@@ -17,6 +17,7 @@ from src.ai.memory.export import iter_memory_export, parse_tables_param, validat
 from src.ai.memory.ingest import ingest_memories
 from src.ai.memory.search import search_memories
 from src.ai.memory.sources import DEFAULT_SEARCH_SOURCES
+from src.api.routes.memory_explore import router as explore_router
 
 router = APIRouter()
 
@@ -290,3 +291,6 @@ async def export_memory_route(
         media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+router.include_router(explore_router)
