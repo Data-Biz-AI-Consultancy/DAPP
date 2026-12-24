@@ -17,7 +17,7 @@ Other apps interact **only** via authenticated HTTP (`X-API-Key` or `Authorizati
 4. The AI searches memories and queries the lake with DuckDB.
 5. Optional: attach MotherDuck. Ingest and transform run through `/run/*`. Offload writes warehouse results to `raw/olap-offload/{ts}/`. The brain then reads those results on the lake.
 
-DAPP Face is the planned human window over this same API. HTTP is the caller contract today.
+DAPP Face Knowledge Explorer is the human window over pgvector memories. HTTP remains the caller contract.
 
 ## Locked routing
 

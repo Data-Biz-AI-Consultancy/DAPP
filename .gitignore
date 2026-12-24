@@ -24,3 +24,4 @@ website/node_modules
 .github/semantic-release/node_modules/
 website/build
 website/.docusaurus
+face/dist

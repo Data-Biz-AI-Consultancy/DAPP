@@ -9,7 +9,7 @@ description: >-
 
 # DAPP Data Plane (Overview)
 
-DAPP is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain. MotherDuck is an optional DWH attach. DAPP Face is the mascot. Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
+DAPP is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain. MotherDuck is an optional DWH attach. DAPP Face is the mascot. Face v0 Knowledge Explorer is live at `/face`. Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
 
 Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). Positioning: [docs/ICP.md](../../../docs/ICP.md), [docs/USP.md](../../../docs/USP.md). Brand system: [docs/DESIGN.md](../../../docs/DESIGN.md).
 
@@ -27,7 +27,7 @@ There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (
 ## What DAPP owns
 
 1. **Private data lake** — SeaweedFS (local) / R2 or S3 (`LAKE_S3_*`): `warehouse/`, Hermes zone, landing `raw/`. See [dapp-private-lake](../dapp-private-lake/SKILL.md).
-2. **pgvector memories** — dedicated `dapp-db` (`MEMORY_BACKEND=postgres`). `/memory` ingest/search/export plus knowledge-map. See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
+2. **pgvector memories** — dedicated `dapp-db` (`MEMORY_BACKEND=postgres`). `/memory` ingest/search/export plus knowledge-map. Face Knowledge Explorer reads that map. See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
 3. **Hermes lake planes** — `config/`, `state/`, `skills/`, `ontology/`, `backups/` under `hermes/{instance}/`. See [dapp-lake-memory](../dapp-lake-memory/SKILL.md) and [dapp-ontology](../dapp-ontology/SKILL.md).
 4. **MotherDuck (optional DWH attach)** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/). Private default is lake + DuckDB. See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
 5. **Agent skills** — lake `hermes/{instance}/skills/{name}/` (`SKILLS_BACKEND=s3` default) or local volume fallback (`SKILLS_ROOT` / `dapp_skills`). See [dapp-skills](../dapp-skills/SKILL.md).
@@ -37,9 +37,10 @@ There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (
 
 ## Shipped vs planned
 
-- **Shipped memories:** pgvector `/memory/ingest|search|export|knowledge-map`; required CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`); optional free-form `category`; optional `ontology_concepts`.
+- **Shipped memories:** pgvector `/memory/ingest|search|export`; required CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`); optional free-form `category`; optional `ontology_concepts`.
 - **Shipped ontology:** lake RDF vocabulary, `/ontology` upload/resolve/mappings. Optional; missing vocab does not fail `/readyz`. See [dapp-ontology](../dapp-ontology/SKILL.md).
-- **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; MCP; lake artifacts; deeper warehouse control plane; DAPP Face.
+- **Shipped Face v0:** Knowledge Explorer at `/face` over pgvector memories.
+- **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; MCP; lake artifacts; deeper warehouse control plane; remaining DAPP Face screens.
 - Do not invent `/mcp` or artifact endpoints. Current HTTP remains the shipped `/memory`, `/ontology`, `/skills`, `/state`, `/config`, `/lake`, `/run`, `/backup` surfaces.
 
 ## What DAPP does not own

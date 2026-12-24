@@ -2,7 +2,7 @@
 
 ![DAPP Face](../assets/dapp-face.svg)
 
-**DAPP** is the private brain for any AI. Open source. Runs on your machine. **DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the planned human window over the same authenticated API.
+**DAPP** is the private brain for any AI. Open source. Runs on your machine. **DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the human window over the same authenticated API. Face v0 Knowledge Explorer is live at `/face`.
 
 Derp Face is the branding idea because DAPP sounds like that. The drawings in this repo are original DAPP Face marks.
 
@@ -128,7 +128,7 @@ UI notes from that stylesheet:
 **Do**
 
 - Make the landing page playful: mascot, thick borders, sketch cards, one-liner copy.
-- Lead the landing with a primary row of private brain, private lake, and private analytics, then the 60-second loop. Put DAPP Face (planned) and managed analytics in a smaller secondary row. Keep the Face gallery below those cards.
+- Lead the landing with a primary row of private brain, private lake, and private analytics, then the 60-second loop. Put DAPP Face and managed analytics in a smaller secondary row. Keep the Face gallery below those cards.
 - Keep API, getting-started, architecture, and operator docs readable. Procedures, tables, and env names come first.
 - Keep [`.agents/skills/`](../.agents/skills/) as runbooks. Skills document how to operate DAPP; they are not a brand gallery.
 - Use the primary mark wherever one face must stand for the product.
@@ -141,7 +141,7 @@ UI notes from that stylesheet:
 - Recolor the mascot, add gradients, or restyle the marks as generic SaaS illustration.
 - Swap the navbar, favicon, or README face for a variant.
 - Put dramatic mascot art in the middle of operator steps or API tables.
-- Document DAPP Face the UI as live. The mascot is shipped; the frontend is planned.
+- Document remaining Face screens as live. Knowledge Explorer is shipped; ingest, skills, lake, and the other Face pages stay planned.
 - Use absolute filesystem URIs in project markdown.
 
 ## Related

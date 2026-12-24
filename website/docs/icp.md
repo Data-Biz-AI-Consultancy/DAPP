@@ -31,7 +31,7 @@ A team can host the same brain and lake on a laptop, a lab machine, or a private
 
 Local compose uses SeaweedFS for the lake and DuckDB for query. Point the same stack at R2 or S3 when the team wants an object store they control.
 
-DAPP Face the mascot is shipped. DAPP Face the human window is planned. Until that UI lands, people use HTTP, Swagger `/docs`, and local tools such as the DuckDB UI.
+DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face`. Remaining Face screens are planned. HTTP, Swagger `/docs`, and local tools such as the DuckDB UI stay available.
 
 ## Callers already on the HTTP API
 
@@ -47,9 +47,9 @@ Look elsewhere if you want a hosted chat app or a generic BI suite. Hosted chat 
 
 ## Shipped vs planned
 
-Shipped today: pgvector memories with required CoALA `taxonomy`, ontology vocabulary and grounding, authenticated HTTP API, private lake plus DuckDB, and managed analytics `/run/*` as an optional warehouse attach.
+Shipped today: pgvector memories with required CoALA `taxonomy`, ontology vocabulary and grounding, authenticated HTTP API, Face Knowledge Explorer, private lake plus DuckDB, and managed analytics `/run/*` as an optional warehouse attach.
 
-Planned: DAPP Face UI, MCP, lake artifacts, and hierarchical taxonomy. See the [roadmap](./roadmap.md).
+Planned: remaining DAPP Face screens, MCP, lake artifacts, and hierarchical taxonomy. See the [roadmap](./roadmap.md).
 
 ## Next
 

@@ -14,10 +14,9 @@ local `sentence-transformers/all-mpnet-base-v2`.
 
 **Shipped:** `POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`,
 `GET /memory/knowledge-map`, `GET /memory/{id}`, and `GET /memory/{id}/neighbors`
-against this pgvector store, with private hosting. Ontology vocabulary lives on
-the lake via `/ontology/*` — see
-[dapp-ontology](../../../.agents/skills/dapp-ontology/SKILL.md). DAPP Face stays
-planned.
+against this pgvector store, with private hosting. Face Knowledge Explorer at
+`/face` reads that map. Ontology vocabulary lives on the lake via `/ontology/*` — see
+[dapp-ontology](../../../.agents/skills/dapp-ontology/SKILL.md).
 
 `MEMORY_BACKEND=memory` is the in-process test store.
 

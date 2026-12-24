@@ -8,7 +8,7 @@ Any AI can attach to the private brain. Hermes is first-class for open-source an
 
 Agents and orchestrators talk to one authenticated HTTP API. They do not receive Postgres, warehouse, or lake credentials.
 
-HTTP is the live attach path today. MCP is planned. DAPP Face is the planned human window over this same API.
+HTTP is the live attach path today. MCP is planned. Face Knowledge Explorer is the live human window over pgvector memories.
 
 ## What you can do today
 
@@ -35,7 +35,7 @@ MCP is planned. There is no `/mcp` route today. Memory stays HTTP-only.
 
 Lake artifacts are planned. There is no artifacts HTTP API today.
 
-DAPP Face the product UI is planned. See [DAPP Face](./dapp-face.md).
+Face Knowledge Explorer is live at `/face`. Remaining Face screens stay planned. See [DAPP Face](./dapp-face.md).
 
 ## Related
 

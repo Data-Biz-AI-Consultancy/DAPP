@@ -1,10 +1,12 @@
-"""Knowledge map, memory detail, and neighbors."""
+"""Knowledge Explorer map, memory detail, and neighbors."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from uuid import uuid4
 
 import numpy as np
+import pytest
 
 from src.ai.memory.cluster import choose_k, kmeans_labels, pca_2d
 from src.ai.memory.embeddings import EMBEDDING_DIM
@@ -155,3 +157,14 @@ def test_explorer_routes_round_trip(client, auth_headers, monkeypatch):
         params={"taxonomy": "sales"},
     )
     assert bad_tax.status_code == 400
+
+
+def test_face_shell_when_built(client):
+    index = Path(__file__).resolve().parents[1] / "face" / "dist" / "index.html"
+    if not index.is_file():
+        pytest.skip("face/dist is not built")
+    response = client.get("/face/")
+    assert response.status_code == 200
+    assert "Knowledge Explorer" in response.text
+    redirected = client.get("/face", follow_redirects=False)
+    assert redirected.status_code in {200, 307, 308}

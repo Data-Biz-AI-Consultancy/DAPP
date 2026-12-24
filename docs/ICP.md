@@ -32,7 +32,7 @@ A small team hosting that brain and lake on one private box.
 
 They share one DAPP instance: the same memories, skills, soul, state, ontology, and lake. Each caller still talks HTTP with `DAPP_API_KEY`. Database, lake, and optional warehouse credentials stay inside DAPP. The box can be a laptop, a lab machine, or a privately hosted server. Local compose uses SeaweedFS for the lake and DuckDB for query. The same stack points at R2 or S3 when the team wants an object store they control.
 
-DAPP Face the mascot is shipped. DAPP Face the human window over the same authenticated API is planned. Until that UI lands, the team operates DAPP through HTTP, Swagger `/docs`, and local tools such as the DuckDB UI.
+DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face` for browsing pgvector memories. Remaining Face screens are planned. HTTP, Swagger `/docs`, and local tools such as the DuckDB UI stay available.
 
 ## Existing wedge
 
@@ -62,10 +62,11 @@ Shipped today:
 - Private lake plus DuckDB
 - MotherDuck `/run/*` as an optional warehouse attach; offload brings warehouse results home to the lake
 - Ontology: operator RDF vocabulary, `/ontology` resolve and mappings, optional memory `ontology_concepts`
+- DAPP Face Knowledge Explorer at `/face`
 
 Planned, not live:
 
-- DAPP Face, the human window over the same authenticated API
+- Remaining DAPP Face screens beyond Knowledge Explorer
 - MCP
 - Artifacts on the lake
 - Hierarchical taxonomy (domains, topics, tags) as a separate organizer from CoALA `taxonomy`

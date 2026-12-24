@@ -8,7 +8,7 @@
 
 **DAPP (Data App)** is the product name. Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Why DAPP: [`docs/USP.md`](docs/USP.md). Derp Face is the branding idea — DAPP sounds like that. The mascot is **DAPP Face**. Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). Expression gallery: primary, happy, unimpressed, yell, sleepy, smug, troll, and lol.
 
-The brain holds memories, skills, soul, and state. The private lake multiplies that value with files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the planned human window over the same authenticated API. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
+The brain holds memories, skills, soul, and state. The private lake multiplies that value with files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the human window over the same authenticated API. Face v0 ships Knowledge Explorer at `/face`. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
 
 Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach. Callers send `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
 
@@ -24,7 +24,7 @@ DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/s
 - **Shipped:** pgvector memories (`POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`), private hosting, and a required CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`) as an API detail. `category` is optional free-form.
 - **Shipped:** authenticated HTTP API for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Skills, soul, durable state, and ontology sit on this same contract.
 - **Shipped:** ontology — operator RDF/OWL vocabulary on the lake (`/ontology/*`), query resolve, optional memory `ontology_concepts`, and explicit lake-table mappings. See [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md).
-- **Shipped:** knowledge-map HTTP over pgvector memories (`GET /memory/knowledge-map`, `GET /memory/{id}`, `GET /memory/{id}/neighbors`). Domains come from embedding clusters; types come from `ontology_concepts` or `category`.
+- **Shipped:** Knowledge Explorer map over pgvector memories (`GET /memory/knowledge-map`, `GET /memory/{id}`, `GET /memory/{id}/neighbors`).
 - **Planned:** hierarchical taxonomy (domains, topics, tags) that organizes memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field.
 - **Planned:** MCP. Current code still has MCP retired; there is no `/mcp` route.
 
@@ -37,7 +37,8 @@ The lake is the value multiplier: files, tables, skills, and later artifacts the
 
 ### 3. DAPP Face
 
-- **Planned UI:** DAPP Face, the human window over the same authenticated API. The mascot is shipped; the frontend is planned.
+- **Shipped:** Knowledge Explorer at `/face`. Open the map, paste `DAPP_API_KEY`, and drill from embedding-cluster domains to memory types and individual memories.
+- **Planned:** remaining Face screens for ingest, skills, soul, state, lake, and analytics.
 
 ### 4. Optional DWH
 
@@ -72,6 +73,7 @@ docker compose up -d --build
 curl http://localhost:8000/healthz
 curl http://localhost:8000/readyz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
+# Knowledge Explorer: http://localhost:8000/face
 ```
 
 Compose attaches `dapp-api` / `dapp-db` / `dapp-seaweed` to the external Docker network `jager_network`. Create that network once, even for a standalone local stack. Sibling services on the same network can call `http://dapp-api:8000`.
@@ -274,7 +276,7 @@ curl -fsS http://localhost:8000/readyz
 - MCP (product roadmap). Current code still has MCP retired; there is no `/mcp` route.
 - Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
 - Deeper data warehouse control plane (TBD).
-- DAPP Face, a simple frontend over the same authenticated API.
+- Remaining DAPP Face screens beyond Knowledge Explorer.
 
 ## License
 

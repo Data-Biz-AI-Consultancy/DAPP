@@ -56,6 +56,8 @@ jobs:
         run: |
           # setup-uv already creates/activates .venv (VIRTUAL_ENV)
           uv pip install --torch-backend cpu -r requirements.txt
+          npm ci --prefix face
+          npm run build --prefix face
           uv run pytest -q
 
   release:

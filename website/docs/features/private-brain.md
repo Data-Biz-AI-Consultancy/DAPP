@@ -23,8 +23,8 @@ Shipped memory routes:
 | `POST` | `/memory/ingest` | Write titled memories with a required embedding. Optional `ontology_concepts` |
 | `GET` | `/memory/search` | Cosine search. Optional `category`, `taxonomy`, and `concept` filters. Response includes query `grounding` |
 | `GET` | `/memory/export` | Stream dump (`format=jsonl` default, or `csv`) |
-| `GET` | `/memory/knowledge-map` | Map of embedding clusters, types, and memories |
-| `GET` | `/memory/{id}` | One memory |
+| `GET` | `/memory/knowledge-map` | Explorer map of embedding clusters, types, and memories |
+| `GET` | `/memory/{id}` | One memory for the Face side panel |
 | `GET` | `/memory/{id}/neighbors` | Cosine neighbors plus shared-concept memories |
 
 Ingest body: `ingested_by`, `ingested_by_name`, and `items[]` (1–50). Each item requires `title`, `content`, and CoALA `taxonomy`: `episodic`, `semantic`, `procedural`, or `sensory`. Optional `category` is free-form. Optional `ontology_concepts` tags the memory. `embed` stays true.
@@ -42,6 +42,8 @@ Skills, state, soul, ontology, and park backups live on the lake under `hermes/{
 | `POST\|GET /backup` | Park-only archives |
 
 Live memories stay on pgvector. They are not lake files. Fresh re-ingest is the policy for a new instance. See [ontology](./ontology.md) for the vocabulary contract.
+
+Browse the same memories in [DAPP Face Knowledge Explorer](./dapp-face.md) at `/face`.
 
 ## Planned
 

@@ -12,6 +12,7 @@ What you can use today is shipped. Planned work is labeled NOW, NEXT, or LATER. 
 ## Shipped today
 
 - Private brain: pgvector memories with required CoALA `taxonomy` (`episodic`, `semantic`, `procedural`, `sensory`), plus skills, soul, state, and ontology
+- DAPP Face Knowledge Explorer at `/face`
 - Private lake: SeaweedFS, R2, or S3
 - Private analytics: lake plus DuckDB day-to-day queries on hardware you control
 - Authenticated HTTP attach for memories, ontology, skills, state, soul, backups, lake, and optional managed analytics `/run/*`
@@ -36,7 +37,7 @@ These stay planned. They are not live.
 
 - **Hierarchical taxonomy** — domains, topics, and tags for memories and artifacts. This is a separate organizer from the shipped CoALA `taxonomy` field.
 - **MCP attach** — currently retired. Memory stays HTTP-only. A future MCP surface would reuse `DAPP_API_KEY`.
-- **DAPP Face UI** — the human window over the same authenticated API. The mascot is shipped; the frontend is planned. See [DAPP Face](./features/dapp-face.md).
+- **Remaining DAPP Face screens** — ingest, skills, soul, state, lake, and analytics. Knowledge Explorer is shipped. See [DAPP Face](./features/dapp-face.md).
 - **Analytics recipes** — richer lake processing so the brain can work more of what lands. Shipped today: private analytics as object I/O plus DuckDB over tabular files. See [private analytics](./features/private-analytics.md).
 - **Deeper DWH control plane** — beyond `/run/ingest`, `/run/transform`, and `/run/offload`. Managed analytics `/run/*` is the shipped optional attach.
 

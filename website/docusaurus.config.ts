@@ -119,7 +119,7 @@ const config: Config = {
             {label: 'Ontology', to: '/docs/features/ontology'},
             {label: 'Private lake', to: '/docs/features/private-lake'},
             {label: 'Private analytics', to: '/docs/features/private-analytics'},
-            {label: 'DAPP Face (planned)', to: '/docs/features/dapp-face'},
+            {label: 'DAPP Face', to: '/docs/features/dapp-face'},
             {label: 'Managed analytics', to: '/docs/features/managed-analytics'},
           ],
         },

@@ -2,11 +2,11 @@
 
 ## Product positioning
 
-**DAPP** is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain: files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the planned human window over the same authenticated API. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
+**DAPP** is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain: files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the human window over the same authenticated API. Face v0 ships Knowledge Explorer at `/face`. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
 
 **DAPP (Data App)** is the product name. Derp Face is the branding idea; the mascot is **DAPP Face**. Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Positioning claims: [`docs/USP.md`](docs/USP.md). Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). When positioning changes, keep ICP, USP, README, skills, and the public docs in sync.
 
-Shipped today: pgvector memories with required CoALA `taxonomy`, ontology vocabulary (`/ontology/*`), knowledge-map HTTP (`/memory/knowledge-map`), authenticated HTTP API, 100% private lake with DuckDB processing, and MotherDuck `/run/*` as an optional warehouse attach.
+Shipped today: pgvector memories with required CoALA `taxonomy`, ontology vocabulary (`/ontology/*`), authenticated HTTP API, DAPP Face Knowledge Explorer (`/face`), 100% private lake with DuckDB processing, and MotherDuck `/run/*` as an optional warehouse attach.
 
 Callers: Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach with authenticated HTTP and `DAPP_API_KEY`. MCP remains planned.
 
@@ -17,7 +17,7 @@ Ontology is shipped: operator RDF/OWL vocabulary on `hermes/{instance}/ontology/
 - MCP. Product roadmap lists MCP as planned. Current code still has MCP retired — no `/mcp`. See [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
 - Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
 - Deeper data warehouse control plane (TBD). MotherDuck `/run/*` is the shipped optional DWH attach.
-- DAPP Face, the human window over the same authenticated API.
+- Remaining DAPP Face screens beyond Knowledge Explorer (ingest, skills, soul, state, lake, analytics).
 
 ML under `src/ml/` remains retired and is not a key feature. See [dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md).
 

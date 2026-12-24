@@ -47,9 +47,9 @@ Private default analytics is lake plus DuckDB. Attach managed analytics for ware
 
 A deeper warehouse control plane remains planned. See [managed analytics](./features/managed-analytics.md).
 
-## Face is the planned human window
+## Face is the human window
 
-DAPP Face the mascot is shipped. DAPP Face the product UI is planned: a simple human window over the same authenticated API. Until Face ships, people use HTTP, Swagger `/docs`, and local tools. See [DAPP Face](./features/dapp-face.md), [design](./design.md), and the [roadmap](./roadmap.md).
+DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face`. Remaining Face screens stay planned. See [DAPP Face](./features/dapp-face.md), [design](./design.md), and the [roadmap](./roadmap.md).
 
 ## Next
 

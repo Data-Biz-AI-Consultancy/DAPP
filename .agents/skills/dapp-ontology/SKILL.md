@@ -68,7 +68,7 @@ Clone with `GET /ontology`, `GET /ontology/{key}/export`, and `GET /ontology/map
 
 ## Out of v1
 
-LLM entity extraction, knowledge graph, SPARQL, OWL-RL, strict drop mode, catalog auto-discovery, Cognee runtime, Neo4j, MotherDuck ontology plane, Face ontology authoring UI. Knowledge-map HTTP may use memory concept tags as map types.
+LLM entity extraction, knowledge graph, SPARQL, OWL-RL, strict drop mode, catalog auto-discovery, Cognee runtime, Neo4j, MotherDuck ontology plane, Face ontology authoring UI. Knowledge Explorer may use memory concept tags as map types.
 
 ## Tests
 

@@ -11,7 +11,7 @@ description: >-
 
 DAPP is the private brain for any AI. Callers reach that brain over this authenticated HTTP API.
 
-**Shipped:** authenticated HTTP for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. **Planned:** MCP and DAPP Face. Current code has no `/mcp` route; callers use the HTTP paths below.
+**Shipped:** authenticated HTTP for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Face Knowledge Explorer is live at `/face`; static Face files are public, and map data calls still send `DAPP_API_KEY`. **Planned:** MCP and remaining Face screens. Current code has no `/mcp` route; callers use the HTTP paths below.
 
 ## Auth dependency
 
@@ -30,6 +30,7 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 |---------|------|--------|
 | `GET /healthz` | **None** | Liveness |
 | `GET /readyz` | **None** | Lake `LAKE_S3_*` configured and pgvector memories reachable |
+| `/face`, `/face/` | **None** | Static Face Knowledge Explorer shell |
 | `/memory/*` | Required | pgvector Hermes memories, including knowledge-map |
 | `/ontology/*` | Required | Operator RDF vocabulary, resolve, lake-table mappings |
 | `/skills/*` | Required | Skill packages (default `SKILLS_BACKEND=s3`) |

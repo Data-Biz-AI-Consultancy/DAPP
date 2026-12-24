@@ -68,8 +68,8 @@ const KILLER: Card[] = [
 const SECONDARY: Card[] = [
   {
     title: 'DAPP Face',
-    status: 'Planned',
-    body: 'The human window over the same authenticated API. HTTP is how you attach today.',
+    status: 'Shipped',
+    body: 'Knowledge Explorer maps pgvector memories. Remaining Face screens stay planned.',
     to: '/docs/features/dapp-face',
     cta: 'DAPP Face',
   },
@@ -202,8 +202,8 @@ function SecondaryFeatures() {
           Also
         </Heading>
         <p className={styles.secondaryLead}>
-          Face stays planned. HTTP is how you attach today. Managed analytics
-          is optional, when you need scale.
+          Knowledge Explorer is live. Remaining Face screens stay planned.
+          Managed analytics is optional, when you need scale.
         </p>
         <div className={styles.secondaryGrid}>
           {SECONDARY.map((card) => (
@@ -252,8 +252,8 @@ function FaceGallery() {
       <div className="container">
         <Heading as="h2">Meet DAPP Face</Heading>
         <p>
-          Primary mark, then a few moods. The mascot is live. The Face UI is
-          planned.
+          Primary mark, then a few moods. The mascot is live. Knowledge Explorer
+          is live at `/face`.
         </p>
         <ul className="dapp-gallery__list">
           {FACES.map((face) => (

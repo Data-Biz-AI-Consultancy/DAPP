@@ -62,17 +62,17 @@ MotherDuck is an optional warehouse attach. Shipped `/run/*` covers ingest, tran
 
 Day-to-day private work stays on the lake plus DuckDB. When a job needs MotherDuck, results return to the lake the brain can see. A deeper warehouse control plane remains planned.
 
-## Face as the planned human window
+## Face as the human window
 
-DAPP Face the mascot is shipped. DAPP Face the product UI is planned.
+DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face`: a map of pgvector memories, from embedding-cluster domains down to individual memories.
 
-The planned Face is a simple human window over the same authenticated API: memories, skills, soul, state, lake, and optional warehouse jobs. It is not live. Until Face ships, people use HTTP, Swagger `/docs`, and local tools.
+Remaining Face screens for skills, soul, state, lake, and warehouse jobs stay planned. HTTP and Swagger `/docs` stay available.
 
 ## Shipped vs planned
 
-Shipped today: pgvector memories with CoALA `taxonomy`, ontology vocabulary and grounding, authenticated HTTP API, private lake plus DuckDB, and MotherDuck `/run/*` as optional attach.
+Shipped today: pgvector memories with CoALA `taxonomy`, ontology vocabulary and grounding, authenticated HTTP API, Face Knowledge Explorer, private lake plus DuckDB, and MotherDuck `/run/*` as optional attach.
 
-Planned, not live: MCP, artifacts, hierarchical taxonomy, and DAPP Face UI.
+Planned, not live: MCP, artifacts, hierarchical taxonomy, and remaining DAPP Face screens.
 
 ## Related
 
