@@ -107,8 +107,19 @@ const config: Config = {
             {label: 'Who it is for', to: '/docs/icp'},
             {label: 'Why DAPP', to: '/docs/usp'},
             {label: 'Getting started', to: '/docs/getting-started'},
+            {label: 'Attach any AI', to: '/docs/features/ai-first'},
             {label: 'Roadmap', to: '/docs/roadmap'},
             {label: 'Changelog', to: '/docs/changelog'},
+          ],
+        },
+        {
+          title: 'Features',
+          items: [
+            {label: 'Private brain', to: '/docs/features/private-brain'},
+            {label: 'Private lake', to: '/docs/features/private-lake'},
+            {label: 'Private analytics', to: '/docs/features/private-analytics'},
+            {label: 'DAPP Face (planned)', to: '/docs/features/dapp-face'},
+            {label: 'Managed analytics', to: '/docs/features/managed-analytics'},
           ],
         },
         {

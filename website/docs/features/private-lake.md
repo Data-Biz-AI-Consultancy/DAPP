@@ -8,11 +8,7 @@ The lake is what the brain can see. Drop a file you own. Query it on your machin
 
 A brain that only stores sentences can recall. A brain that can open this lake can work on your actual stuff: files, tables, skills, soul, and state. Artifacts come later.
 
-## Private analytics
-
-Private analytics runs on your machine with the lake and DuckDB. Day-to-day queries stay on hardware you control.
-
-Managed analytics is optional, when a job needs scale. Offload brings those results home so the brain can see them.
+Day-to-day queries on this lake are [private analytics](./private-analytics.md): lake plus DuckDB on hardware you control.
 
 ## What you can do today
 
@@ -39,9 +35,9 @@ Lake zones:
 |------|--------|------|
 | Iceberg warehouse | `warehouse/` | Open tabular warehouse |
 | Hermes | `hermes/{instance_id}/…` | Skills, state, soul, park-only backups |
-| Landing | `raw/` | Schema-free sensitive blobs, including OLAP offload |
+| Landing | `raw/` | Schema-free sensitive blobs, including managed analytics offload |
 
-Skills, state, soul, and backups are exposed as OpenAPI **AI**, not `/lake`. Live memories are pgvector. See [private brain](./memories.md).
+Skills, state, soul, and backups are exposed as OpenAPI **AI**, not `/lake`. Live memories are pgvector. See [private brain](./private-brain.md).
 
 `/readyz` requires the lake. Lake routes return `503` when the store is missing or unreachable.
 
@@ -51,6 +47,8 @@ Artifacts on this lake are planned. There is no artifacts API yet.
 
 ## Related
 
+- [Private brain](./private-brain.md)
+- [Private analytics](./private-analytics.md)
 - [Architecture](../architecture.md)
 - [API overview](../api.md)
-- [Managed analytics](./motherduck.md)
+- [Managed analytics](./managed-analytics.md)

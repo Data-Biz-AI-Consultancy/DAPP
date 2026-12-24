@@ -1,5 +1,5 @@
 ---
-title: Managed analytics
+title: Managed analytics, when you need scale
 sidebar_label: Managed analytics
 ---
 
@@ -9,7 +9,7 @@ When a warehouse job needs managed scale, attach managed analytics. Results come
 
 Day-to-day private work stays on the lake plus DuckDB. This attach is optional. Callers send `DAPP_API_KEY`. Warehouse credentials stay inside DAPP.
 
-Use this attach for CRM sync or warehouse jobs. Keep PII and sensitive tabular data on the lake.
+Use this attach for CRM sync or warehouse jobs. Keep PII and sensitive tabular data on the lake. Day-to-day queries stay on [private analytics](./private-analytics.md).
 
 ## What you can do today
 
@@ -53,7 +53,8 @@ A deeper warehouse control plane is TBD. Ingest, transform, and offload are the 
 
 ## Related
 
-- [Architecture](../architecture.md)
+- [Private analytics](./private-analytics.md)
 - [Private lake](./private-lake.md)
+- [Architecture](../architecture.md)
 - [API overview](../api.md)
 - [Operators](../operators.md)

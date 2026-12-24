@@ -6,13 +6,15 @@ title: Private brain
 
 Teach a fact once. Any AI can recall it on your machine.
 
-That is the private brain: memories, plus the skills, soul, and working state an agent needs to keep going. The lake multiplies it with files and tables the brain can see. See [private lake](./private-lake.md).
+That is the private brain: memories, plus the skills, soul, and working state an agent needs to keep going. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and similar callers attach the same way.
+
+The lake multiplies the brain with files and tables it can see. Private analytics queries those tables on the machine. See [private lake](./private-lake.md) and [private analytics](./private-analytics.md).
 
 ## What you can do today
 
 Ingest a memory, search by meaning, and export what you stored. Save a skill, a soul, or a state key when the agent needs more than recall.
 
-Callers use HTTP and `DAPP_API_KEY`. Database credentials stay inside DAPP.
+Callers use HTTP and `DAPP_API_KEY`. Database credentials stay inside DAPP. Attach details: [AI first](./ai-first.md).
 
 Shipped memory routes:
 
@@ -45,5 +47,6 @@ Hierarchical taxonomy (domains, topics, tags) and ontology are planned. They are
 
 - [AI first](./ai-first.md)
 - [Private lake](./private-lake.md)
+- [Private analytics](./private-analytics.md)
 - [API overview](../api.md)
 - [Roadmap](../roadmap.md)

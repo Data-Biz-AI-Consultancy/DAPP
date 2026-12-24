@@ -55,4 +55,4 @@ The mascot is live. The Face UI is planned. See the [roadmap](./roadmap.md), the
 
 [Getting started](./getting-started.md) is the short path: Docker Compose, then one authenticated memory or lake call.
 
-When you want the machinery later: [private brain](./features/memories.md), [private lake](./features/private-lake.md), [API overview](./api.md), [operators](./operators.md).
+When you want the machinery later: [private brain](./features/private-brain.md), [private lake](./features/private-lake.md), [private analytics](./features/private-analytics.md), [DAPP Face](./features/dapp-face.md), [managed analytics](./features/managed-analytics.md), [attach any AI](./features/ai-first.md), [API overview](./api.md), [operators](./operators.md).

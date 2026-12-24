@@ -46,4 +46,4 @@ These notes come from the retired 1.x tags. They describe work that already ship
 
 ## What is live now
 
-The current product story is the private brain, the private lake, authenticated HTTP attach, and optional managed analytics. Planned work is on the [roadmap](./roadmap.md), labeled NOW, NEXT, or LATER. Planned items are not live.
+The current product story is the private brain, the private lake, private analytics, authenticated HTTP attach, and optional managed analytics. Planned work is on the [roadmap](./roadmap.md), labeled NOW, NEXT, or LATER. Planned items are not live.

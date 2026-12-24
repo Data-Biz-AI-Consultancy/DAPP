@@ -44,7 +44,7 @@ const KILLER: Card[] = [
     status: 'Shipped',
     kicker: 'Killer feature',
     body: 'Teach a memory once. Any AI can recall it on your machine, with skills, soul, and state beside it. Hermes and Claude are first-class. Then Codex and other HTTP callers.',
-    to: '/docs/features/memories',
+    to: '/docs/features/private-brain',
     cta: 'See the brain',
   },
   {
@@ -60,7 +60,7 @@ const KILLER: Card[] = [
     status: 'Shipped',
     kicker: 'Private default',
     body: 'Runs on your machine with the lake and DuckDB. Day-to-day queries stay on hardware you control.',
-    to: '/docs/features/private-lake#private-analytics',
+    to: '/docs/features/private-analytics',
     cta: 'See private analytics',
   },
 ];
@@ -70,14 +70,14 @@ const SECONDARY: Card[] = [
     title: 'DAPP Face',
     status: 'Planned',
     body: 'The human window over the same authenticated API. HTTP is how you attach today.',
-    to: '/docs/roadmap',
-    cta: 'Roadmap',
+    to: '/docs/features/dapp-face',
+    cta: 'DAPP Face',
   },
   {
     title: 'Managed analytics, when you need scale',
     status: 'Shipped',
     body: 'Day-to-day work stays on the lake plus DuckDB. Attach managed analytics when a job needs scale. Results come home to the lake.',
-    to: '/docs/features/motherduck',
+    to: '/docs/features/managed-analytics',
     cta: 'Managed analytics',
   },
 ];
