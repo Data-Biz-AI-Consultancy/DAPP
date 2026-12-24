@@ -23,9 +23,9 @@ pytest
 1. Keep changes focused.
 2. Add or update tests when behavior changes.
 3. Update [`README.md`](README.md), colocated READMEs, matching [`.agents/skills/`](.agents/skills/) runbooks, and the Docusaurus sources under [`website/`](website/) in the same change. Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/).
-4. Keep shipped vs planned labeling accurate. Do not document MCP, artifacts, hierarchical taxonomy, ontology, or DAPP Face as live until they ship.
+4. Keep shipped vs planned labeling accurate. Do not document MCP, artifacts, hierarchical taxonomy, or DAPP Face as live until they ship. Ontology is shipped (`/ontology/*`).
 5. Use relative paths in project markdown files.
 
 ## Architecture
 
-DAPP owns the private brain (pgvector memories, skills, soul, state), the private lake, optional MotherDuck DWH attach, Hermes lake planes, and the authenticated HTTP API. Other apps call DAPP over HTTP with `DAPP_API_KEY`. See [`AGENTS.md`](AGENTS.md).
+DAPP owns the private brain (pgvector memories, skills, soul, state, ontology), the private lake, optional MotherDuck DWH attach, Hermes lake planes, and the authenticated HTTP API. Other apps call DAPP over HTTP with `DAPP_API_KEY`. See [`AGENTS.md`](AGENTS.md).

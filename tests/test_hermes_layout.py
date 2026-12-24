@@ -47,6 +47,13 @@ def test_plane_key_helpers(monkeypatch):
         == "hermes/demo/skills/_embeddings/demo-skill.json"
     )
     assert layout.skill_embeddings_prefix("demo") == "hermes/demo/skills/_embeddings/"
+    assert layout.ontology_prefix("demo") == "hermes/demo/ontology/"
+    assert (
+        layout.ontology_file_key("biz", ".ttl", "demo")
+        == "hermes/demo/ontology/biz.ttl"
+    )
+    assert layout.ontology_meta_key("biz", "demo") == "hermes/demo/ontology/biz.meta.json"
+    assert layout.ontology_mappings_key("demo") == "hermes/demo/ontology/mappings.json"
 
 
 def test_assert_safe_segment():
@@ -78,5 +85,6 @@ def test_subtree_kinds_include_park_and_live_planes():
         "state",
         "memories",
         "skills",
+        "ontology",
         "backups",
     }

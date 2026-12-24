@@ -6,7 +6,7 @@ title: Private lake
 
 The lake is what the brain can see. Drop a file you own. Query it on your machine.
 
-A brain that only stores sentences can recall. A brain that can open this lake can work on your actual stuff: files, tables, skills, soul, and state. Artifacts come later.
+A brain that only stores sentences can recall. A brain that can open this lake can work on your actual stuff: files, tables, skills, soul, state, and ontology. Artifacts come later.
 
 Day-to-day queries on this lake are [private analytics](./private-analytics.md): lake plus DuckDB on hardware you control.
 
@@ -34,10 +34,10 @@ Lake zones:
 | Zone | Prefix | Role |
 |------|--------|------|
 | Iceberg warehouse | `warehouse/` | Open tabular warehouse |
-| Hermes | `hermes/{instance_id}/…` | Skills, state, soul, park-only backups |
+| Hermes | `hermes/{instance_id}/…` | Skills, state, soul, ontology, park-only backups |
 | Landing | `raw/` | Schema-free sensitive blobs, including managed analytics offload |
 
-Skills, state, soul, and backups are exposed as OpenAPI **AI**, not `/lake`. Live memories are pgvector. See [private brain](./private-brain.md).
+Skills, state, soul, ontology, and backups are exposed as OpenAPI **AI**, not `/lake`. Live memories are pgvector. See [private brain](./private-brain.md) and [ontology](./ontology.md).
 
 `/readyz` requires the lake. Lake routes return `503` when the store is missing or unreachable.
 

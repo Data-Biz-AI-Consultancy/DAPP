@@ -27,6 +27,7 @@ class MemorySearchHit(BaseModel):
     content: Optional[str] = None
     category: Optional[str] = None
     taxonomy: Optional[str] = None
+    ontology_concepts: list[str] = Field(default_factory=list)
     metadata: dict = Field(default_factory=dict)
     score: float = Field(description="Cosine similarity score (higher is closer)")
 
@@ -34,6 +35,7 @@ class MemorySearchHit(BaseModel):
 class MemorySearchResponse(BaseModel):
     status: str = "success"
     query: str
+    grounding: list[dict] = Field(default_factory=list)
     results: list[MemorySearchHit]
 
 
@@ -76,6 +78,10 @@ class MemoryIngestItem(BaseModel):
     )
     metadata: dict[str, Any] = Field(
         default_factory=dict, description="Arbitrary JSON metadata stored with the item"
+    )
+    ontology_concepts: list[str] = Field(
+        default_factory=list,
+        description="Optional ontology concept tags; unknown tags are kept",
     )
     # Optional per-item overrides of the request-level actor fields.
     ingested_by: Optional[str] = Field(
@@ -144,6 +150,7 @@ async def ingest_agent_memories(body: MemoryIngestRequest) -> MemoryIngestRespon
     requires ``title`` and ``content``. Item ``id`` is an optional UUID.
     Item ``category`` is optional free-form. Item ``taxonomy`` is required
     and must be ``episodic``, ``semantic``, ``procedural``, or ``sensory``.
+    Item ``ontology_concepts`` is an optional list of concept tags.
 
     **Success:** ``{status, detail, ingested, embedded, duration_seconds?}``.
     **Errors:** 401; 400 embed disabled; 422 unknown / missing taxonomy or title;
@@ -160,8 +167,15 @@ async def ingest_agent_memories(body: MemoryIngestRequest) -> MemoryIngestRespon
     except UnknownTaxonomyError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except MemoryStoreError as exc:
-        status = 400 if str(exc) in {"embedding is required", "id must be a UUID"} else 503
-        raise HTTPException(status_code=status, detail=str(exc)) from exc
+        detail = str(exc)
+        status = (
+            400
+            if detail in {"embedding is required", "id must be a UUID"}
+            or detail.startswith("ontology")
+            or detail.startswith("at most")
+            else 503
+        )
+        raise HTTPException(status_code=status, detail=detail) from exc
     return MemoryIngestResponse(**payload)
 
 
@@ -190,6 +204,10 @@ async def search_memory_route(
             "procedural, or sensory"
         ),
     ),
+    concept: str | None = Query(
+        default=None,
+        description="Optional ontology concept tag filter",
+    ),
 ) -> MemorySearchResponse:
     """Cosine similarity search over Hermes memory embeddings (pgvector).
 
@@ -201,9 +219,10 @@ async def search_memory_route(
 
     **Query:** ``query`` (required), optional repeated ``sources``, ``limit``,
     optional free-form ``category``, optional ``taxonomy``
-    (``episodic`` | ``semantic`` | ``procedural`` | ``sensory``).
+    (``episodic`` | ``semantic`` | ``procedural`` | ``sensory``),
+    optional ``concept`` tag filter.
 
-    **Success:** ``{status, query, results[{id, source, content?, category?, taxonomy?, metadata, score}]}``.
+    **Success:** ``{status, query, grounding, results[{id, source, content?, category?, taxonomy?, ontology_concepts, metadata, score}]}``.
     **Errors:** 401; 400 unknown source/taxonomy; 503 store unavailable.
     """
     chosen = list(DEFAULT_SEARCH_SOURCES) if sources is None else sources
@@ -215,6 +234,7 @@ async def search_memory_route(
             limit,
             category,
             taxonomy,
+            concept,
         )
     except (UnknownSourceError, UnknownTaxonomyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

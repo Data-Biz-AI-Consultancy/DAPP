@@ -29,7 +29,7 @@ See [who DAPP is for](./icp.md) and [why DAPP](./usp.md).
 
 Shipped today:
 
-- A private brain: memories any AI can recall, plus skills, soul, and state
+- A private brain: memories any AI can recall, plus skills, soul, state, and a shared ontology
 - A private lake: files and tables the brain can query
 - Private analytics: lake plus DuckDB on the machine; day-to-day queries stay on hardware you control
 - Authenticated HTTP attach: callers send `DAPP_API_KEY` and never receive database or lake credentials
@@ -40,7 +40,7 @@ Planned, labeled as such:
 - DAPP Face, the human window
 - MCP attach
 - Artifacts on the lake
-- Hierarchical taxonomy and ontology
+- Hierarchical taxonomy
 - A deeper warehouse control plane
 
 The mascot is live. The Face UI is planned. See the [roadmap](./roadmap.md), the [changelog](./changelog.md), and the [design gallery](./design.md).
@@ -55,4 +55,4 @@ The mascot is live. The Face UI is planned. See the [roadmap](./roadmap.md), the
 
 [Getting started](./getting-started.md) is the short path: Docker Compose, then one authenticated memory or lake call.
 
-When you want the machinery later: [private brain](./features/private-brain.md), [private lake](./features/private-lake.md), [private analytics](./features/private-analytics.md), [DAPP Face](./features/dapp-face.md), [managed analytics](./features/managed-analytics.md), [attach any AI](./features/ai-first.md), [API overview](./api.md), [operators](./operators.md).
+When you want the machinery later: [private brain](./features/private-brain.md), [ontology](./features/ontology.md), [private lake](./features/private-lake.md), [private analytics](./features/private-analytics.md), [DAPP Face](./features/dapp-face.md), [managed analytics](./features/managed-analytics.md), [attach any AI](./features/ai-first.md), [API overview](./api.md), [operators](./operators.md).

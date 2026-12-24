@@ -6,6 +6,7 @@ Target layout::
       config/soul.json
       state/{namespace}/{key}.json
       skills/{name}/…
+      ontology/{key}.*       # RDF vocab + {key}.meta.json + mappings.json
       backups/{ts}/          # external park-only uploads (kind=hermes|vectordb)
       memories/{ts}/…        # legacy park kind=vectordb only; live memories are pgvector
 """
@@ -19,7 +20,7 @@ from src.utils.lake_s3 import DEFAULT_HERMES_INSTANCE_ID, get_hermes_instance_id
 
 # Live planes + park-only backup uploads.
 HERMES_SUBTREE_KINDS = frozenset(
-    {"config", "state", "memories", "skills", "backups"}
+    {"config", "state", "memories", "skills", "ontology", "backups"}
 )
 
 _SAFE_SEGMENT = re.compile(r"^[a-zA-Z0-9._@+-]+$")
@@ -103,6 +104,26 @@ def skill_embedding_key(name: str, instance_id: str | None = None) -> str:
 
 def skill_embeddings_prefix(instance_id: str | None = None) -> str:
     return hermes_key(instance_id, "skills", "_embeddings") + "/"
+
+
+def ontology_prefix(instance_id: str | None = None) -> str:
+    """``hermes/{id}/ontology/``."""
+    return hermes_key(instance_id, "ontology") + "/"
+
+
+def ontology_file_key(
+    ontology_key: str, extension: str, instance_id: str | None = None
+) -> str:
+    ext = str(extension or "").lstrip(".")
+    return hermes_key(instance_id, "ontology", f"{ontology_key}.{ext}")
+
+
+def ontology_meta_key(ontology_key: str, instance_id: str | None = None) -> str:
+    return hermes_key(instance_id, "ontology", f"{ontology_key}.meta.json")
+
+
+def ontology_mappings_key(instance_id: str | None = None) -> str:
+    return hermes_key(instance_id, "ontology", "mappings.json")
 
 
 def assert_safe_segment(value: str, *, label: str = "segment") -> str:

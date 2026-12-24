@@ -12,7 +12,7 @@ Other apps interact **only** via authenticated HTTP (`X-API-Key` or `Authorizati
 ## Product loop
 
 1. Files and tables land on the private lake. That is what the brain can see.
-2. Memories live on pgvector. Skills, soul, and state live on the lake as brain citizens.
+2. Memories live on pgvector. Skills, soul, state, and ontology live on the lake as brain citizens.
 3. Any AI attaches over HTTP with `DAPP_API_KEY`. MCP is planned.
 4. The AI searches memories and queries the lake with DuckDB.
 5. Optional: attach MotherDuck. Ingest and transform run through `/run/*`. Offload writes warehouse results to `raw/olap-offload/{ts}/`. The brain then reads those results on the lake.
@@ -26,11 +26,11 @@ DAPP Face is the planned human window over this same API. HTTP is the caller con
 | Default analytics / CRM sync | MotherDuck via `/run/*` |
 | PII / sensitive tabular | Lake `raw/` → promote to `warehouse/` |
 | Hermes memories + similarity search | Dedicated pgvector Postgres only (`MEMORY_BACKEND=postgres`, `DATABASE_URL`) |
-| Hermes skills / state / soul / backups | Lake `hermes/{instance}/…` only (not MotherDuck, not ops Postgres) |
+| Hermes skills / state / soul / ontology / backups | Lake `hermes/{instance}/…` only (not MotherDuck, not ops Postgres) |
 
 Private-machine default for files already on the lake is DuckDB (`POST /lake/query`). MotherDuck is the optional DWH attach. After offload, warehouse copies live on the lake for the brain.
 
-There is **no** lake↔MotherDuck backup plane. Clone a Hermes instance via per-plane AI exports (`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`) and park archives on `POST|GET /backup`.
+There is **no** lake↔MotherDuck backup plane. Clone a Hermes instance via per-plane AI exports (`/memory/export`, `/ontology` + export + mappings, `/state/export`, `/skills/download`, `/config/soul`) and park archives on `POST|GET /backup`.
 
 ## Ownership boundary
 
@@ -44,7 +44,7 @@ Memory is HTTP-only (`/memory/*`) on pgvector. MCP is planned for the product an
 |-----|--------|
 | **OLAP** | `/run/*` |
 | **Lake** | `/lake/*` |
-| **AI** | `/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST\|GET /backup` |
+| **AI** | `/memory/*`, `/ontology/*`, `/skills/*`, `/state/*`, `/config/*`, `POST\|GET /backup` |
 | **health** | `/healthz`, `/readyz` |
 
 Park uploads live on `/backup` (OpenAPI **AI**). Object keys stay under `hermes/{id}/…` on the lake.
@@ -52,6 +52,7 @@ Park uploads live on `/backup` (OpenAPI **AI**). Object keys stay under `hermes/
 ## Planes in this docs set
 
 - [Private brain](./features/private-brain.md)
+- [Ontology](./features/ontology.md)
 - [Private lake](./features/private-lake.md)
 - [Private analytics](./features/private-analytics.md)
 - [DAPP Face](./features/dapp-face.md)

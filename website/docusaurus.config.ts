@@ -116,6 +116,7 @@ const config: Config = {
           title: 'Features',
           items: [
             {label: 'Private brain', to: '/docs/features/private-brain'},
+            {label: 'Ontology', to: '/docs/features/ontology'},
             {label: 'Private lake', to: '/docs/features/private-lake'},
             {label: 'Private analytics', to: '/docs/features/private-analytics'},
             {label: 'DAPP Face (planned)', to: '/docs/features/dapp-face'},

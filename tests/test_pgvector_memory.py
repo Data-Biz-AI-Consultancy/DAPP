@@ -65,12 +65,15 @@ def test_search_uses_store_search_embeddings(monkeypatch):
     query_vec[0] = 1.0
 
     class _Store:
-        def search_embeddings(self, source, query, limit, category=None, taxonomy=None):
+        def search_embeddings(
+            self, source, query, limit, category=None, taxonomy=None, concept=None
+        ):
             assert source == "agent_memories"
             assert query == query_vec
             assert limit == 3
             assert category is None
             assert taxonomy is None
+            assert concept is None
             return [
                 {
                     "id": "hit-1",

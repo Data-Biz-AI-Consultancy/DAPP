@@ -8,7 +8,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from src.api.auth import require_api_key
-from src.api.routes import backup, config, lake, memory, olap, skills, state
+from src.api.routes import backup, config, lake, memory, olap, ontology, skills, state
 
 logging.basicConfig(
     level=logging.INFO,
@@ -19,11 +19,11 @@ logger = logging.getLogger("dapp")
 _OWNERSHIP_DESC = (
     "Ownership: MotherDuck analytics → `/run/*` (OLAP); "
     "private lake objects/ops → `/lake/*` (Lake); "
-    "Hermes AI planes → `/memory/*` (pgvector), `/skills/*`, `/state/*`, `/config/*`, "
+    "Hermes AI planes → `/memory/*` (pgvector), `/ontology/*`, `/skills/*`, `/state/*`, `/config/*`, "
     "`POST|GET /backup` (AI); "
     "probes → `/healthz`, `/readyz` (health). "
     "No lake↔MotherDuck backup plane. Clone Hermes via per-plane exports "
-    "(`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`); "
+    "(`/memory/export`, `/ontology` + export + mappings, `/state/export`, `/skills/download`, `/config/soul`); "
     "park archives on `/backup`. Paths stay stable for n8n."
 )
 
@@ -56,6 +56,7 @@ OPENAPI_TAGS = [
         "name": "AI",
         "description": (
             "Hermes agent planes: `/memory/*` (pgvector ingest/search/export), "
+            "`/ontology/*` (vocabulary, resolve, lake-table mappings), "
             "`/skills/*`, `/state/*`, `/config/soul` on the lake under "
             "`hermes/{instance}/`, and park-only `POST|GET /backup`. "
             "Requires API key. Clone durability via per-plane exports; "
@@ -80,6 +81,7 @@ _OPENAPI_TAG_BY_PREFIX = (
     ("/lake", "Lake"),
     ("/backup", "AI"),
     ("/memory", "AI"),
+    ("/ontology", "AI"),
     ("/skills", "AI"),
     ("/state", "AI"),
     ("/config", "AI"),
@@ -119,7 +121,7 @@ app = FastAPI(
         "on every route except `/healthz` and `/readyz` (401 otherwise).\n\n"
         f"{_OWNERSHIP_DESC}\n\n"
         "Tags: **OLAP** `/run/*` · **Lake** `/lake/*` · **AI** "
-        "`/memory/*` `/skills/*` `/state/*` `/config/*` `/backup` · "
+        "`/memory/*` `/ontology/*` `/skills/*` `/state/*` `/config/*` `/backup` · "
         "**health** `/healthz` `/readyz`. "
         "MCP and ML are retired (not on this surface)."
     ),
@@ -283,6 +285,12 @@ async def readyz():
 app.include_router(
     memory.router,
     prefix="/memory",
+    tags=["AI"],
+    dependencies=[Depends(require_api_key)],
+)
+app.include_router(
+    ontology.router,
+    prefix="/ontology",
     tags=["AI"],
     dependencies=[Depends(require_api_key)],
 )
