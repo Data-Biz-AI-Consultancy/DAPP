@@ -10,6 +10,25 @@ networks:
     external: true
 
 services:
+  dapp-db:
+    image: pgvector/pgvector:1.0.0-pg15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dapp}
+      POSTGRES_DB: ${POSTGRES_DB:-dapp}
+    ports:
+      # Host port matches container (override with DAPP_DB_PORT if 5432 is taken).
+      - "${DAPP_DB_PORT:-5432}:5432"
+    volumes:
+      - dapp_pgdata:/var/lib/postgresql/data
+      - ./src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - jager_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dapp} -d ${POSTGRES_DB:-dapp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   dapp-api:
     build:
@@ -19,6 +38,8 @@ services:
       # Host port matches container (override with DAPP_API_PORT if 8000 is taken).
       - "${DAPP_API_PORT:-8000}:8000"
     environment:
+      # Dedicated DAPP pgvector Postgres (memories) — not ops SOURCE_DATABASE_URL
+      DATABASE_URL: ${DATABASE_URL:-postgresql://dapp:dapp@dapp-db:5432/dapp}
       # Source Postgres for OLAP sync / reverse ETL
       SOURCE_DATABASE_URL: ${SOURCE_DATABASE_URL:-}
       MOTHERDUCK_TOKEN: ${MOTHERDUCK_TOKEN:-}
@@ -48,7 +69,7 @@ services:
       # Boot is decoupled: no depends_on dapp-seaweed; /lake returns 503 if lake is down.
       # LAKE_S3_* is R2/S3-swappable; local default points at dapp-seaweed.
       SKILLS_BACKEND: ${SKILLS_BACKEND:-s3}
-      MEMORY_BACKEND: ${MEMORY_BACKEND:-lake}
+      MEMORY_BACKEND: ${MEMORY_BACKEND:-postgres}
       CONFIG_SOUL_BACKEND: ${CONFIG_SOUL_BACKEND:-lake}
       STATE_KV_BACKEND: ${STATE_KV_BACKEND:-lake}
       HERMES_INSTANCE_ID: ${HERMES_INSTANCE_ID:-default}
@@ -67,6 +88,9 @@ services:
     mem_limit: ${DAPP_API_MEM_LIMIT:-4g}
     networks:
       - jager_network
+    depends_on:
+      dapp-db:
+        condition: service_healthy
     # Lake required but boot-decoupled: do NOT depends_on dapp-seaweed.
 
   # Local ops: DuckDB official UI against LAKE_S3_* (no DAPP_API_KEY). Not in production compose.
@@ -155,6 +179,7 @@ services:
   # complicates CI smoke; Phase 1 uses warehouse/ keys via S3 only.
 
 volumes:
+  dapp_pgdata:
   dapp_hf_cache:
   dapp_skills:
   dapp_seaweed_data:

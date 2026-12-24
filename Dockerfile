@@ -19,7 +19,7 @@ ENV SENTENCE_TRANSFORMERS_HOME=/models/huggingface
 ENV HF_HUB_DISABLE_TELEMETRY=1
 
 LABEL org.opencontainers.image.title="DAPP" \
-      org.opencontainers.image.description="Headless data control plane (private lake + MotherDuck)" \
+      org.opencontainers.image.description="Headless data control plane (pgvector + private lake + MotherDuck)" \
       org.opencontainers.image.source="https://github.com/Data-Biz-AI-Consultancy/DAPP" \
       org.opencontainers.image.version="${DAPP_VERSION}"
 

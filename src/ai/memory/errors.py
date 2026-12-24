@@ -15,6 +15,10 @@ class UnknownSourceError(ValueError):
     """Caller named a memory source outside the memory allowlist."""
 
 
+class UnknownTaxonomyError(ValueError):
+    """Caller named a memory taxonomy label outside the closed set."""
+
+
 class UnknownExportTableError(ValueError):
     """Caller named an export table alias outside the allowlist."""
 

@@ -21,4 +21,4 @@ pytest
 
 ## Architecture
 
-DAPP owns the private lake, MotherDuck OLAP control plane, Hermes agent durable data, and the authenticated HTTP API. Other apps call DAPP over HTTP with `DAPP_API_KEY`. See [`AGENTS.md`](AGENTS.md).
+DAPP owns pgvector memories, the private lake, MotherDuck OLAP control plane, Hermes lake planes (skills/state/soul), and the authenticated HTTP API. Other apps call DAPP over HTTP with `DAPP_API_KEY`. See [`AGENTS.md`](AGENTS.md).

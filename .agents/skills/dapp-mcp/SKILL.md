@@ -23,4 +23,4 @@ If MCP returns later:
 3. Restore this skill with transports, tool list, and client snippets.
 4. Re-add `mcp` (and any SQL-guard deps) to `requirements.txt` / `pyproject.toml` with exact pins.
 
-Related: [dapp-lake-memory](../dapp-lake-memory/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md).
+Related: [dapp-vector-memory](../dapp-vector-memory/SKILL.md), [dapp-api-auth](../dapp-api-auth/SKILL.md).

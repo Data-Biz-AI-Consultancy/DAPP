@@ -160,9 +160,17 @@ def test_lake_first_docs_contract():
         root / ".agents" / "skills" / "dapp-lake-memory" / "SKILL.md"
     ).read_text(encoding="utf-8")
     assert "hermes_layout.py" in lake_memory
-    assert "/memory/embed" in lake_memory  # documented as removed
-    assert "removed" in lake_memory.lower()
-    assert "cosine.py" in lake_memory
+    assert "/config/soul" in lake_memory
+    assert "/state" in lake_memory
+
+    vector_memory = (
+        root / ".agents" / "skills" / "dapp-vector-memory" / "SKILL.md"
+    ).read_text(encoding="utf-8")
+    assert "DATABASE_URL" in vector_memory
+    assert "pgvector" in vector_memory.lower()
+    assert "/memory/search" in vector_memory
+    assert "/memory/embed" in vector_memory  # documented as removed
+    assert "removed" in vector_memory.lower()
 
     olap = (
         root / ".agents" / "skills" / "dapp-motherduck-olap" / "SKILL.md"

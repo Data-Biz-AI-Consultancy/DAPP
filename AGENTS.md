@@ -11,19 +11,20 @@
   - Synchronize code, documentation, and skill definitions within the same change/PR.
 
 ### 2. Architectural Boundary (Mandatory)
-- **DAPP owns**: private data lake (SeaweedFS locally / R2 or S3), MotherDuck control plane (OLAP), file-based agent skills on the lake (`SKILLS_BACKEND=s3` default), Hermes agent durable data under `hermes/{instance}/` (config/state/memories/skills/backups), and the public HTTP API for those planes.
+- **DAPP owns**: private data lake (SeaweedFS locally / R2 or S3), dedicated pgvector memories Postgres (`dapp-db`), MotherDuck control plane (OLAP), file-based agent skills on the lake (`SKILLS_BACKEND=s3` default), Hermes lake planes under `hermes/{instance}/` (config/state/skills/backups), and the public HTTP API for those planes.
 - **Routing rules (locked)**:
   - Default analytics / CRM sync → MotherDuck via `/run/*`
   - PII / sensitive tabular → lake `raw/` → promote to `warehouse/`
-  - ALL Hermes AI agent durable data → lake `hermes/{instance}/…` only (not MotherDuck, not Postgres)
+  - Hermes memories + similarity search → dedicated pgvector Postgres only (`MEMORY_BACKEND=postgres`, `DATABASE_URL`)
+  - Hermes skills / state / soul / backups → lake `hermes/{instance}/…` only (not MotherDuck, not ops Postgres)
   - No lake↔MotherDuck “backup” plane; clone via per-plane AI exports (`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`) and park archives on `POST|GET /backup`
 - **DAPP does not own**: n8n orchestration, CDB CRM UI/API product surface, or caller application workflows.
 - Other apps interact **only via authenticated HTTP** (`X-API-Key` or `Authorization: Bearer`). No shared DB credentials with callers.
 - OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 - Do **not** modify caller or deployment repos from DAPP work unless the user explicitly asks.
-- Memory is HTTP-only (`/memory/*`) on the lake. MCP is retired — see [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
-- Hermes memories are lake-backed only — fresh re-ingest; do not migrate historical DB rows. See [dapp-lake-memory](.agents/skills/dapp-lake-memory/SKILL.md).
-- **Planned:** restore PG Vector for memories and similarity search, and add ontology / taxonomy support. Do not treat the current lake-only memory search as the final design.
+- Memory is HTTP-only (`/memory/*`) on pgvector. MCP is retired — see [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
+- Hermes memories are pgvector-backed — fresh re-ingest; do not migrate historical DB rows. See [dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md).
+- Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. **Planned:** ontology support.
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.
@@ -44,8 +45,9 @@
 
 Operational procedures and deep runbooks live as progressive skills:
 
-- **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: Overall architecture, ownership boundary, ports (`8000`), env contract overview, and pointers to sibling skills.
-- **[dapp-lake-memory](.agents/skills/dapp-lake-memory/SKILL.md)**: Lake-backed Hermes memories (`hermes/{instance}/memories/`), `/memory` ingest/search/export, durable `/state` KV, `/config/soul`, DuckDB cosine search, fresh re-ingest policy.
+- **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: Overall architecture, ownership boundary, ports (`8000`, `5432`), env contract overview, and pointers to sibling skills.
+- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: Dedicated pgvector memories (`dapp-db`), `/memory` ingest/search/export, HNSW cosine search, `DATABASE_URL`, fresh re-ingest policy.
+- **[dapp-lake-memory](.agents/skills/dapp-lake-memory/SKILL.md)**: Lake Hermes `/state` KV and `/config/soul`. Live memories are pgvector.
 - **[dapp-mcp](.agents/skills/dapp-mcp/SKILL.md)**: MCP is **retired** (no `/mcp`); skill kept as a restore checklist.
 - **[dapp-motherduck-olap](.agents/skills/dapp-motherduck-olap/SKILL.md)**: dlt OLAP pipelines, transform engine, `SOURCE_DATABASE_URL`, `/run/ingest` + `/run/transform` + `/run/offload` (MD → lake).
 - **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` or Bearer auth, `/healthz` vs `/readyz` (lake), protected routes (`/memory`, `/run`, `/skills`, `/state`, `/config`, `/lake`, `/backup`), caller contract for n8n/CDB.

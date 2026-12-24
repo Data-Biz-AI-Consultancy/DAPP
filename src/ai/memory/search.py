@@ -1,4 +1,4 @@
-"""Cosine similarity search over lake embedding objects (DuckDB / Python)."""
+"""Cosine similarity search over memory embeddings (pgvector; in-process for tests)."""
 
 from __future__ import annotations
 
@@ -6,9 +6,10 @@ import logging
 from typing import Any
 
 from src.ai.memory.embeddings import encode_texts
-from src.ai.memory.errors import MemoryStoreError, UnknownSourceError
+from src.ai.memory.errors import MemoryStoreError, UnknownSourceError, UnknownTaxonomyError
 from src.ai.memory.lake_store import get_memory_store
 from src.ai.memory.sources import normalize_sources
+from src.ai.memory.taxonomy import normalize_category, normalize_taxonomy
 from src.ai.search.cosine import duckdb_cosine_over_json_objects
 from src.lake.errors import LakeNotConfiguredError
 
@@ -17,9 +18,17 @@ logger = logging.getLogger("dapp.memory.search")
 _SEARCH_MAX = 50
 
 
-def search_memories(query: str, sources: list[str] | None = None, limit: int = 8) -> dict:
+def search_memories(
+    query: str,
+    sources: list[str] | None = None,
+    limit: int = 8,
+    category: str | None = None,
+    taxonomy: str | None = None,
+) -> dict:
     """Embed ``query`` and return the closest rows across the requested sources."""
     chosen = normalize_sources(sources)
+    chosen_category = normalize_category(category)
+    chosen_taxonomy = normalize_taxonomy(taxonomy)
     capped = _clamp_limit(limit)
     query_text = (query or "").strip()
     if not query_text:
@@ -33,17 +42,16 @@ def search_memories(query: str, sources: list[str] | None = None, limit: int = 8
         raise MemoryStoreError("Memory search failed") from exc
 
     store = get_memory_store()
-    rows: list[dict[str, Any]] = []
     try:
-        for source in chosen:
-            for row in store.list_embeddings(source):
-                entry = dict(row)
-                entry.setdefault("source", source)
-                rows.append(entry)
-        ranked = duckdb_cosine_over_json_objects(
-            objects=rows, query=vector, limit=capped
+        ranked = _rank(
+            store, chosen, vector, capped, chosen_category, chosen_taxonomy
         )
-    except (UnknownSourceError, LakeNotConfiguredError):
+    except (
+        UnknownSourceError,
+        UnknownTaxonomyError,
+        LakeNotConfiguredError,
+        MemoryStoreError,
+    ):
         raise
     except Exception as exc:
         logger.warning("vector search failed: %s", type(exc).__name__)
@@ -59,6 +67,8 @@ def search_memories(query: str, sources: list[str] | None = None, limit: int = 8
                 "id": str(row.get("id") or ""),
                 "source": str(row.get("source") or chosen[0]),
                 "content": None if row.get("content") is None else str(row.get("content")),
+                "category": row.get("category"),
+                "taxonomy": row.get("taxonomy"),
                 "metadata": metadata,
                 "score": float(row.get("score") or 0.0),
             }
@@ -68,6 +78,44 @@ def search_memories(query: str, sources: list[str] | None = None, limit: int = 8
         "query": query_text,
         "results": hits[:capped],
     }
+
+
+def _rank(
+    store,
+    sources: list[str],
+    vector: list[float],
+    limit: int,
+    category: str | None = None,
+    taxonomy: str | None = None,
+) -> list[dict[str, Any]]:
+    search_fn = getattr(store, "search_embeddings", None)
+    if callable(search_fn):
+        hits: list[dict[str, Any]] = []
+        for source in sources:
+            hits.extend(
+                search_fn(
+                    source, vector, limit, category=category, taxonomy=taxonomy
+                )
+            )
+        hits.sort(
+            key=lambda item: (
+                -float(item.get("score") or 0.0),
+                str(item.get("id") or ""),
+            )
+        )
+        return hits[:limit]
+
+    rows: list[dict[str, Any]] = []
+    for source in sources:
+        for row in store.list_embeddings(source):
+            if category and row.get("category") != category:
+                continue
+            if taxonomy and row.get("taxonomy") != taxonomy:
+                continue
+            entry = dict(row)
+            entry.setdefault("source", source)
+            rows.append(entry)
+    return duckdb_cosine_over_json_objects(objects=rows, query=vector, limit=limit)
 
 
 def _clamp_limit(limit: int) -> int:

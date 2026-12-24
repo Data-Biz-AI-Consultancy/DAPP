@@ -78,7 +78,7 @@ def test_content_hash_stable():
 def test_ingest_rejects_empty_items():
     with pytest.raises(MemoryStoreError, match="No valid memory"):
         ingest_memories(
-            [{"content": "  "}],
+            [{"title": "blank", "content": "  "}],
             ingested_by="ricc",
             ingested_by_name="Ricc the AI CTO",
         )
@@ -86,12 +86,12 @@ def test_ingest_rejects_empty_items():
 
 def test_ingest_requires_actor_fields():
     with pytest.raises(MemoryStoreError, match="ingested_by"):
-        ingest_memories([{"content": "x"}])
+        ingest_memories([{"title": "note", "content": "x"}])
 
 
 def test_prepare_falls_back_when_item_actor_is_null():
     rows = _prepare_items(
-        [{"content": "hi", "ingested_by": None, "ingested_by_name": None}],
+        [{"title": "note", "content": "hi", "taxonomy": "semantic", "ingested_by": None, "ingested_by_name": None}],
         default_ingested_by="ricc",
         default_ingested_by_name="Ricc the AI CTO",
     )
@@ -105,7 +105,9 @@ def test_prepare_item_actor_overrides_request_defaults():
     rows = _prepare_items(
         [
             {
+                "title": "note",
                 "content": "hi",
+                "taxonomy": "semantic",
                 "ingested_by": "jimmy",
                 "ingested_by_name": "Jimmy",
             }
@@ -121,7 +123,7 @@ def test_prepare_item_actor_overrides_request_defaults():
 def test_prepare_rejects_oversized_content():
     with pytest.raises(MemoryStoreError, match="32"):
         _prepare_items(
-            [{"content": "x" * 32_001}],
+            [{"title": "note", "content": "x" * 32_001}],
             default_ingested_by="ricc",
             default_ingested_by_name="Ricc the AI CTO",
         )
@@ -144,8 +146,89 @@ def test_staging_metadata_includes_actor_fields():
     assert meta["source"] == "agent_memories"
 
 
+def test_prepare_requires_title():
+    with pytest.raises(MemoryStoreError, match="title is required"):
+        _prepare_items(
+            [{"content": "hi"}],
+            default_ingested_by="ricc",
+            default_ingested_by_name="Ricc the AI CTO",
+        )
+
+
+def test_prepare_generates_uuid_and_accepts_caller_uuid():
+    generated = _prepare_items(
+        [{"title": "note", "content": "hi", "taxonomy": "semantic"}],
+        default_ingested_by="ricc",
+        default_ingested_by_name="Ricc the AI CTO",
+    )
+    from uuid import UUID
+
+    UUID(generated[0]["id"])
+    caller = "123e4567-e89b-12d3-a456-426614174000"
+    rows = _prepare_items(
+        [{"id": caller, "title": "note", "content": "hi", "taxonomy": "semantic"}],
+        default_ingested_by="ricc",
+        default_ingested_by_name="Ricc the AI CTO",
+    )
+    assert rows[0]["id"] == caller
+
+
+def test_prepare_rejects_non_uuid_id():
+    with pytest.raises(MemoryStoreError, match="id must be a UUID"):
+        _prepare_items(
+            [{"id": "mem-1", "title": "note", "content": "hi", "taxonomy": "semantic"}],
+            default_ingested_by="ricc",
+            default_ingested_by_name="Ricc the AI CTO",
+        )
+
+
+def test_ingest_requires_embedding_flag():
+    with pytest.raises(MemoryStoreError, match="embedding is required"):
+        ingest_memories(
+            [{"title": "note", "content": "hi"}],
+            embed=False,
+            ingested_by="ricc",
+            ingested_by_name="Ricc the AI CTO",
+        )
+
+
+def test_prepare_keeps_freeform_category_and_normalizes_taxonomy():
+    rows = _prepare_items(
+        [{"title": "note", "content": "hi", "category": "Sales", "taxonomy": "Semantic"}],
+        default_ingested_by="ricc",
+        default_ingested_by_name="Ricc the AI CTO",
+    )
+    assert rows[0]["category"] == "Sales"
+    assert rows[0]["taxonomy"] == "semantic"
+
+
+def test_prepare_requires_taxonomy():
+    from src.ai.memory.errors import UnknownTaxonomyError
+
+    with pytest.raises(UnknownTaxonomyError, match="taxonomy is required"):
+        _prepare_items(
+            [{"title": "note", "content": "hi"}],
+            default_ingested_by="ricc",
+            default_ingested_by_name="Ricc the AI CTO",
+        )
+
+
+def test_prepare_rejects_unknown_taxonomy():
+    from src.ai.memory.errors import UnknownTaxonomyError
+
+    with pytest.raises(
+        UnknownTaxonomyError,
+        match="Allowed: episodic, semantic, procedural, sensory",
+    ):
+        _prepare_items(
+            [{"title": "note", "content": "hi", "taxonomy": "sales"}],
+            default_ingested_by="ricc",
+            default_ingested_by_name="Ricc the AI CTO",
+        )
+
+
 def test_ingest_rejects_oversized_batch():
-    items = [{"content": f"item {i}"} for i in range(51)]
+    items = [{"title": f"item {i}", "content": f"item {i}"} for i in range(51)]
     with pytest.raises(MemoryStoreError, match="At most 50"):
         ingest_memories(
             items,
@@ -154,35 +237,24 @@ def test_ingest_rejects_oversized_batch():
         )
 
 
-def test_memory_health_not_configured(monkeypatch):
+def test_memory_health_memory_backend():
     from src.ai.memory.health import memory_health
-    from src.utils.lake_s3 import clear_lake_s3_cache
 
-    monkeypatch.delenv("LAKE_S3_ENDPOINT", raising=False)
-    monkeypatch.delenv("LAKE_S3_ACCESS_KEY", raising=False)
-    monkeypatch.delenv("LAKE_S3_SECRET_KEY", raising=False)
-    monkeypatch.delenv("LAKE_S3_BUCKET", raising=False)
-    clear_lake_s3_cache()
-    body = memory_health()
-    assert body["status"] == "not_ready"
-    assert body["lake"] == "not_configured"
-    assert body["backend"] == "lake"
-    clear_lake_s3_cache()
-
-
-def test_memory_health_configured(monkeypatch):
-    from src.ai.memory.health import memory_health
-    from src.utils.lake_s3 import clear_lake_s3_cache
-
-    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://localhost:9000")
-    monkeypatch.setenv("LAKE_S3_ACCESS_KEY", "test-access")
-    monkeypatch.setenv("LAKE_S3_SECRET_KEY", "test-secret")
-    monkeypatch.setenv("LAKE_S3_BUCKET", "dapp-private")
-    clear_lake_s3_cache()
     body = memory_health()
     assert body["status"] == "ok"
-    assert body["lake"] == "configured"
-    assert body["bucket"] == "dapp-private"
-    assert body["backend"] == "lake"
-    assert "secret" not in str(body).lower()
-    clear_lake_s3_cache()
+    assert body["backend"] == "memory"
+
+
+def test_memory_health_postgres_missing_url(monkeypatch):
+    from src.ai.memory.health import memory_health
+    from src.utils.db_clients import clear_vector_db_engine_cache
+
+    monkeypatch.setenv("MEMORY_BACKEND", "postgres")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("VECTOR_DATABASE_URL", raising=False)
+    clear_vector_db_engine_cache()
+    body = memory_health()
+    assert body["status"] == "not_ready"
+    assert body["backend"] == "postgres"
+    assert "postgresql://" not in str(body)
+    clear_vector_db_engine_cache()
