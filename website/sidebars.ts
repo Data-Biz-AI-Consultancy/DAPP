@@ -13,6 +13,7 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         'features/private-brain',
+        'features/ontology',
         'features/private-lake',
         'features/private-analytics',
         'features/dapp-face',

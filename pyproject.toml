@@ -26,6 +26,7 @@ dependencies = [
     "numpy==1.26.4",
     "pyarrow==17.0.0",
     "sentence-transformers==5.7.0",
+    "rdflib==7.1.4",
     "torch==2.6.0 ; sys_platform == 'darwin'",
     "torch==2.6.0+cpu ; sys_platform == 'linux' or sys_platform == 'win32'",
 ]

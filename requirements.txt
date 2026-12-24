@@ -19,6 +19,7 @@ pandas==2.2.2
 numpy==1.26.4
 pyarrow==17.0.0
 sentence-transformers==5.7.0
+rdflib==7.1.4
 # CPU wheels. Linux/Windows resolve +cpu from the PyTorch CPU index
 # (UV_TORCH_BACKEND=cpu). macOS uses the PyPI wheel.
 torch==2.6.0 ; sys_platform == "darwin"

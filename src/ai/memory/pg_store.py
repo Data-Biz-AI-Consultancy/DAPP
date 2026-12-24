@@ -18,7 +18,7 @@ from src.utils.db_clients import get_vector_db_engine
 logger = logging.getLogger("dapp.memory.pg")
 
 _SELECT = """
-    SELECT id, title, content, category, taxonomy, metadata,
+    SELECT id, title, content, category, taxonomy, metadata, ontology_concepts,
            ingested_by, ingested_by_name, embedding::text AS embedding,
            created_at, updated_at
     FROM memories.agent_memories
@@ -35,6 +35,16 @@ def _as_dict(value: Any) -> dict[str, Any]:
     return {}
 
 
+def _as_list(value: Any) -> list[Any]:
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str) and value.strip():
+        data = json.loads(value)
+        if isinstance(data, list):
+            return data
+    return []
+
+
 def _row(mapping: Any) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, value in dict(mapping).items():
@@ -46,6 +56,8 @@ def _row(mapping: Any) -> dict[str, Any]:
             out[key] = parse_pgvector(value) if value is not None else None
         elif key == "metadata":
             out[key] = _as_dict(value)
+        elif key == "ontology_concepts":
+            out[key] = _as_list(value)
         elif key == "id":
             out[key] = str(value)
         else:
@@ -87,6 +99,7 @@ class PostgresMemoryStore:
             "category": entry.get("category"),
             "taxonomy": taxonomy,
             "metadata": json.dumps(entry.get("metadata") or {}),
+            "ontology_concepts": json.dumps(entry.get("ontology_concepts") or []),
             "ingested_by": entry.get("ingested_by"),
             "ingested_by_name": entry.get("ingested_by_name"),
             "embedding": literal,
@@ -98,11 +111,12 @@ class PostgresMemoryStore:
                         """
                         INSERT INTO memories.agent_memories (
                             instance_id, id, title, content,
-                            category, taxonomy, metadata, ingested_by, ingested_by_name,
-                            embedding
+                            category, taxonomy, metadata, ontology_concepts,
+                            ingested_by, ingested_by_name, embedding
                         ) VALUES (
                             :instance_id, CAST(:id AS uuid), :title, :content,
-                            :category, :taxonomy, CAST(:metadata AS jsonb), :ingested_by,
+                            :category, :taxonomy, CAST(:metadata AS jsonb),
+                            CAST(:ontology_concepts AS jsonb), :ingested_by,
                             :ingested_by_name, CAST(:embedding AS vector)
                         )
                         ON CONFLICT (instance_id, id) DO UPDATE SET
@@ -111,6 +125,7 @@ class PostgresMemoryStore:
                             category = EXCLUDED.category,
                             taxonomy = EXCLUDED.taxonomy,
                             metadata = EXCLUDED.metadata,
+                            ontology_concepts = EXCLUDED.ontology_concepts,
                             ingested_by = EXCLUDED.ingested_by,
                             ingested_by_name = EXCLUDED.ingested_by_name,
                             embedding = EXCLUDED.embedding,
@@ -139,6 +154,62 @@ class PostgresMemoryStore:
             {},
             limit=limit,
         )
+
+    def list_for_map(
+        self, *, taxonomy: str | None = None, limit: int | None = None
+    ) -> list[dict[str, Any]]:
+        sql = _SELECT + " WHERE instance_id = :instance_id"
+        params: dict[str, Any] = {}
+        if taxonomy:
+            sql += " AND taxonomy = :taxonomy"
+            params["taxonomy"] = taxonomy
+        sql += " ORDER BY created_at DESC NULLS LAST, id DESC"
+        return self._fetch(sql, params, limit=limit)
+
+    def neighbor_search(
+        self, memory_id: str, vector: list[float], limit: int
+    ) -> list[dict[str, Any]]:
+        literal = to_pgvector(vector)
+        try:
+            with self._engine().connect() as conn:
+                rows = conn.execute(
+                    text(
+                        """
+                        SELECT
+                            id,
+                            title,
+                            content,
+                            category,
+                            taxonomy,
+                            metadata,
+                            ontology_concepts,
+                            (1 - (embedding <=> CAST(:query_vec AS vector))) AS score
+                        FROM memories.agent_memories
+                        WHERE instance_id = :instance_id
+                          AND id <> CAST(:exclude_id AS uuid)
+                        ORDER BY embedding <=> CAST(:query_vec AS vector)
+                        LIMIT :limit
+                        """
+                    ),
+                    {
+                        "instance_id": self.instance_id,
+                        "query_vec": literal,
+                        "exclude_id": str(memory_id),
+                        "limit": max(1, int(limit)),
+                    },
+                ).mappings()
+                hits = []
+                for row in rows:
+                    item = _row(row)
+                    item["source"] = "agent_memories"
+                    item["score"] = float(item.get("score") or 0.0)
+                    hits.append(item)
+                return hits
+        except MemoryStoreError:
+            raise
+        except Exception as exc:
+            logger.warning("memory neighbor search failed: %s", type(exc).__name__)
+            raise MemoryStoreError("Memory search failed") from exc
 
     def mark_staging_processed(self, content_hash: str) -> None:
         return None
@@ -201,12 +272,22 @@ class PostgresMemoryStore:
         limit: int,
         category: str | None = None,
         taxonomy: str | None = None,
+        concept: str | None = None,
     ) -> list[dict[str, Any]]:
         if source != "agent_memories":
             raise MemoryStoreError(f"Unknown memory source: {source}")
         literal = to_pgvector(query)
         category_clause = "AND category = :category" if category else ""
         taxonomy_clause = "AND taxonomy = :taxonomy" if taxonomy else ""
+        concept_clause = (
+            "AND EXISTS ("
+            "SELECT 1 FROM jsonb_array_elements_text("
+            "COALESCE(ontology_concepts, '[]'::jsonb)"
+            ") AS concept_tag(val) WHERE lower(concept_tag.val) = lower(:concept)"
+            ")"
+            if concept
+            else ""
+        )
         try:
             with self._engine().connect() as conn:
                 rows = conn.execute(
@@ -218,11 +299,13 @@ class PostgresMemoryStore:
                             category,
                             taxonomy,
                             metadata,
+                            ontology_concepts,
                             (1 - (embedding <=> CAST(:query_vec AS vector))) AS score
                         FROM memories.agent_memories
                         WHERE instance_id = :instance_id
                           {category_clause}
                           {taxonomy_clause}
+                          {concept_clause}
                         ORDER BY embedding <=> CAST(:query_vec AS vector)
                         LIMIT :limit
                         """
@@ -233,6 +316,7 @@ class PostgresMemoryStore:
                         "limit": int(limit),
                         "category": category,
                         "taxonomy": taxonomy,
+                        "concept": concept,
                     },
                 ).mappings()
                 hits = []

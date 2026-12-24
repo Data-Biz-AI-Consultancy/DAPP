@@ -55,6 +55,7 @@ def ensure_schema() -> None:
                     conn.execute(text(statement))
                 _ensure_freeform_category(conn)
                 _ensure_taxonomy_column(conn)
+                _ensure_ontology_concepts_column(conn)
                 _normalize_taxonomy_values(conn)
                 _ensure_taxonomy_check(conn)
                 if _retired_schemas_present(conn) or _public_schema_present(conn):
@@ -108,6 +109,17 @@ def _ensure_taxonomy_column(conn) -> None:
             """
             ALTER TABLE memories.agent_memories
                 ADD COLUMN IF NOT EXISTS taxonomy VARCHAR(32)
+            """
+        )
+    )
+
+
+def _ensure_ontology_concepts_column(conn) -> None:
+    conn.execute(
+        text(
+            """
+            ALTER TABLE memories.agent_memories
+                ADD COLUMN IF NOT EXISTS ontology_concepts JSONB
             """
         )
     )

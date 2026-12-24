@@ -57,6 +57,8 @@ curl -H "X-API-Key: $DAPP_API_KEY" \
 
 Memory `taxonomy` is required: `episodic`, `semantic`, `procedural`, or `sensory`.
 
+Then open Knowledge Explorer at [http://localhost:8000/face](http://localhost:8000/face) and paste the same `DAPP_API_KEY`. If the map is empty, ingest memories first.
+
 ## Or query the lake
 
 ```bash
@@ -70,6 +72,7 @@ Attach Hermes, Claude, or any HTTP client with that same key. Interactive API do
 - [Who it is for](./icp.md)
 - [Why DAPP](./usp.md)
 - [Private brain](./features/private-brain.md)
+- [Ontology](./features/ontology.md)
 - [Private lake](./features/private-lake.md)
 - [Private analytics](./features/private-analytics.md)
 - [Attach any AI](./features/ai-first.md)

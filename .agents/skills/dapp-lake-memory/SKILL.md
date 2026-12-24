@@ -22,6 +22,9 @@ hermes/{instance}/
   state/{namespace}/{key}.json
   skills/{name}/…                              # see dapp-skills
   skills/_embeddings/{name}.json               # skill search index
+  ontology/{key}.*                             # RDF vocab; see dapp-ontology
+  ontology/{key}.meta.json
+  ontology/mappings.json
   backups/{ts}/…                               # POST /backup park-only
   memories/{ts}/…                              # legacy park kind=vectordb only
 ```
@@ -35,20 +38,23 @@ Helpers: [`src/ai/hermes_layout.py`](../../../src/ai/hermes_layout.py).
 | `/state/*` | `hermes/{id}/state/{ns}/{key}.json` | `STATE_KV_BACKEND=lake` (default) |
 | `/config/soul` | `hermes/{id}/config/soul.json` | `CONFIG_SOUL_BACKEND=lake` (default) |
 
-`/config/*` is OpenAPI tag **AI** with `/memory/*`, `/skills/*`, and `/state/*`
+`/config/*` is OpenAPI tag **AI** with `/memory/*`, `/ontology/*`, `/skills/*`, and `/state/*`
 (paths stay `/config`). Use `*=memory` for unit tests.
+
+Ontology vocabulary lives on a sibling Hermes plane (`/ontology/*`, `hermes/{id}/ontology/`). See [dapp-ontology](../dapp-ontology/SKILL.md). It is not stored in `/state` or `/config/soul`.
 
 ## Durability
 
-- Clone via per-plane exports (`/memory/export`, `/state/export`, `/skills/download`,
+- Clone via per-plane exports (`/memory/export`, `/ontology` + export + mappings, `/state/export`, `/skills/download`,
   `/config/soul`); park archives on `/backup`.
 - `/memory/export` dumps the pgvector memories plane.
 
-**Planned:** hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a separate organizer from the shipped CoALA `taxonomy` field on `/memory`. **Planned:** ontology support. Neither is implemented on `/state` or `/config/soul`.
+**Planned:** hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a separate organizer from the shipped CoALA `taxonomy` field on `/memory`. It is not implemented on `/state` or `/config/soul`.
 
 ## Related
 
 - pgvector memories: [dapp-vector-memory](../dapp-vector-memory/SKILL.md)
+- Ontology vocabulary: [dapp-ontology](../dapp-ontology/SKILL.md)
 - Lake zones + park uploads: [dapp-private-lake](../dapp-private-lake/SKILL.md)
 - Skills packages: [dapp-skills](../dapp-skills/SKILL.md)
 - Auth: [dapp-api-auth](../dapp-api-auth/SKILL.md)

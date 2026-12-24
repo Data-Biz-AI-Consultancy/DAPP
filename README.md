@@ -8,7 +8,7 @@
 
 **DAPP (Data App)** is the product name. Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Why DAPP: [`docs/USP.md`](docs/USP.md). Derp Face is the branding idea — DAPP sounds like that. The mascot is **DAPP Face**. Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). Expression gallery: primary, happy, unimpressed, yell, sleepy, smug, troll, and lol.
 
-The brain holds memories, skills, soul, and state. The private lake multiplies that value with files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the planned human window over the same authenticated API. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
+The brain holds memories, skills, soul, and state. The private lake multiplies that value with files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the human window over the same authenticated API. Face v0 ships Knowledge Explorer at `/face`. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
 
 Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach. Callers send `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
 
@@ -22,9 +22,10 @@ DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/s
 ### 1. Private brain
 
 - **Shipped:** pgvector memories (`POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`), private hosting, and a required CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`) as an API detail. `category` is optional free-form.
-- **Shipped:** authenticated HTTP API for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Skills, soul, and durable state sit on this same contract.
+- **Shipped:** authenticated HTTP API for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Skills, soul, durable state, and ontology sit on this same contract.
+- **Shipped:** ontology — operator RDF/OWL vocabulary on the lake (`/ontology/*`), query resolve, optional memory `ontology_concepts`, and explicit lake-table mappings. See [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md).
+- **Shipped:** Knowledge Explorer map over pgvector memories (`GET /memory/knowledge-map`, `GET /memory/{id}`, `GET /memory/{id}/neighbors`).
 - **Planned:** hierarchical taxonomy (domains, topics, tags) that organizes memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field.
-- **Planned:** ontology support.
 - **Planned:** MCP. Current code still has MCP retired; there is no `/mcp` route.
 
 ### 2. Private lake
@@ -36,7 +37,8 @@ The lake is the value multiplier: files, tables, skills, and later artifacts the
 
 ### 3. DAPP Face
 
-- **Planned UI:** DAPP Face, the human window over the same authenticated API. The mascot is shipped; the frontend is planned.
+- **Shipped:** Knowledge Explorer at `/face`. Open the map, paste `DAPP_API_KEY`, and drill from embedding-cluster domains to memory types and individual memories.
+- **Planned:** remaining Face screens for ingest, skills, soul, state, lake, and analytics.
 
 ### 4. Optional DWH
 
@@ -47,15 +49,15 @@ The lake is the value multiplier: files, tables, skills, and later artifacts the
 ## Responsibilities
 
 1. **pgvector memories** — dedicated `dapp-db` for `/memory` ingest, search, and export (`MEMORY_BACKEND=postgres`)
-2. **Private lake** — SeaweedFS / R2 / S3 for PII landing (`raw/`), Iceberg (`warehouse/`), and Hermes **skills / state / soul / backups** under `hermes/{instance}/`
+2. **Private lake** — SeaweedFS / R2 / S3 for PII landing (`raw/`), Iceberg (`warehouse/`), and Hermes **skills / state / soul / ontology / backups** under `hermes/{instance}/`
 3. **MotherDuck (optional DWH attach)** — analytics via dlt ingest, OLAP transformation, lake offload (`/run/*`); private default stays lake + DuckDB
 4. **API** — the only way other apps interact with (1)–(3)
 
-**Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes memories → pgvector; skills/state/soul → lake `hermes/{instance}/`. No lake↔MotherDuck backup plane. Fresh re-ingest for memories. MCP is **planned** on the product roadmap and remains retired in current code. ML is retired from the active surface.
+**Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes memories → pgvector; skills/state/soul/ontology → lake `hermes/{instance}/`. No lake↔MotherDuck backup plane. Fresh re-ingest for memories. MCP is **planned** on the product roadmap and remains retired in current code. ML is retired from the active surface.
 
-Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. Hierarchical taxonomy (domains, topics, tags) and ontology are **planned**.
+Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. Optional `ontology_concepts` tags memories. Hierarchical taxonomy (domains, topics, tags) is **planned**.
 
-OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
+OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/ontology/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 
 ## Local stack
 
@@ -71,6 +73,7 @@ docker compose up -d --build
 curl http://localhost:8000/healthz
 curl http://localhost:8000/readyz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
+# Knowledge Explorer: http://localhost:8000/face
 ```
 
 Compose attaches `dapp-api` / `dapp-db` / `dapp-seaweed` to the external Docker network `jager_network`. Create that network once, even for a standalone local stack. Sibling services on the same network can call `http://dapp-api:8000`.
@@ -103,8 +106,24 @@ Memories are centralized in dedicated pgvector Postgres (`DATABASE_URL`). Search
 | Method | Path | Role |
 |--------|------|------|
 | `POST` | `/memory/ingest` | Agents write titled memories into `memories.agent_memories` with a required embedding |
-| `GET` | `/memory/search` | Cosine search over memory embeddings; optional `category` and `taxonomy` filters |
+| `GET` | `/memory/search` | Cosine search over memory embeddings; optional `category`, `taxonomy`, and `concept` filters; response includes query `grounding` |
 | `GET` | `/memory/export` | Stream dump of `memories` (`format=jsonl` default, or `csv`) |
+
+## Ontology
+
+Operator RDF/OWL vocabulary on the lake (`hermes/{instance}/ontology/`). DAPP stores and serves meaning. Extraction stays with the caller’s model. Optional: missing vocab does not fail `/readyz`.
+
+| Method | Path | Role |
+|--------|------|------|
+| `POST` | `/ontology` | Upload one RDF file + `ontology_key` |
+| `GET` | `/ontology` | List keys and metadata |
+| `GET` | `/ontology/{key}` | Metadata |
+| `GET` | `/ontology/{key}/export` | Download RDF (`format=turtle` default) |
+| `DELETE` | `/ontology/{key}` | Remove vocab |
+| `GET` | `/ontology/resolve` | Ground `query` to concepts; include mapped tables |
+| `GET` | `/ontology/mappings` | List table → concept maps |
+| `PUT` | `/ontology/mappings` | Upsert `{table, concept, owner?, authoritative?}` |
+| `DELETE` | `/ontology/mappings/{table}` | Remove one mapping |
 
 ## Skills
 
@@ -144,7 +163,7 @@ Durable soul on the lake (`hermes/{instance}/config/soul.json`). Keyed by Hermes
 
 ## Hermes durability (OpenAPI **AI**)
 
-Clone a Hermes instance via per-plane AI exports (`GET /memory/export`, `GET /state/export`, `GET /skills/download?all=true`, `GET /config/soul`). Park-only archives live on `/backup` under `hermes/{id}/backups/{ts}/` (or legacy `vectordb` → `memories/{ts}/`). Requires `LAKE_S3_*`.
+Clone a Hermes instance via per-plane AI exports (`GET /memory/export`, `GET /ontology` plus `GET /ontology/{key}/export` and `GET /ontology/mappings`, `GET /state/export`, `GET /skills/download?all=true`, `GET /config/soul`). Park-only archives live on `/backup` under `hermes/{id}/backups/{ts}/` (or legacy `vectordb` → `memories/{ts}/`). Requires `LAKE_S3_*`.
 
 | Method | Path | Role |
 |--------|------|------|
@@ -182,15 +201,16 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 
 ## Layout
 
-- `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/state`, `/config`, `/lake`, `/run`)
+- `src/api/` — FastAPI control plane (`/memory`, `/ontology`, `/skills`, `/state`, `/config`, `/lake`, `/run`)
 - `src/lake/` — private lake service helpers
 - `src/utils/lake_s3.py` — S3-compatible lake client (SeaweedFS locally, R2/S3 via `LAKE_S3_*`)
-- `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), pgvector schema (`vectordb/`), skills store (`skills/`), soul config (`config/`)
+- `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), pgvector schema (`vectordb/`), skills store (`skills/`), soul config (`config/`), ontology store (`ontology/`)
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml` — container definitions at repo root
 - [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/)
 - [`docs/ICP.md`](docs/ICP.md) — who DAPP is for
 - [`docs/USP.md`](docs/USP.md) — positioning claims
+- [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md) — ontology v1 contract
 - [`docs/DESIGN.md`](docs/DESIGN.md) — brand system
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — local setup and pull-request notes
 - [`SECURITY.md`](SECURITY.md) — vulnerability reporting
@@ -253,11 +273,10 @@ curl -fsS http://localhost:8000/readyz
 ## Planned
 
 - Hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a new organizer, separate from the shipped CoALA `taxonomy` field.
-- Ontology support.
 - MCP (product roadmap). Current code still has MCP retired; there is no `/mcp` route.
 - Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
 - Deeper data warehouse control plane (TBD).
-- DAPP Face, a simple frontend over the same authenticated API.
+- Remaining DAPP Face screens beyond Knowledge Explorer.
 
 ## License
 
