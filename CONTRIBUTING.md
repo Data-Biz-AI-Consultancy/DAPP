@@ -4,7 +4,7 @@ Thanks for helping with DAPP — the private brain for any AI, plus the private 
 
 Product docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/)
 
-Who DAPP is for: [`ICP.md`](ICP.md). Positioning claims: [`USP.md`](USP.md). When product positioning changes, keep those files, this repo’s docs, skills, and the public docs site in sync.
+Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Positioning claims: [`docs/USP.md`](docs/USP.md). Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). When product positioning changes, keep those files, this repo’s docs, skills, and the public docs site in sync.
 
 ## Setup
 

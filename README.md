@@ -6,7 +6,7 @@
 
 **DAPP** is the private brain for any AI. Open source. Runs on your machine.
 
-**DAPP (Data App)** is the product name. Who DAPP is for: [`ICP.md`](ICP.md). Why DAPP: [`USP.md`](USP.md). Derp Face is the branding idea — DAPP sounds like that. The mascot is **DAPP Face**. Brand system: [`DESIGN.md`](DESIGN.md). Expression gallery: primary, happy, unimpressed, yell, sleepy, smug, troll, and lol.
+**DAPP (Data App)** is the product name. Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Why DAPP: [`docs/USP.md`](docs/USP.md). Derp Face is the branding idea — DAPP sounds like that. The mascot is **DAPP Face**. Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). Expression gallery: primary, happy, unimpressed, yell, sleepy, smug, troll, and lol.
 
 The brain holds memories, skills, soul, and state. The private lake multiplies that value with files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the planned human window over the same authenticated API. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
 
@@ -189,8 +189,9 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml` — container definitions at repo root
 - [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/)
-- [`ICP.md`](ICP.md) — who DAPP is for
-- [`USP.md`](USP.md) — positioning claims
+- [`docs/ICP.md`](docs/ICP.md) — who DAPP is for
+- [`docs/USP.md`](docs/USP.md) — positioning claims
+- [`docs/DESIGN.md`](docs/DESIGN.md) — brand system
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — local setup and pull-request notes
 - [`SECURITY.md`](SECURITY.md) — vulnerability reporting
 

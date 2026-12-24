@@ -2,7 +2,7 @@
 
 DAPP is the private brain for any AI. Open source. Runs on your machine.
 
-This file is the repo source of truth for who DAPP is for. The public docs copy is [`website/docs/icp.md`](website/docs/icp.md). Positioning claims live in [`USP.md`](USP.md).
+This file is the repo source of truth for who DAPP is for. The public docs copy is [`website/docs/icp.md`](../website/docs/icp.md). Positioning claims live in [`USP.md`](USP.md).
 
 ## Primary
 
@@ -61,6 +61,6 @@ Keep this page honest when those items ship.
 ## Related
 
 - Positioning claims: [`USP.md`](USP.md)
-- Product overview: [`README.md`](README.md)
+- Product overview: [`README.md`](../README.md)
 - Brand system: [`DESIGN.md`](DESIGN.md)
-- Public docs copy: [`website/docs/icp.md`](website/docs/icp.md)
+- Public docs copy: [`website/docs/icp.md`](../website/docs/icp.md)

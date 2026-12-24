@@ -4,7 +4,7 @@
 
 **DAPP** is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain: files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the planned human window over the same authenticated API. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
 
-**DAPP (Data App)** is the product name. Derp Face is the branding idea; the mascot is **DAPP Face**. Who DAPP is for: [`ICP.md`](ICP.md). Positioning claims: [`USP.md`](USP.md). Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). When positioning changes, keep ICP, USP, README, skills, and the public docs in sync.
+**DAPP (Data App)** is the product name. Derp Face is the branding idea; the mascot is **DAPP Face**. Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Positioning claims: [`docs/USP.md`](docs/USP.md). Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). When positioning changes, keep ICP, USP, README, skills, and the public docs in sync.
 
 Shipped today: pgvector memories with required CoALA `taxonomy`, authenticated HTTP API, 100% private lake with DuckDB processing, and MotherDuck `/run/*` as an optional warehouse attach.
 

@@ -10,7 +10,7 @@ title: Design
 
 Derp Face is the branding idea because DAPP sounds like that. The drawings here are original DAPP Face marks.
 
-This page is the public copy of the repo brand guide. Expression variants live in the repo at `assets/dapp-face/` and on this site under `/img/dapp-face/`. Those drawings may still be updated; keep the rules here, and treat the SVGs as the current source.
+This page is the public copy of the repo brand guide. The source of truth is [`docs/DESIGN.md`](https://github.com/Data-Biz-AI-Consultancy/DAPP/blob/main/docs/DESIGN.md). Expression variants live in the repo at `assets/dapp-face/` and on this site under `/img/dapp-face/`. Those drawings may still be updated; keep the rules here, and treat the SVGs as the current source.
 
 ## Originality
 
@@ -117,7 +117,8 @@ UI notes:
 **Do**
 
 - Make the landing page playful: mascot, thick borders, sketch cards, one-liner copy.
-- Keep API, getting-started, architecture, and operator docs readable. Procedures, tables, and env names come first.
+- Product pages lead with the outcome. Keep API and operator docs readable; procedures, tables, and env names belong there.
+- Keep getting started a short path: compose up, then one authenticated memory or lake call.
 - Keep agent skills as runbooks. Skills document how to operate DAPP.
 - Use the primary mark wherever one face must stand for the product.
 - Use gallery variants when the page needs a mood.

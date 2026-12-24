@@ -11,7 +11,7 @@ description: >-
 
 DAPP is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain. MotherDuck is an optional DWH attach. DAPP Face is the mascot; the Face UI is planned. Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
 
-Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). Positioning: [ICP.md](../../../ICP.md), [USP.md](../../../USP.md).
+Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). Positioning: [docs/ICP.md](../../../docs/ICP.md), [docs/USP.md](../../../docs/USP.md). Brand system: [docs/DESIGN.md](../../../docs/DESIGN.md).
 
 ## Ownership / routing (locked)
 

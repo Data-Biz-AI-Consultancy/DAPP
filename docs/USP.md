@@ -2,7 +2,7 @@
 
 DAPP is the private brain for any AI. Open source. Runs on your machine.
 
-This file is the repo source of truth for DAPP’s claims. The public docs copy is [`website/docs/usp.md`](website/docs/usp.md). Audience fit lives in [`ICP.md`](ICP.md).
+This file is the repo source of truth for DAPP’s claims. The public docs copy is [`website/docs/usp.md`](../website/docs/usp.md). Audience fit lives in [`ICP.md`](ICP.md).
 
 ## Private brain
 
@@ -76,6 +76,6 @@ Planned, not live: MCP, artifacts, hierarchical taxonomy, ontology, and DAPP Fac
 ## Related
 
 - Audience fit: [`ICP.md`](ICP.md)
-- Product overview: [`README.md`](README.md)
+- Product overview: [`README.md`](../README.md)
 - Brand system: [`DESIGN.md`](DESIGN.md)
-- Public docs copy: [`website/docs/usp.md`](website/docs/usp.md)
+- Public docs copy: [`website/docs/usp.md`](../website/docs/usp.md)

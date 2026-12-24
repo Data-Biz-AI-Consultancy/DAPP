@@ -1,18 +1,18 @@
 # DAPP design
 
-![DAPP Face](assets/dapp-face.svg)
+![DAPP Face](../assets/dapp-face.svg)
 
 **DAPP** is the private brain for any AI. Open source. Runs on your machine. **DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the planned human window over the same authenticated API.
 
 Derp Face is the branding idea because DAPP sounds like that. The drawings in this repo are original DAPP Face marks.
 
-This document records the brand system from the files that exist now. Expression variants live in [`assets/dapp-face/`](assets/dapp-face/). Those drawings may still be updated; keep the rules here, and treat the SVGs as the current source.
+This document records the brand system from the files that exist now. The public docs copy is [`website/docs/design.md`](../website/docs/design.md). Expression variants live in [`assets/dapp-face/`](../assets/dapp-face/). Those drawings may still be updated; keep the rules here, and treat the SVGs as the current source.
 
 ## Originality
 
 DAPP Face is inspired by meme energy. Draw original faces only.
 
-- Keep the original DAPP Face drawings in [`assets/`](assets/).
+- Keep the original DAPP Face drawings in [`assets/`](../assets/).
 - Redraw from scratch when a new expression is needed.
 - Do not copy, trace, or remix classic Derp Face, Trollface, LOL faces, rage comics, or watermarked meme generators.
 - A variant named `troll` or `lol` is still an original DAPP Face. It is an expression name, not a license to reproduce those memes.
@@ -21,7 +21,7 @@ DAPP Face is inspired by meme energy. Draw original faces only.
 
 The marks are black and white. Heads are round or lumpy-round. Lines look like an Excalidraw / hand-drawn marker sketch: thick, slightly uneven strokes with extra retrace passes. Expressions are dramatic.
 
-Observed construction on the current primary mark [`assets/dapp-face.svg`](assets/dapp-face.svg):
+Observed construction on the current primary mark [`assets/dapp-face.svg`](../assets/dapp-face.svg):
 
 - Square canvas, black field (`#000000`)
 - Off-white or white head fill (`#f2f2f2` on the primary mark, `#ffffff` on several variants)
@@ -39,20 +39,20 @@ Expression variants are a **gallery**. Use them for mood, empty states, landing 
 
 | Mark | Files | Use when |
 |------|--------|----------|
-| **primary** | [`assets/dapp-face.svg`](assets/dapp-face.svg), [`assets/dapp-face.png`](assets/dapp-face.png) | Default identity: README, favicon, navbar, hero, share image |
-| **happy** | [`assets/dapp-face/happy.svg`](assets/dapp-face/happy.svg), [`assets/dapp-face/happy.png`](assets/dapp-face/happy.png) | Delight, success, welcome. Squeezed eyes, huge grin, tongue |
-| **lol** | [`assets/dapp-face/lol.svg`](assets/dapp-face/lol.svg), [`assets/dapp-face/lol.png`](assets/dapp-face/lol.png) | Big laugh, joke, “that worked.” Eyes slammed shut, laugh tears, wide mouth |
-| **sleepy** | [`assets/dapp-face/sleepy.svg`](assets/dapp-face/sleepy.svg), [`assets/dapp-face/sleepy.png`](assets/dapp-face/sleepy.png) | Idle, waiting, overnight jobs. Heavy lids, slack mouth, small drool drip |
-| **smug** | [`assets/dapp-face/smug.svg`](assets/dapp-face/smug.svg), [`assets/dapp-face/smug.png`](assets/dapp-face/smug.png) | Quiet confidence, a shipped win. Side-eye, raised brow, sideways grin |
-| **troll** | [`assets/dapp-face/troll.svg`](assets/dapp-face/troll.svg), [`assets/dapp-face/troll.png`](assets/dapp-face/troll.png) | Mischief, a playful jab. Squint, huge jagged grin. Original DAPP Face only |
-| **unimpressed** | [`assets/dapp-face/unimpressed.svg`](assets/dapp-face/unimpressed.svg), [`assets/dapp-face/unimpressed.png`](assets/dapp-face/unimpressed.png) | Dry “nope,” validation failure, empty result. Low lids, flat mouth |
-| **yell** | [`assets/dapp-face/yell.svg`](assets/dapp-face/yell.svg), [`assets/dapp-face/yell.png`](assets/dapp-face/yell.png) | Alert, shout, operator warning. Wide eyes, huge shouting mouth |
+| **primary** | [`assets/dapp-face.svg`](../assets/dapp-face.svg), [`assets/dapp-face.png`](../assets/dapp-face.png) | Default identity: README, favicon, navbar, hero, share image |
+| **happy** | [`assets/dapp-face/happy.svg`](../assets/dapp-face/happy.svg), [`assets/dapp-face/happy.png`](../assets/dapp-face/happy.png) | Delight, success, welcome. Squeezed eyes, huge grin, tongue |
+| **lol** | [`assets/dapp-face/lol.svg`](../assets/dapp-face/lol.svg), [`assets/dapp-face/lol.png`](../assets/dapp-face/lol.png) | Big laugh, joke, “that worked.” Eyes slammed shut, laugh tears, wide mouth |
+| **sleepy** | [`assets/dapp-face/sleepy.svg`](../assets/dapp-face/sleepy.svg), [`assets/dapp-face/sleepy.png`](../assets/dapp-face/sleepy.png) | Idle, waiting, overnight jobs. Heavy lids, slack mouth, small drool drip |
+| **smug** | [`assets/dapp-face/smug.svg`](../assets/dapp-face/smug.svg), [`assets/dapp-face/smug.png`](../assets/dapp-face/smug.png) | Quiet confidence, a shipped win. Side-eye, raised brow, sideways grin |
+| **troll** | [`assets/dapp-face/troll.svg`](../assets/dapp-face/troll.svg), [`assets/dapp-face/troll.png`](../assets/dapp-face/troll.png) | Mischief, a playful jab. Squint, huge jagged grin. Original DAPP Face only |
+| **unimpressed** | [`assets/dapp-face/unimpressed.svg`](../assets/dapp-face/unimpressed.svg), [`assets/dapp-face/unimpressed.png`](../assets/dapp-face/unimpressed.png) | Dry “nope,” validation failure, empty result. Low lids, flat mouth |
+| **yell** | [`assets/dapp-face/yell.svg`](../assets/dapp-face/yell.svg), [`assets/dapp-face/yell.png`](../assets/dapp-face/yell.png) | Alert, shout, operator warning. Wide eyes, huge shouting mouth |
 
 On API and operator pages, prefer the primary mark or no mascot at all. Save yell, troll, and lol for moments that need a reaction.
 
 ## File locations
 
-Repo and README art lives under [`assets/`](assets/):
+Repo and README art lives under [`assets/`](../assets/):
 
 ```text
 assets/dapp-face.svg
@@ -73,7 +73,7 @@ assets/dapp-face/yell.svg
 assets/dapp-face/yell.png
 ```
 
-The public docs site reads copies from [`website/static/img/`](website/static/img/):
+The public docs site reads copies from [`website/static/img/`](../website/static/img/):
 
 ```text
 website/static/img/dapp-face.svg
@@ -86,17 +86,17 @@ website/static/img/favicon.ico
 website/static/img/dapp-face/{happy,lol,sleepy,smug,troll,unimpressed,yell}.{svg,png}
 ```
 
-Keep the docs copies in sync with [`assets/`](assets/). The hero crop is a docs-site export of the primary mark. README uses [`assets/dapp-face.svg`](assets/dapp-face.svg), with [`assets/dapp-face.png`](assets/dapp-face.png) kept as the raster export.
+Keep the docs copies in sync with [`assets/`](../assets/). The hero crop is a docs-site export of the primary mark. README uses [`assets/dapp-face.svg`](../assets/dapp-face.svg), with [`assets/dapp-face.png`](../assets/dapp-face.png) kept as the raster export.
 
 ## Source of truth
 
 **SVG is the source of truth.** Edit the SVG. Export PNG and favicon from that SVG.
 
-PNG files are for GitHub README rendering, favicons, and any surface that cannot use SVG. [`website/static/img/favicon.ico`](website/static/img/favicon.ico) and [`website/static/img/favicon.png`](website/static/img/favicon.png) are exports of the primary mark. After an SVG change, re-export the matching PNG (and favicon, if the primary mark changed).
+PNG files are for GitHub README rendering, favicons, and any surface that cannot use SVG. [`website/static/img/favicon.ico`](../website/static/img/favicon.ico) and [`website/static/img/favicon.png`](../website/static/img/favicon.png) are exports of the primary mark. After an SVG change, re-export the matching PNG (and favicon, if the primary mark changed).
 
 ## Palette and UI
 
-The Docusaurus theme in [`website/src/css/custom.css`](website/src/css/custom.css) is the current UI contract. It is black, white, thick borders, and high-contrast cards. There are no generic SaaS gradients.
+The Docusaurus theme in [`website/src/css/custom.css`](../website/src/css/custom.css) is the current UI contract. It is black, white, thick borders, and high-contrast cards. There are no generic SaaS gradients.
 
 Light tokens:
 
@@ -129,10 +129,10 @@ UI notes from that stylesheet:
 
 - Make the landing page playful: mascot, thick borders, sketch cards, one-liner copy.
 - Keep API, getting-started, architecture, and operator docs readable. Procedures, tables, and env names come first.
-- Keep [`.agents/skills/`](.agents/skills/) as runbooks. Skills document how to operate DAPP; they are not a brand gallery.
+- Keep [`.agents/skills/`](../.agents/skills/) as runbooks. Skills document how to operate DAPP; they are not a brand gallery.
 - Use the primary mark wherever one face must stand for the product.
-- Use variants from [`assets/dapp-face/`](assets/dapp-face/) when the page needs a mood.
-- Link files with relative paths in project markdown, for example [`DESIGN.md`](DESIGN.md) and [`assets/dapp-face.svg`](assets/dapp-face.svg).
+- Use variants from [`assets/dapp-face/`](../assets/dapp-face/) when the page needs a mood.
+- Link files with relative paths in project markdown, for example [`DESIGN.md`](DESIGN.md) and [`assets/dapp-face.svg`](../assets/dapp-face.svg).
 
 **Don't**
 
@@ -145,7 +145,7 @@ UI notes from that stylesheet:
 
 ## Related
 
-- Product intro and branding: [`README.md`](README.md)
-- Docs site styles: [`website/src/css/custom.css`](website/src/css/custom.css)
-- Public docs copy of this guide: [`website/docs/design.md`](website/docs/design.md)
-- Docs site overview: [`website/README.md`](website/README.md)
+- Product intro and branding: [`README.md`](../README.md)
+- Docs site styles: [`website/src/css/custom.css`](../website/src/css/custom.css)
+- Public docs copy of this guide: [`website/docs/design.md`](../website/docs/design.md)
+- Docs site overview: [`website/README.md`](../website/README.md)
