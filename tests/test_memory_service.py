@@ -146,6 +146,21 @@ def test_staging_metadata_includes_actor_fields():
     assert meta["source"] == "agent_memories"
 
 
+def test_staging_metadata_includes_taxonomy():
+    meta = staging_metadata(
+        "agent_memories",
+        {
+            "content_hash": "hash1",
+            "id": "id1",
+            "title": "Note",
+            "category": "sales",
+            "taxonomy": "semantic",
+        },
+    )
+    assert meta["category"] == "sales"
+    assert meta["taxonomy"] == "semantic"
+
+
 def test_prepare_requires_title():
     with pytest.raises(MemoryStoreError, match="title is required"):
         _prepare_items(
@@ -237,6 +252,115 @@ def test_ingest_rejects_oversized_batch():
         )
 
 
+def test_ingest_writes_embedding_and_keeps_original_content(monkeypatch):
+    from src.ai.memory.lake_store import clear_memory_store_cache, get_memory_store
+
+    vector = [0.0] * embeddings.EMBEDDING_DIM
+    vector[0] = 1.0
+    monkeypatch.setattr(
+        "src.ai.memory.ingest.encode_texts", lambda texts: [list(vector) for _ in texts]
+    )
+    clear_memory_store_cache()
+    result = ingest_memories(
+        [
+            {
+                "title": "Pricing",
+                "content": "enterprise notes",
+                "category": "sales",
+                "taxonomy": "semantic",
+            }
+        ],
+        ingested_by="ricc",
+        ingested_by_name="Ricc the AI CTO",
+    )
+    assert result["ingested"] == 1
+    assert result["embedded"] == 1
+    rows = get_memory_store().list_staging()
+    assert rows[0]["content"] == "enterprise notes"
+    assert rows[0]["taxonomy"] == "semantic"
+    assert rows[0]["category"] == "sales"
+    stored = get_memory_store().list_embeddings("agent_memories")
+    assert stored[0]["embedding"][0] == pytest.approx(1.0)
+    clear_memory_store_cache()
+
+
+def test_search_filters_category_and_taxonomy(monkeypatch):
+    from src.ai.memory.lake_store import clear_memory_store_cache, get_memory_store
+    from src.ai.memory.search import search_memories
+
+    query_vec = [0.0] * embeddings.EMBEDDING_DIM
+    query_vec[0] = 1.0
+    other = [0.0] * embeddings.EMBEDDING_DIM
+    other[1] = 1.0
+    monkeypatch.setattr(
+        "src.ai.memory.search.encode_texts", lambda texts: [list(query_vec)]
+    )
+    clear_memory_store_cache()
+    store = get_memory_store()
+    store.put_staging(
+        {
+            "id": "a",
+            "content_hash": "a",
+            "title": "Pricing",
+            "content": "pricing notes",
+            "category": "sales",
+            "taxonomy": "semantic",
+        }
+    )
+    store.put_embedding(
+        "agent_memories",
+        {
+            "id": "a",
+            "content": "pricing notes",
+            "category": "sales",
+            "taxonomy": "semantic",
+            "embedding": query_vec,
+        },
+    )
+    store.put_staging(
+        {
+            "id": "b",
+            "content_hash": "b",
+            "title": "Standup",
+            "content": "standup notes",
+            "category": "ops",
+            "taxonomy": "episodic",
+        }
+    )
+    store.put_embedding(
+        "agent_memories",
+        {
+            "id": "b",
+            "content": "standup notes",
+            "category": "ops",
+            "taxonomy": "episodic",
+            "embedding": other,
+        },
+    )
+    hits = search_memories("pricing", ["agent_memories"], 5, "sales", "semantic")
+    assert [row["id"] for row in hits["results"]] == ["a"]
+    assert hits["results"][0]["taxonomy"] == "semantic"
+    clear_memory_store_cache()
+
+
+def test_get_memory_store_uses_postgres_backend(monkeypatch):
+    from src.ai.memory.lake_store import clear_memory_store_cache, get_memory_store
+
+    monkeypatch.setenv("MEMORY_BACKEND", "postgres")
+    created = {}
+
+    class _FakePg:
+        def __init__(self):
+            created["ok"] = True
+
+    monkeypatch.setattr("src.ai.memory.pg_store.PostgresMemoryStore", _FakePg)
+    clear_memory_store_cache()
+    store = get_memory_store()
+    assert created["ok"] is True
+    assert isinstance(store, _FakePg)
+    clear_memory_store_cache()
+
+
 def test_memory_health_memory_backend():
     from src.ai.memory.health import memory_health
 
@@ -258,3 +382,47 @@ def test_memory_health_postgres_missing_url(monkeypatch):
     assert body["backend"] == "postgres"
     assert "postgresql://" not in str(body)
     clear_vector_db_engine_cache()
+
+
+def test_memory_health_postgres_ok_and_degraded(monkeypatch):
+    from src.ai.memory.health import memory_health, memory_ready
+    from src.utils.db_clients import clear_vector_db_engine_cache
+
+    class _Conn:
+        def execute(self, *_args, **_kwargs):
+            return None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    class _Engine:
+        def connect(self):
+            return _Conn()
+
+    monkeypatch.setenv("MEMORY_BACKEND", "postgres")
+    monkeypatch.setattr("src.ai.memory.health.get_vector_db_engine", lambda: _Engine())
+    monkeypatch.setattr("src.ai.memory.health.ensure_schema", lambda: None)
+    monkeypatch.setattr("src.ai.memory.health.vector_extension_present", lambda: True)
+    clear_vector_db_engine_cache()
+    body = memory_health()
+    assert body["status"] == "ok"
+    assert body["backend"] == "postgres"
+    assert memory_ready() == (True, None)
+
+    monkeypatch.setattr("src.ai.memory.health.vector_extension_present", lambda: False)
+    degraded = memory_health()
+    assert degraded["status"] == "degraded"
+    ready, reason = memory_ready()
+    assert ready is False
+    assert reason == "pgvector memories not ready"
+
+
+def test_redact_strips_database_urls():
+    from src.ai.memory.errors import UnknownTaxonomyError, redact
+
+    assert "secret" not in redact("postgresql://dapp:secret@db/dapp failed")
+    assert "[redacted]" in redact("postgresql://dapp:secret@db/dapp failed")
+    assert issubclass(UnknownTaxonomyError, ValueError)

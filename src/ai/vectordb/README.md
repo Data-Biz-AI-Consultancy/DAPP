@@ -13,4 +13,6 @@ revival of the retired Alembic tree (skills / state / soul stay on the lake).
 
 Connection: `DATABASE_URL` or `VECTOR_DATABASE_URL` — **not** `SOURCE_DATABASE_URL`.
 
+Tests: default pytest is in-process (`MEMORY_BACKEND=memory`). Live bootstrap/store tests need `DAPP_TEST_DATABASE_URL`; CI sets that against `pgvector/pgvector:1.0.0-pg15`.
+
 See [.agents/skills/dapp-vector-memory/SKILL.md](../../.agents/skills/dapp-vector-memory/SKILL.md).

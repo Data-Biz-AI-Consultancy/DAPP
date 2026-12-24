@@ -17,6 +17,10 @@ MEMORY_MODULES = [
     "sources",
     "errors",
     "export",
+    "taxonomy",
+    "health",
+    "lake_store",
+    "pg_store",
 ]
 
 OLAP_MODULES = [
@@ -80,6 +84,15 @@ def test_reverse_etl_script_present_legacy():
 def test_dbt_lives_under_olap():
     assert (SRC / "olap" / "dbt" / "dbt_project.yml").is_file()
     assert (SRC / "olap" / "dbt" / "profiles.yml").is_file()
+
+
+def test_vectordb_package_present():
+    vectordb = SRC / "ai" / "vectordb"
+    for name in ("schema.py", "bootstrap.py", "__init__.py"):
+        assert (vectordb / name).is_file(), name
+    assert (vectordb / "init" / "00_create_memories_db.sh").is_file()
+    importlib.import_module("src.ai.vectordb.bootstrap")
+    importlib.import_module("src.ai.vectordb.schema")
 
 
 def test_connector_notion_package_present():

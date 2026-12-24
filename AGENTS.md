@@ -35,7 +35,7 @@
 - Prefer exact dependency pins in `requirements.txt` / `pyproject.toml`.
 - Code files should stay under ~400–500 lines; split modules when approaching that limit.
 - Ensure all files end with **exactly one single trailing newline**.
-- Run `pytest` (or the project’s documented test command) before finalizing substantive changes.
+- Run `pytest` (or the project’s documented test command) before finalizing substantive changes. CI pytest also runs live pgvector tests against `DAPP_TEST_DATABASE_URL`.
 - Keep Docker definitions at the repo root (`Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml`); update [`.github/workflows/ci.yml`](.github/workflows/ci.yml) when compose/Dockerfile contracts change.
 - DAPP CI publishes GHCR images only. Staging tags publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release → GHCR). Operators deploy a pinned `vX.Y.Z` image. Do not auto-release on push.
 

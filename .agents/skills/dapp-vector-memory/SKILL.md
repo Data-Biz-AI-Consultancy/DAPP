@@ -80,6 +80,12 @@ Allowlisted sources (`MEMORY_SOURCES`): `agent_memories` only.
 
 `/readyz` requires `LAKE_S3_*` **and** a reachable pgvector DB.
 
+## Tests / CI
+
+- Default `pytest` uses `MEMORY_BACKEND=memory` (in-process store).
+- Live store/bootstrap tests run when `DAPP_TEST_DATABASE_URL` is set. [CI](../../../.github/workflows/ci.yml) and [Release](../../../.github/workflows/release.yml) start `pgvector/pgvector:1.0.0-pg15` and set that URL.
+- Point `DAPP_TEST_DATABASE_URL` at a throwaway database only — live tests apply the init SQL, bootstrap, and delete `memories.agent_memories` rows.
+
 ## Related
 
 - Lake state/soul: [dapp-lake-memory](../dapp-lake-memory/SKILL.md)

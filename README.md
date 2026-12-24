@@ -163,12 +163,14 @@ pip install -r requirements.txt
 pytest
 ```
 
+`MEMORY_BACKEND=memory` keeps unit tests in-process. Live pgvector coverage runs when `DAPP_TEST_DATABASE_URL` points at a throwaway `dapp` database (`pgvector/pgvector:1.0.0-pg15`). Do not point that variable at a durable memories volume — the live tests recreate schema and delete rows.
+
 GitHub Actions:
 
 | Workflow | Trigger | What it does |
 |----------|---------|----------------|
-| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest; compose config validate; **on merge** publish `:staging` (+ `sha-*`) to GHCR |
-| [Release](.github/workflows/release.yml) | **Manual** only | Pytest → semantic-release → publish GHCR `:production` / `:latest` / `:vX.Y.Z` / `:X.Y.Z` |
+| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest (including live pgvector); compose config validate; **on merge** publish `:staging` (+ `sha-*`) to GHCR |
+| [Release](.github/workflows/release.yml) | **Manual** only | Pytest (including live pgvector) → semantic-release → publish GHCR `:production` / `:latest` / `:vX.Y.Z` / `:X.Y.Z` |
 
 Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
