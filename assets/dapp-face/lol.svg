@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DAPP Face lol">
+  <title>DAPP Face lol</title>
+  <rect width="512" height="512" fill="#000000"/>
+  <path fill="#ffffff"
+        d="M260 56
+           C306 50 348 70 378 102
+           C412 136 430 182 432 228
+           C434 276 418 320 390 356
+           C360 394 318 420 272 430
+           C224 440 176 428 140 400
+           C102 370 76 324 70 276
+           C64 226 80 178 112 140
+           C142 102 186 72 230 60
+           C240 56 250 56 260 56 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="12" d="M258 74 C298 70 336 88 362 116 C392 148 408 188 410 228 C412 270 398 310 374 342 C348 376 312 398 272 408 C230 418 188 408 154 384 C118 358 96 318 90 274 C84 230 98 186 126 152 C154 118 192 92 232 80 C240 76 250 74 258 74"/>
+    <path stroke-width="6" d="M254 82 C292 78 328 94 352 120 C380 150 394 188 396 226 C398 264 386 302 364 332 C340 362 306 384 268 392 C230 400 190 392 158 370 C126 346 106 310 100 270 C94 230 108 190 134 158 C160 126 196 102 234 90"/>
+    <path stroke-width="5" d="M120 170 C104 200 96 234 98 268 C100 300 114 330 134 354"/>
+    <path stroke-width="7" d="M366 330 C348 358 320 380 288 392 C260 402 230 402 204 394"/>
+  </g>
+
+  <!-- Eyes slammed shut, face scrunched. -->
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="13" d="M124 252 C146 222 186 214 216 236"/>
+    <path stroke-width="7" d="M132 260 C154 234 186 228 208 246"/>
+    <path stroke-width="6" d="M128 236 C150 220 184 218 208 232"/>
+    <path stroke-width="8" d="M122 268 C130 286 128 304 116 316"/>
+    <path stroke-width="14" d="M242 208 C276 168 350 160 400 192"/>
+    <path stroke-width="7" d="M252 218 C286 184 348 178 390 202"/>
+    <path stroke-width="6" d="M268 168 C306 150 354 152 388 172"/>
+    <path stroke-width="8" d="M396 214 C408 232 410 252 398 266"/>
+  </g>
+
+  <!-- Streaming laugh tears, original drips rather than a meme stamp. -->
+  <path fill="#ffffff" stroke="#000000" stroke-width="6" stroke-linejoin="round"
+        d="M118 278 C108 292 110 314 124 322 C138 314 138 292 126 278 C122 274 120 274 118 278 Z"/>
+  <path fill="#ffffff" stroke="#000000" stroke-width="6" stroke-linejoin="round"
+        d="M392 270 C384 286 386 310 400 318 C414 308 414 286 402 270 C398 266 394 266 392 270 Z"/>
+
+  <!-- Huge belly-laugh mouth. -->
+  <path fill="#111111"
+        d="M148 318
+           C140 282 196 250 258 250
+           C324 250 382 284 374 326
+           C366 372 312 408 254 406
+           C196 404 154 362 148 318 Z"/>
+  <path fill="#ffffff"
+        d="M176 322
+           C172 296 214 274 258 274
+           C306 274 346 298 340 324
+           C334 352 298 372 256 370
+           C214 368 178 348 176 322 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="11" d="M140 316 C130 274 194 240 258 240 C328 240 392 280 382 328 C372 380 312 416 250 412 C188 408 136 366 144 314"/>
+    <path stroke-width="6" d="M164 322 C158 294 208 266 258 266 C312 266 354 296 346 326"/>
+  </g>
+</svg>

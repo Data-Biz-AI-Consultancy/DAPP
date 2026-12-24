@@ -42,7 +42,7 @@ Helpers: [`src/ai/hermes_layout.py`](../../../src/ai/hermes_layout.py).
   `/config/soul`); park archives on `/backup`.
 - `/memory/export` dumps the pgvector memories plane.
 
-**Planned:** ontology support.
+**Planned:** hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a separate organizer from the shipped CoALA `taxonomy` field on `/memory`. **Planned:** ontology support. Neither is implemented on `/state` or `/config/soul`.
 
 ## Related
 

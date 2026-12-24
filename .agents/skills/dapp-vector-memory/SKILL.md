@@ -51,7 +51,9 @@ Engine: [`get_vector_db_engine()`](../../../src/utils/db_clients.py). Store: [`s
 | schema `memories` | Hermes memory plane and `vector` extension. `public` is dropped. |
 | `memories.agent_memories` | One row per `/memory/ingest` item: UUID `id`, required `title`, `content`, `category`, `taxonomy`, `metadata`, `ingested_by`, `ingested_by_name`, required 768-d `embedding`. PK `(instance_id, id)`. If ingest omits `id`, DAPP generates a UUID. |
 | `category` | Optional free-form agent label (max 255). Search accepts `category=` to filter. |
-| `taxonomy` | Required CoALA cognitive type: `episodic` (what happened), `semantic` (what is true), `procedural` (how to act), `sensory` (raw incoming data). Case-insensitive on ingest. Search accepts `taxonomy=` to filter. |
+| `taxonomy` | Required CoALA cognitive type: `episodic` (what happened), `semantic` (what is true), `procedural` (how to act), `sensory` (raw incoming data). Case-insensitive on ingest. Search accepts `taxonomy=` to filter. Shipped API detail. |
+
+**Planned:** hierarchical taxonomy (domains, topics, tags) organizing memories and artifacts. Keep the shipped CoALA `taxonomy` field as-is; the hierarchical organizer is a separate planned feature. **Planned:** ontology. Do not add those fields or endpoints until they ship.
 
 Embedder stays local (`all-mpnet-base-v2`, 768-d). Search uses pgvector `<=>` cosine
 (`score = 1 - distance`). Skills search is **not** this index — lake

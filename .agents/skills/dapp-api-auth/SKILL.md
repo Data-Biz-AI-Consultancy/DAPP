@@ -9,6 +9,8 @@ description: >-
 
 # DAPP API Authentication & Caller Contract
 
+**Shipped:** authenticated HTTP for Claude, ChatGPT, Hermes, n8n, and other HTTP clients. **Planned:** MCP and DAPP Face (a frontend over this same API). Current code has no `/mcp` route; callers use the HTTP paths below. Planned DAPP Face would sit on this same `DAPP_API_KEY` contract.
+
 ## Auth dependency
 
 Implementation: [`src/api/auth.py`](../../../src/api/auth.py).

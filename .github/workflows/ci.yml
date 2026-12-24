@@ -73,6 +73,29 @@ jobs:
           LAKE_S3_SECRET_KEY: ci-validate-lake-secret
         run: docker compose -f docker-compose.production.yml config --quiet
 
+  docs:
+    name: Docs build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
   # On merge to main (push): publish staging image to GHCR. DAPP does not deploy.
   publish-ghcr:
     name: Publish GHCR (staging)

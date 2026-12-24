@@ -1,12 +1,43 @@
+![DAPP Face](assets/dapp-face.svg)
+
 # DAPP
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Open-source headless data control plane: pgvector memories, private lake, MotherDuck OLAP, and an authenticated HTTP API.
+**DAPP (Data App)** is the one stop shop solution for all your modern AI & data needs. Open source, privately hostable, and headless. Derp Face is the branding idea — DAPP sounds like that. The mascot is **DAPP Face**. Brand system: [`DESIGN.md`](DESIGN.md). Expression gallery: primary, happy, unimpressed, yell, sleepy, smug, troll, and lol.
 
+DAPP is the data plane: pgvector memories, a private lake, MotherDuck OLAP, and an authenticated HTTP API. Callers send `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
+
+**Docs:** [data-biz-ai-consultancy.github.io/DAPP](https://data-biz-ai-consultancy.github.io/DAPP/)  
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
 
-DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/soul on a private lake, syncs analytics into MotherDuck, and exposes those planes over HTTP. Callers authenticate with `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
+DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/soul on a private lake, syncs analytics into MotherDuck, and exposes those planes over HTTP.
+
+## Key features
+
+### 1. Memories, taxonomy, ontology
+
+- **Shipped:** pgvector memories (`POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`), private hosting, and a required CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`) as an API detail. `category` is optional free-form.
+- **Planned:** hierarchical taxonomy (domains, topics, tags) that organizes memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field.
+- **Planned:** ontology support.
+
+### 2. AI first
+
+- **Shipped:** authenticated HTTP API for Claude, ChatGPT, Hermes, n8n, and other HTTP clients.
+- **Planned:** MCP. Current code still has MCP retired; there is no `/mcp` route.
+- **Planned:** artifacts, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), stored on the private lake.
+
+### 3. Private lake
+
+- **Shipped:** 100% private lake, DuckDB-powered, with local structured and unstructured processing (`/lake/*`, local DuckDB UI).
+- **Planned:** artifacts on the lake.
+
+### 4. Proprietary data platform integration
+
+- **Shipped:** MotherDuck first-class OLAP via `/run/*` (ingest, transform, offload to the lake).
+- **Planned:** deeper data warehouse control plane (TBD).
+
+**Planned UI:** DAPP Face, a simple frontend over the same authenticated API.
 
 ## Responsibilities
 
@@ -15,9 +46,9 @@ DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/s
 3. **MotherDuck control plane** — default analytics via dlt ingest, OLAP transformation, lake offload (`/run/*`)
 4. **API** — the only way other apps interact with (1)–(3)
 
-**Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes memories → pgvector; skills/state/soul → lake `hermes/{instance}/`. No lake↔MotherDuck backup plane. Fresh re-ingest for memories. No MCP; no ML in the active surface.
+**Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes memories → pgvector; skills/state/soul → lake `hermes/{instance}/`. No lake↔MotherDuck backup plane. Fresh re-ingest for memories. MCP is **planned** on the product roadmap and remains retired in current code. ML is retired from the active surface.
 
-Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. **Planned:** **ontology** support.
+Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. Hierarchical taxonomy (domains, topics, tags) and ontology are **planned**.
 
 OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 
@@ -208,7 +239,12 @@ curl -fsS http://localhost:8000/readyz
 
 ## Planned
 
-- Add **ontology** support.
+- Hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a new organizer, separate from the shipped CoALA `taxonomy` field.
+- Ontology support.
+- MCP (product roadmap). Current code still has MCP retired; there is no `/mcp` route.
+- Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
+- Deeper data warehouse control plane (TBD).
+- DAPP Face, a simple frontend over the same authenticated API.
 
 ## License
 

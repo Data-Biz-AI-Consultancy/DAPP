@@ -11,6 +11,8 @@ description: >-
 
 Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + optional companions such as `SOUL.md` / `DESIGN.md`). Agents ingest and download via API. Storage defaults to the private lake Hermes skills prefix — not repo `.agents/skills/`. Package bytes stay on the lake/volume; semantic discovery uses `skills/_embeddings/`.
 
+**Planned** lake artifacts are a separate product feature; this runbook covers the shipped `/skills` registry only.
+
 ## Ownership
 
 - **Runtime registry** — `SKILLS_BACKEND=s3` (default): objects under `hermes/{HERMES_INSTANCE_ID}/skills/{name}/` on `LAKE_S3_BUCKET`. `SKILLS_BACKEND=local`: named volume `dapp_skills` → `/data/skills` (`SKILLS_ROOT`) as a **dev-only fallback**. Skills are a **Hermes subset**, not a top-level lake zone.

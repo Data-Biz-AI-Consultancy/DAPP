@@ -1,5 +1,21 @@
 # AGENTS.md
 
+## Product positioning
+
+**DAPP (Data App)** is the one-stop shop for modern AI and data needs: open source, privately hostable, and headless. Derp Face is the branding idea; the mascot is **DAPP Face**. Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/).
+
+Shipped today: pgvector memories with required CoALA `taxonomy`, authenticated HTTP API, 100% private lake with DuckDB processing, and MotherDuck OLAP via `/run/*`.
+
+**Planned (do not implement unless asked; do not document as live):**
+- Hierarchical taxonomy (domains, topics, tags) organizing memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`).
+- Ontology support.
+- MCP. Product roadmap lists MCP as planned. Current code still has MCP retired — no `/mcp`. See [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
+- Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
+- Deeper data warehouse control plane (TBD). MotherDuck `/run/*` is the shipped OLAP surface.
+- DAPP Face, a simple frontend over the same authenticated API.
+
+ML under `src/ml/` remains retired and is not a key feature. See [dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md).
+
 ## Vibe Coding Instructions & Core Rules
 
 ### 1. Documentation & Skill Integrity (Mandatory)
@@ -7,6 +23,7 @@
 - Whenever modifying, adding, or removing APIs, lake Hermes layouts, MotherDuck pipelines, dbt models, or env contracts:
   - Inspect relevant documentation under root and colocated `README.md` files (e.g. [Root README](README.md), [OLAP](src/olap/README.md)).
   - Inspect and update all matching **`.agents/skills/<skill_name>/SKILL.md`** files.
+  - Keep the Docusaurus docs site ([https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/)) in sync with README and skills.
   - In project markdown files, always use relative paths for file links (e.g. `[API](src/api/main.py)`), never absolute `file:///` URIs.
   - Synchronize code, documentation, and skill definitions within the same change/PR.
 
@@ -22,9 +39,9 @@
 - Other apps interact **only via authenticated HTTP** (`X-API-Key` or `Authorization: Bearer`). No shared DB credentials with callers.
 - OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 - Do **not** modify caller or deployment repos from DAPP work unless the user explicitly asks.
-- Memory is HTTP-only (`/memory/*`) on pgvector. MCP is retired — see [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
+- Memory is HTTP-only (`/memory/*`) on pgvector. MCP is **planned** on the product roadmap and remains retired in current code — see [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
 - Hermes memories are pgvector-backed — fresh re-ingest; do not migrate historical DB rows. See [dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md).
-- Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. **Planned:** ontology support.
+- Memory `category` is optional free-form. Memory `taxonomy` is required CoALA: `episodic` | `semantic` | `procedural` | `sensory`. **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer, plus ontology support.
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.
@@ -46,11 +63,11 @@
 Operational procedures and deep runbooks live as progressive skills:
 
 - **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: Overall architecture, ownership boundary, ports (`8000`, `5432`), env contract overview, and pointers to sibling skills.
-- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: Dedicated pgvector memories (`dapp-db`), `/memory` ingest/search/export, HNSW cosine search, `DATABASE_URL`, fresh re-ingest policy.
+- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: Dedicated pgvector memories (`dapp-db`), `/memory` ingest/search/export, HNSW cosine search, `DATABASE_URL`, fresh re-ingest policy, CoALA `taxonomy`.
 - **[dapp-lake-memory](.agents/skills/dapp-lake-memory/SKILL.md)**: Lake Hermes `/state` KV and `/config/soul`. Live memories are pgvector.
-- **[dapp-mcp](.agents/skills/dapp-mcp/SKILL.md)**: MCP is **retired** (no `/mcp`); skill kept as a restore checklist.
+- **[dapp-mcp](.agents/skills/dapp-mcp/SKILL.md)**: MCP is **planned** on the product roadmap and still **retired** in current code (no `/mcp`); skill kept as a restore checklist.
 - **[dapp-motherduck-olap](.agents/skills/dapp-motherduck-olap/SKILL.md)**: dlt OLAP pipelines, transform engine, `SOURCE_DATABASE_URL`, `/run/ingest` + `/run/transform` + `/run/offload` (MD → lake).
-- **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` or Bearer auth, `/healthz` vs `/readyz` (lake), protected routes (`/memory`, `/run`, `/skills`, `/state`, `/config`, `/lake`, `/backup`), caller contract for n8n/CDB.
+- **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` or Bearer auth, `/healthz` vs `/readyz` (lake + pgvector), protected routes (`/memory`, `/run`, `/skills`, `/state`, `/config`, `/lake`, `/backup`), caller contract for n8n/CDB and other HTTP clients.
 - **[dapp-skills](.agents/skills/dapp-skills/SKILL.md)**: File-based agent skills on lake `hermes/{instance}/skills/` (`SKILLS_BACKEND=s3` default) or local volume fallback, authenticated `/skills` CRUD + search/reindex.
 - **[dapp-private-lake](.agents/skills/dapp-private-lake/SKILL.md)**: Private lake zones (`warehouse/` / Hermes / `raw/`), `LAKE_S3_*`, `/lake` surface, DuckDB query; park uploads (`POST|GET /backup`) are OpenAPI **AI**.
-- **[dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md)**: ML under `src/ml/` is **retired** (no active use case); skill kept as a restore checklist.
+- **[dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md)**: ML under `src/ml/` is **retired** (no active use case; not a key feature); skill kept as a restore checklist.

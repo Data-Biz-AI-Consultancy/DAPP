@@ -2,6 +2,8 @@
 
 Owns analytical **ingest**, **data transformation**, and **offload** (MotherDuck → private lake).
 
+**Shipped:** MotherDuck is DAPP’s first-class OLAP plane via `/run/*`. **Planned:** deeper data warehouse control plane (TBD). This package is the current `/run` surface.
+
 ```
 src/olap/
 ├── data_ingestion/   # dlt loaders → MotherDuck (POST /run/ingest)

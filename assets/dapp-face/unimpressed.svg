@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DAPP Face unimpressed">
+  <title>DAPP Face unimpressed</title>
+  <rect width="512" height="512" fill="#000000"/>
+  <path fill="#ffffff"
+        d="M260 56
+           C306 50 348 70 378 102
+           C412 136 430 182 432 228
+           C434 276 418 320 390 356
+           C360 394 318 420 272 430
+           C224 440 176 428 140 400
+           C102 370 76 324 70 276
+           C64 226 80 178 112 140
+           C142 102 186 72 230 60
+           C240 56 250 56 260 56 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="12" d="M258 74 C298 70 336 88 362 116 C392 148 408 188 410 228 C412 270 398 310 374 342 C348 376 312 398 272 408 C230 418 188 408 154 384 C118 358 96 318 90 274 C84 230 98 186 126 152 C154 118 192 92 232 80 C240 76 250 74 258 74"/>
+    <path stroke-width="6" d="M254 82 C292 78 328 94 352 120 C380 150 394 188 396 226 C398 264 386 302 364 332 C340 362 306 384 268 392 C230 400 190 392 158 370 C126 346 106 310 100 270 C94 230 108 190 134 158 C160 126 196 102 234 90"/>
+    <path stroke-width="5" d="M120 170 C104 200 96 234 98 268 C100 300 114 330 134 354"/>
+    <path stroke-width="7" d="M366 330 C348 358 320 380 288 392 C260 402 230 402 204 394"/>
+  </g>
+
+  <!-- Lids extremely low, tiny unmoved pupils. -->
+  <path fill="#ffffff" d="M136 278 C134 268 150 260 176 262 C202 264 214 274 208 284 C202 294 176 298 154 290 C142 286 134 282 136 278 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="12" d="M128 272 C126 256 148 244 178 246 C208 248 222 264 212 280"/>
+    <path stroke-width="11" d="M126 258 C152 248 186 248 214 260"/>
+    <path stroke-width="6" d="M132 264 C156 256 186 256 210 266"/>
+  </g>
+  <path fill="#000000" d="M184 276 C190 276 194 280 190 284 C186 288 180 286 178 282 C178 278 180 276 184 276 Z"/>
+
+  <path fill="#ffffff" d="M258 236 C256 220 286 208 328 210 C370 212 396 228 390 244 C384 260 348 270 312 264 C280 260 258 248 258 236 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="13" d="M250 232 C248 210 282 192 330 194 C378 196 406 218 396 242"/>
+    <path stroke-width="12" d="M252 214 C288 200 336 200 380 214 C396 220 406 230 408 240"/>
+    <path stroke-width="6" d="M260 222 C294 212 338 212 376 222"/>
+  </g>
+  <path fill="#000000" d="M336 238 C342 238 346 242 342 248 C338 252 330 252 326 246 C324 242 328 238 336 238 Z"/>
+
+  <!-- Tiny flat mouth, deeply unmoved. -->
+  <g fill="none" stroke="#000000" stroke-linecap="round">
+    <path stroke-width="12" d="M196 362 L316 360"/>
+    <path stroke-width="6" d="M204 368 L308 366"/>
+  </g>
+</svg>

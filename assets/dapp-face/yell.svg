@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DAPP Face yell">
+  <title>DAPP Face yell</title>
+  <rect width="512" height="512" fill="#000000"/>
+  <path fill="#ffffff"
+        d="M260 56
+           C306 50 348 70 378 102
+           C412 136 430 182 432 228
+           C434 276 418 320 390 356
+           C360 394 318 420 272 430
+           C224 440 176 428 140 400
+           C102 370 76 324 70 276
+           C64 226 80 178 112 140
+           C142 102 186 72 230 60
+           C240 56 250 56 260 56 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="12" d="M258 74 C298 70 336 88 362 116 C392 148 408 188 410 228 C412 270 398 310 374 342 C348 376 312 398 272 408 C230 418 188 408 154 384 C118 358 96 318 90 274 C84 230 98 186 126 152 C154 118 192 92 232 80 C240 76 250 74 258 74"/>
+    <path stroke-width="6" d="M254 82 C292 78 328 94 352 120 C380 150 394 188 396 226 C398 264 386 302 364 332 C340 362 306 384 268 392 C230 400 190 392 158 370 C126 346 106 310 100 270 C94 230 108 190 134 158 C160 126 196 102 234 90"/>
+    <path stroke-width="5" d="M120 170 C104 200 96 234 98 268"/>
+    <path stroke-width="7" d="M366 330 C348 358 320 380 288 392"/>
+  </g>
+
+  <!-- Furious brows and wide shouting eyes. -->
+  <path fill="none" stroke="#000000" stroke-width="10" stroke-linecap="round" d="M124 214 C148 196 182 192 208 206"/>
+  <path fill="none" stroke="#000000" stroke-width="11" stroke-linecap="round" d="M268 168 C304 142 356 140 394 164"/>
+  <path fill="#ffffff" d="M124 246 C112 214 136 186 172 184 C208 182 232 210 224 246 C216 278 184 294 154 278 C136 268 120 256 124 246 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="11" d="M116 244 C100 206 130 176 174 174 C218 172 242 206 232 248 C222 284 184 300 150 282"/>
+    <path stroke-width="6" d="M128 248 C116 218 140 192 174 190 C208 188 226 214 218 244"/>
+  </g>
+  <path fill="#000000" d="M168 214 C182 206 196 218 192 232 C188 244 172 246 162 236 C154 226 158 216 168 214 Z"/>
+
+  <path fill="#ffffff" d="M246 196 C232 148 278 116 330 120 C384 124 416 164 406 212 C396 258 348 282 300 270 C258 260 238 228 246 196 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="12" d="M236 198 C218 140 272 102 332 108 C392 114 426 162 414 216 C402 266 348 292 294 278"/>
+    <path stroke-width="6" d="M250 198 C240 160 282 130 330 134 C378 138 402 172 394 210"/>
+  </g>
+  <path fill="#000000" d="M322 150 C338 140 354 154 350 170 C346 186 326 188 314 176 C304 164 310 152 322 150 Z"/>
+
+  <!-- Huge shouting mouth, dramatic stretch. -->
+  <path fill="#111111"
+        d="M168 318
+           C156 286 204 258 258 256
+           C316 254 368 286 360 324
+           C352 366 306 398 254 396
+           C202 394 174 356 168 318 Z"/>
+  <path fill="#ffffff"
+        d="M192 320
+           C186 298 220 280 258 280
+           C300 280 334 300 328 322
+           C322 346 292 364 256 362
+           C220 360 196 342 192 320 Z"/>
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="11" d="M160 316 C146 276 202 248 258 246 C322 244 378 282 368 326 C358 374 306 408 250 404 C192 400 154 360 164 314"/>
+    <path stroke-width="6" d="M182 322 C174 298 214 272 258 272 C306 272 342 298 334 324"/>
+  </g>
+  <path fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round" d="M118 292 C106 308 104 328 114 344"/>
+  <path fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round" d="M400 286 C414 302 418 324 406 340"/>
+</svg>

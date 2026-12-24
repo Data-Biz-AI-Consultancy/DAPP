@@ -13,6 +13,12 @@ revival of the retired Alembic tree (skills / state / soul stay on the lake).
 
 Connection: `DATABASE_URL` or `VECTOR_DATABASE_URL` — **not** `SOURCE_DATABASE_URL`.
 
+**Shipped:** CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`)
+is a required API/schema field. `category` is optional free-form.
+
+**Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer
+for memories and artifacts. **Planned:** ontology. Neither is in this schema yet.
+
 Tests: default pytest is in-process (`MEMORY_BACKEND=memory`). Live bootstrap/store tests need `DAPP_TEST_DATABASE_URL`; CI sets that against `pgvector/pgvector:1.0.0-pg15`.
 
-See [.agents/skills/dapp-vector-memory/SKILL.md](../../.agents/skills/dapp-vector-memory/SKILL.md).
+See [.agents/skills/dapp-vector-memory/SKILL.md](../../../.agents/skills/dapp-vector-memory/SKILL.md).

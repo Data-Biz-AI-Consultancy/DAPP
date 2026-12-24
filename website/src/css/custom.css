@@ -1,0 +1,271 @@
+/**
+ * DAPP Face brand: black, white, thick borders, high-contrast cards.
+ * Keep body copy readable; reserve the hand-drawn feel for chrome and cards.
+ */
+
+:root {
+  --ifm-color-primary: #111111;
+  --ifm-color-primary-dark: #000000;
+  --ifm-color-primary-darker: #000000;
+  --ifm-color-primary-darkest: #000000;
+  --ifm-color-primary-light: #333333;
+  --ifm-color-primary-lighter: #444444;
+  --ifm-color-primary-lightest: #555555;
+  --ifm-background-color: #ffffff;
+  --ifm-font-color-base: #111111;
+  --ifm-heading-color: #000000;
+  --ifm-navbar-background-color: #ffffff;
+  --ifm-footer-background-color: #111111;
+  --ifm-code-font-size: 95%;
+  --ifm-global-radius: 0;
+  --ifm-button-border-radius: 0;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.08);
+  --dapp-ink: #111111;
+  --dapp-paper: #ffffff;
+  --dapp-shipped: #0b6b2f;
+  --dapp-planned: #8a4b00;
+  --dapp-border: 3px solid #111111;
+  --dapp-sketch: 255px 12px 225px 12px / 12px 225px 12px 255px;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #f5f5f5;
+  --ifm-color-primary-dark: #ffffff;
+  --ifm-color-primary-darker: #ffffff;
+  --ifm-color-primary-darkest: #ffffff;
+  --ifm-color-primary-light: #dddddd;
+  --ifm-color-primary-lighter: #cccccc;
+  --ifm-color-primary-lightest: #bbbbbb;
+  --ifm-background-color: #111111;
+  --ifm-font-color-base: #f5f5f5;
+  --ifm-heading-color: #ffffff;
+  --ifm-navbar-background-color: #111111;
+  --ifm-footer-background-color: #000000;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.12);
+  --dapp-ink: #f5f5f5;
+  --dapp-paper: #111111;
+  --dapp-shipped: #7dffa3;
+  --dapp-planned: #ffd27a;
+  --dapp-border: 3px solid #f5f5f5;
+}
+
+html,
+body {
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+}
+
+.navbar {
+  border-bottom: var(--dapp-border);
+  box-shadow: none;
+}
+
+.navbar__title {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.navbar__logo img {
+  border: 2px solid var(--dapp-ink);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.footer {
+  border-top: var(--dapp-border);
+}
+
+.button {
+  border: var(--dapp-border);
+  font-weight: 700;
+  box-shadow: 4px 4px 0 var(--dapp-ink);
+}
+
+.button:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 3px 3px 0 var(--dapp-ink);
+}
+
+.button--primary {
+  background: var(--dapp-ink);
+  color: var(--dapp-paper);
+  border-color: var(--dapp-ink);
+}
+
+.button--secondary {
+  background: var(--dapp-paper);
+  color: var(--dapp-ink);
+  border-color: var(--dapp-ink);
+}
+
+.menu__link--active {
+  border-left: 4px solid var(--dapp-ink);
+  font-weight: 700;
+}
+
+article h1,
+.markdown h1 {
+  border-bottom: var(--dapp-border);
+  padding-bottom: 0.35rem;
+}
+
+.markdown table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  border: var(--dapp-border);
+}
+
+.markdown th,
+.markdown td {
+  border: 2px solid var(--dapp-ink);
+}
+
+.chip {
+  display: inline-block;
+  margin-left: 0;
+  padding: 0.1rem 0.45rem;
+  border: 2px solid currentColor;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.chip--shipped {
+  color: var(--dapp-shipped);
+  background: transparent;
+}
+
+.chip--planned {
+  color: var(--dapp-planned);
+  background: transparent;
+}
+
+.dapp-hero {
+  background: var(--dapp-paper);
+  color: var(--dapp-ink);
+  border-bottom: var(--dapp-border);
+  padding: 3.5rem 0 3rem;
+}
+
+.dapp-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(180px, 0.7fr);
+  gap: 2rem;
+  align-items: center;
+}
+
+.dapp-hero__mascot {
+  width: 100%;
+  max-width: 280px;
+  justify-self: center;
+  background: #000;
+  border: var(--dapp-border);
+  border-radius: var(--dapp-sketch);
+  box-shadow: 8px 8px 0 var(--dapp-ink);
+}
+
+.dapp-hero h1 {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 1.05;
+  margin-bottom: 0.75rem;
+}
+
+.dapp-hero p {
+  font-size: 1.15rem;
+  max-width: 42rem;
+}
+
+.dapp-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.dapp-gallery {
+  padding: 2rem 0 0.5rem;
+}
+
+.dapp-gallery h2 {
+  margin-bottom: 0.35rem;
+}
+
+.dapp-gallery p {
+  margin-bottom: 1rem;
+}
+
+.dapp-gallery__list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.dapp-gallery__list li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.dapp-gallery__list img,
+.markdown table img {
+  width: 100%;
+  max-width: 140px;
+  height: auto;
+  background: #000;
+  border: var(--dapp-border);
+}
+
+.dapp-cards {
+  padding: 2.5rem 0 3.5rem;
+}
+
+.dapp-card {
+  height: 100%;
+  background: var(--dapp-paper);
+  color: var(--dapp-ink);
+  border: var(--dapp-border);
+  border-radius: var(--dapp-sketch);
+  box-shadow: 6px 6px 0 var(--dapp-ink);
+  padding: 1.15rem 1.2rem 1.3rem;
+}
+
+.dapp-card h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.dapp-card p {
+  margin: 0;
+}
+
+.dapp-card a {
+  display: inline-block;
+  margin-top: 0.85rem;
+  font-weight: 700;
+}
+
+@media screen and (max-width: 996px) {
+  .dapp-hero__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dapp-hero__mascot {
+    max-width: 200px;
+  }
+
+  .dapp-gallery__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

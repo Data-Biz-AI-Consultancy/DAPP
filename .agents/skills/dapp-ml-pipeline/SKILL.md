@@ -2,13 +2,17 @@
 name: dapp-ml-pipeline
 description: >-
   Historical note: DAPP ML under src/ml (LinkedIn timeslot, stock predict) was
-  removed — no active use case. Do not re-add without an explicit product decision.
+  removed — no active use case. ML is not a key DAPP feature. Do not re-add
+  without an explicit product decision.
 ---
 
 # DAPP Machine Learning Pipelines — retired
 
 **Status:** `src/ml/` is **not** in the tree. LinkedIn timeslot and stock
 predict/evaluate/backtest routes are no longer mounted on the FastAPI app.
+ML is **retired** and is **not** a key DAPP feature. Product roadmap items
+(hierarchical taxonomy, ontology, MCP, lake artifacts, DAPP Face) do not
+include restoring this pipeline.
 
 If ML returns later:
 

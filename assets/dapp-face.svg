@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="DAPP Face">
+  <title>DAPP Face</title>
+  <rect width="512" height="512" fill="#000000"/>
+
+  <!-- Original squat blob with marker outline on the same path so the ink stays visible. -->
+  <path fill="#f2f2f2" stroke="#000000" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"
+        d="M112 186
+           C94 148 118 104 158 84
+           C174 66 200 50 224 60
+           C236 40 260 46 262 68
+           C298 50 344 60 380 90
+           C416 120 444 162 450 208
+           C456 248 448 280 426 302
+           C446 326 434 354 408 366
+           C422 396 394 426 352 444
+           C304 462 246 462 198 444
+           C146 424 108 384 90 336
+           C72 288 78 236 100 202
+           C106 192 110 188 112 186 Z"/>
+
+  <!-- Offset retrace and short extra marker passes. -->
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="6"
+          d="M128 198
+             C114 164 134 126 168 108
+             C184 92 206 78 226 84
+             C238 70 254 74 256 88
+             C288 76 328 84 358 108
+             C390 134 414 170 420 210
+             C426 244 418 272 402 290
+             C418 310 408 334 388 344
+             C400 370 376 396 338 410
+             C296 426 250 426 210 412
+             C166 396 134 360 120 318
+             C106 276 112 234 130 206
+             C134 200 128 198 128 198 Z"/>
+    <path stroke-width="5" d="M176 88 C192 72 216 66 232 76"/>
+    <path stroke-width="5" d="M414 296 C426 310 420 326 406 330"/>
+  </g>
+
+  <!-- Left eye: small low sketch loop, pupil high. -->
+  <path fill="#f2f2f2" stroke="#000000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"
+        d="M144 254
+           C130 230 152 206 180 210
+           C210 214 224 240 210 264
+           C196 286 166 292 148 274
+           C138 262 138 252 146 242
+           C154 236 148 246 144 254 Z"/>
+  <path fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round"
+        d="M154 256 C148 236 164 220 182 222 C202 224 212 242 204 258 C196 272 174 276 162 266"/>
+  <path fill="#000000"
+        d="M174 226 C184 222 192 230 188 240 C184 248 174 250 168 242 C164 234 168 228 174 226 Z"/>
+
+  <!-- Right eye: larger high lopsided loop, pupil high and out. -->
+  <path fill="#f2f2f2" stroke="#000000" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"
+        d="M268 208
+           C254 164 302 136 352 144
+           C404 152 426 188 412 224
+           C398 260 350 278 310 266
+           C274 256 260 226 272 198
+           C278 186 266 198 270 210 Z"/>
+  <path fill="none" stroke="#000000" stroke-width="6" stroke-linecap="round"
+        d="M282 210 C278 174 314 154 350 158 C388 162 404 188 396 216 C388 242 354 256 324 250"/>
+  <path fill="#000000"
+        d="M348 164 C360 158 372 168 368 180 C364 192 350 196 342 186 C336 176 340 166 348 164 Z"/>
+
+  <!-- Off-center smile: two uneven marker passes, no hook. -->
+  <g fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="12" d="M186 332 C202 346 222 364 250 372 C278 380 304 372 328 354 C340 344 348 334 350 328"/>
+    <path stroke-width="6" d="M194 340 C212 354 236 368 262 370 C288 370 312 358 332 342"/>
+  </g>
+</svg>
