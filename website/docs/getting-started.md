@@ -63,7 +63,7 @@ Memory `taxonomy` is required: `episodic`, `semantic`, `procedural`, or `sensory
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/lake/health
 ```
 
-Attach Claude, Cursor, or any HTTP client with that same key. Interactive API docs: `http://localhost:8000/docs`.
+Attach Hermes, Claude, or any HTTP client with that same key. Interactive API docs: `http://localhost:8000/docs`.
 
 ## Next
 

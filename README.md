@@ -10,7 +10,7 @@
 
 The brain holds memories, skills, soul, and state. The private lake multiplies that value with files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the planned human window over the same authenticated API. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
 
-Callers send `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
+Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach. Callers send `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
 
 **Docs:** [data-biz-ai-consultancy.github.io/DAPP](https://data-biz-ai-consultancy.github.io/DAPP/)  
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
@@ -22,7 +22,7 @@ DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/s
 ### 1. Private brain
 
 - **Shipped:** pgvector memories (`POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`), private hosting, and a required CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`) as an API detail. `category` is optional free-form.
-- **Shipped:** authenticated HTTP API for Claude, ChatGPT, Hermes, n8n, and other HTTP clients. Skills, soul, and durable state sit on this same contract.
+- **Shipped:** authenticated HTTP API for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Skills, soul, and durable state sit on this same contract.
 - **Planned:** hierarchical taxonomy (domains, topics, tags) that organizes memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field.
 - **Planned:** ontology support.
 - **Planned:** MCP. Current code still has MCP retired; there is no `/mcp` route.

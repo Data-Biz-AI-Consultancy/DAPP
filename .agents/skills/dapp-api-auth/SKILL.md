@@ -11,7 +11,7 @@ description: >-
 
 DAPP is the private brain for any AI. Callers reach that brain over this authenticated HTTP API.
 
-**Shipped:** authenticated HTTP for Claude, ChatGPT, Hermes, n8n, and other HTTP clients. **Planned:** MCP and DAPP Face (the human window over this same API). Current code has no `/mcp` route; callers use the HTTP paths below. Planned DAPP Face would sit on this same `DAPP_API_KEY` contract.
+**Shipped:** authenticated HTTP for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. **Planned:** MCP and DAPP Face (the human window over this same API). Current code has no `/mcp` route; callers use the HTTP paths below. Planned DAPP Face would sit on this same `DAPP_API_KEY` contract.
 
 ## Auth dependency
 

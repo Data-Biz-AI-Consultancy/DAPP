@@ -15,7 +15,7 @@ The killer feature is a private brain.
 
 That brain holds memories any AI can recall, skills as file-based procedures, a soul document, and durable working state. Local embeddings power memory search and skill discovery.
 
-Claude, Cursor, a local agent, n8n, or CDB all talk the same authenticated HTTP contract. MCP is planned. Memory stays HTTP-only today. See [private brain](./features/memories.md) and [AI first](./features/ai-first.md).
+Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, CDB, and similar callers talk the same authenticated HTTP contract with `DAPP_API_KEY`. MCP is planned. Memory stays HTTP-only today. See [private brain](./features/memories.md) and [AI first](./features/ai-first.md).
 
 ## The lake multiplies the brain
 

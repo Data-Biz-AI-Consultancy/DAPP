@@ -8,6 +8,8 @@
 
 Shipped today: pgvector memories with required CoALA `taxonomy`, authenticated HTTP API, 100% private lake with DuckDB processing, and MotherDuck `/run/*` as an optional warehouse attach.
 
+Callers: Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach with authenticated HTTP and `DAPP_API_KEY`. MCP remains planned.
+
 **Planned (do not implement unless asked; do not document as live):**
 - Hierarchical taxonomy (domains, topics, tags) organizing memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`).
 - Ontology support.

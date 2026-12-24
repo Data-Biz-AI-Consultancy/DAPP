@@ -16,7 +16,7 @@ That brain holds:
 - **State** as durable KV on the lake (`/state`)
 - **Local embeddings** loaded by DAPP for memory search and skill discovery
 
-Any AI or HTTP caller uses that brain through the authenticated API. Claude, Cursor, a local agent, n8n, or CDB all talk the same HTTP contract. MCP is planned; memory stays HTTP-only today.
+Any AI or HTTP caller uses that brain through the authenticated API. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, CDB, and similar callers talk the same HTTP contract with `DAPP_API_KEY`. MCP is planned; memory stays HTTP-only today.
 
 ## Lake multiplier
 

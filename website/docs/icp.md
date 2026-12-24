@@ -9,13 +9,21 @@ DAPP is the private brain for any AI. Open source. Runs on your machine.
 
 If you already have a model and you want that model to remember, follow skills, keep a soul, and see your files on hardware you control, DAPP is for you.
 
+## Caller ranking
+
+Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then other agents and clients attach: Codex, Cursor, ChatGPT, n8n, local agents, and similar HTTP callers.
+
+You attach over authenticated HTTP with `DAPP_API_KEY`. Memories live on dedicated pgvector Postgres. Each memory carries the required CoALA `taxonomy` field: `episodic`, `semantic`, `procedural`, or `sensory`. Skills, soul, and state live on a lake you own.
+
+MCP is planned. HTTP is the live attach path today.
+
 ## Builders with a model they already trust
 
-You run Claude, Cursor, or a local agent. You want that AI to keep memories, skills, soul, and state on your machine. You refuse vendor memory and vendor file stores.
+You run Hermes on your own machine, or you run Claude. You want that AI to keep memories, skills, soul, and state on hardware you control. You refuse vendor memory and vendor file stores.
 
 The brain is what you came for. The private lake multiplies it: files, tables, and skills the brain can see today. Artifacts on that lake are planned for later.
 
-You attach over authenticated HTTP with `DAPP_API_KEY`. Memories live on dedicated pgvector Postgres. Each memory carries the required CoALA `taxonomy` field: `episodic`, `semantic`, `procedural`, or `sensory`. Skills, soul, and state live on a lake you own.
+Codex, Cursor, ChatGPT, n8n, local agents, and similar callers use the same authenticated HTTP contract. They send `DAPP_API_KEY` and never receive database or lake credentials.
 
 ## Small teams on one private box
 

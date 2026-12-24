@@ -4,13 +4,27 @@ DAPP is the private brain for any AI. Open source. Runs on your machine.
 
 This file is the repo source of truth for who DAPP is for. The public docs copy is [`website/docs/icp.md`](../website/docs/icp.md). Positioning claims live in [`USP.md`](USP.md).
 
-## Primary
+## Caller ranking
 
-Builders running Claude, Cursor, or a local agent who refuse vendor memory and vendor file stores.
+Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then other agents and clients attach: Codex, Cursor, ChatGPT, n8n, local agents, and similar HTTP callers.
 
-They already have a model. They want that model to remember, follow skills, keep a soul, and keep durable state on a machine they control. They send requests through DAPP’s authenticated HTTP API. Memories live on dedicated pgvector Postgres with the required CoALA `taxonomy` field (`episodic`, `semantic`, `procedural`, `sensory`). Skills, soul, and state live on a private lake they own.
+They already have a model. They want that model to remember, follow skills, keep a soul, and keep durable state on a machine they control. Attachment today is authenticated HTTP with `DAPP_API_KEY`. Memories live on dedicated pgvector Postgres with the required CoALA `taxonomy` field (`episodic`, `semantic`, `procedural`, `sensory`). Skills, soul, and state live on a private lake they own.
 
 The brain is the product they came for. The lake is the multiplier: files, tables, and skills the brain can see today. Artifacts on that lake are planned for later.
+
+MCP is planned. Current code has no `/mcp` route.
+
+## Primary
+
+Open-source and self-hosted builders who run Hermes, and builders who run Claude.
+
+Hermes is the first-class citizen for people who host DAPP themselves. Hermes keeps memories, skills, soul, and state on infrastructure the operator owns. DAPP is that private brain and lake. Hermes talks HTTP with `DAPP_API_KEY`.
+
+Claude is also first-class. A builder running Claude wants the same private brain: memory, skills, soul, state, and files on a machine they control. Claude attaches over the same authenticated HTTP API.
+
+## Then other agents and clients
+
+Codex, Cursor, ChatGPT, n8n, local agents, and similar callers use the same HTTP contract. They send `DAPP_API_KEY` and never receive database or lake credentials.
 
 ## Secondary
 

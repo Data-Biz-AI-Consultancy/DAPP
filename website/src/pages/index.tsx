@@ -28,7 +28,7 @@ const LOOP: {step: string; title: string; body: string}[] = [
   {
     step: '2',
     title: 'Attach an AI',
-    body: 'Give Claude, Cursor, or any HTTP client your DAPP_API_KEY. The model you already use can remember.',
+    body: 'Give Hermes, Claude, or any HTTP client your DAPP_API_KEY. The model you already use can remember.',
   },
   {
     step: '3',
@@ -89,8 +89,8 @@ function HomepageHeader() {
           <div className="dapp-hero__kicker">DAPP (Data App)</div>
           <Heading as="h1">{ONE_LINER}</Heading>
           <p className="dapp-hero__who">
-            For builders running Claude, Cursor, or a local agent who want that
-            AI to remember, and to see files, on a machine they control.
+            For open-source builders running Hermes, and for Claude, who want
+            that AI to remember, and to see files, on a machine they control.
           </p>
           <ol className="dapp-loop">
             {LOOP.map((item) => (

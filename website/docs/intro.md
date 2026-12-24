@@ -9,7 +9,7 @@ DAPP is the private brain for any AI. Open source. Runs on your machine.
 
 ## The problem
 
-You already have a model. Claude, Cursor, or a local agent can reason. What it cannot do, on hardware you control, is remember what you taught it and see the files you actually work with.
+You already have a model. Hermes, Claude, or another agent can reason. What it cannot do, on hardware you control, is remember what you taught it and see the files you actually work with.
 
 Vendor memory and vendor file stores keep that brain in someone else's account. A hosted chat app keeps the conversation. A BI suite keeps the dashboard. Neither one is a private brain.
 
@@ -21,7 +21,7 @@ DAPP Face is the planned human window over the same authenticated API. MotherDuc
 
 ## Who it is for
 
-Builders running Claude, Cursor, or a local agent who want that AI to remember, and to see files, on a machine they control. A small team can host the same brain and lake on one private box.
+Open-source and self-hosted builders running Hermes, and builders running Claude, who want that AI to remember, and to see files, on a machine they control. Codex, Cursor, ChatGPT, n8n, local agents, and similar callers attach the same way. A small team can host the same brain and lake on one private box.
 
 See [who DAPP is for](./icp.md) and [why DAPP](./usp.md).
 
