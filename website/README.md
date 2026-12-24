@@ -11,4 +11,6 @@ npm start
 npm run build
 ```
 
+CI runs that same `npm ci && npm run build` on pull requests and on `main` ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml) Docs build job, and [`.github/workflows/docs.yml`](../.github/workflows/docs.yml)).
+
 Brand images live in `static/img/`: `dapp-face.svg` / `dapp-face.png`, `dapp-face-hero.svg` / `dapp-face-hero.png`, `favicon.svg` / `favicon.png` / `favicon.ico`, and the expression gallery under `static/img/dapp-face/`. The public gallery is on [`docs/design.md`](docs/design.md).

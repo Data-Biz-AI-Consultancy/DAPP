@@ -201,14 +201,17 @@ pip install -r requirements.txt
 pytest
 ```
 
+Pytest also runs [`tests/semantic_release_pre1.test.cjs`](tests/semantic_release_pre1.test.cjs) through Node, so a local `node` binary is required for the pre-1.0 release-plugin checks.
+
 `MEMORY_BACKEND=memory` keeps unit tests in-process. Live pgvector coverage runs when `DAPP_TEST_DATABASE_URL` points at a throwaway `dapp` database (`pgvector/pgvector:1.0.0-pg15`). Do not point that variable at a durable memories volume — the live tests recreate schema and delete rows.
 
 GitHub Actions:
 
 | Workflow | Trigger | What it does |
 |----------|---------|----------------|
-| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest (including live pgvector); compose config validate; **on merge** publish `:staging` (+ `sha-*`) to GHCR |
-| [Release](.github/workflows/release.yml) | **Manual** only | Pytest (including live pgvector) → semantic-release → publish GHCR `:production` / `:latest` / `:vX.Y.Z` / `:X.Y.Z` |
+| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest (including live pgvector and the pre-1.0 release plugin); compose config validate; Docusaurus `website` build; **on merge** publish `:staging` (+ `sha-*`) to GHCR |
+| [Docs](.github/workflows/docs.yml) | PR + push to `main` | Docusaurus build; **on merge** publish GitHub Pages |
+| [Release](.github/workflows/release.yml) | **Manual** only | Pytest (including live pgvector) → leftover `v1+` tag guard → semantic-release → publish GHCR `:production` / `:latest` / `:vX.Y.Z` / `:X.Y.Z` |
 
 Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
@@ -231,7 +234,7 @@ curl -fsS http://localhost:8000/readyz
 
 ### Production checklist (before cutting a release)
 
-1. CI green on `main` (pytest + compose validate + staging publish).
+1. CI green on `main` (pytest + compose validate + Docusaurus build + staging publish).
 2. GHCR package `dapp` linked to this repository so Actions can push.
 3. Run **Actions → Release (production) → Run workflow** (use Conventional Commits: `feat:` / `fix:`). The production line is pre-1.0 (`0.x`). The first 0.x Release publishes **`v0.1.0`**.
 4. Confirm GHCR tags `vX.Y.Z`, `X.Y.Z`, `production`, and `latest`.
