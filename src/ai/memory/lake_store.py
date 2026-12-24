@@ -112,13 +112,42 @@ class InMemoryMemoryStore:
                     continue
                 entry = dict(value)
                 staged = self._staging.get(row_id) or {}
+                entry.setdefault("title", staged.get("title"))
                 entry.setdefault("category", staged.get("category"))
                 entry.setdefault("taxonomy", staged.get("taxonomy"))
+                entry.setdefault("created_at", staged.get("created_at"))
+                entry.setdefault("updated_at", staged.get("updated_at"))
+                entry.setdefault(
+                    "ontology_concepts", staged.get("ontology_concepts") or []
+                )
                 rows.append(entry)
         rows.sort(key=lambda r: str(r.get("id") or ""))
         if limit is not None:
             rows = rows[: max(0, int(limit))]
         return rows
+
+    def list_for_map(
+        self, *, taxonomy: str | None = None, limit: int | None = None
+    ) -> list[dict[str, Any]]:
+        rows = self.list_embeddings("agent_memories")
+        if taxonomy:
+            rows = [row for row in rows if row.get("taxonomy") == taxonomy]
+        rows.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+        if limit is not None:
+            rows = rows[: max(0, int(limit))]
+        return rows
+
+    def neighbor_search(
+        self, memory_id: str, vector: list[float], limit: int
+    ) -> list[dict[str, Any]]:
+        from src.ai.search.cosine import cosine_rank
+
+        rows = [
+            row
+            for row in self.list_embeddings("agent_memories")
+            if str(row.get("id") or "") != str(memory_id)
+        ]
+        return cosine_rank(vector, rows, limit=max(1, int(limit)))
 
     def put_fact(self, row: dict[str, Any]) -> dict[str, Any]:
         fact_id = str(row.get("id") or uuid.uuid4())

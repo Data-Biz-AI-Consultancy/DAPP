@@ -2,21 +2,22 @@
 
 ## Product positioning
 
-**DAPP** is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain: files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the planned human window over the same authenticated API. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
+**DAPP** is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain: files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the human window over the same authenticated API. Face v0 ships Knowledge Explorer at `/face`. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
 
 **DAPP (Data App)** is the product name. Derp Face is the branding idea; the mascot is **DAPP Face**. Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Positioning claims: [`docs/USP.md`](docs/USP.md). Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). When positioning changes, keep ICP, USP, README, skills, and the public docs in sync.
 
-Shipped today: pgvector memories with required CoALA `taxonomy`, authenticated HTTP API, 100% private lake with DuckDB processing, and MotherDuck `/run/*` as an optional warehouse attach.
+Shipped today: pgvector memories with required CoALA `taxonomy`, ontology vocabulary (`/ontology/*`), authenticated HTTP API, DAPP Face Knowledge Explorer (`/face`), 100% private lake with DuckDB processing, and MotherDuck `/run/*` as an optional warehouse attach.
 
 Callers: Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach with authenticated HTTP and `DAPP_API_KEY`. MCP remains planned.
 
+Ontology is shipped: operator RDF/OWL vocabulary on `hermes/{instance}/ontology/`, authenticated `/ontology/*`, optional memory `ontology_concepts`, and explicit lake-table mappings. See [dapp-ontology](.agents/skills/dapp-ontology/SKILL.md) and [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md). CoALA `taxonomy`, hierarchical taxonomy, and ontology stay separate organizers.
+
 **Planned (do not implement unless asked; do not document as live):**
 - Hierarchical taxonomy (domains, topics, tags) organizing memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`).
-- Ontology support.
 - MCP. Product roadmap lists MCP as planned. Current code still has MCP retired — no `/mcp`. See [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
 - Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
 - Deeper data warehouse control plane (TBD). MotherDuck `/run/*` is the shipped optional DWH attach.
-- DAPP Face, the human window over the same authenticated API.
+- Remaining DAPP Face screens beyond Knowledge Explorer (ingest, skills, soul, state, lake, analytics).
 
 ML under `src/ml/` remains retired and is not a key feature. See [dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md).
 
@@ -32,20 +33,20 @@ ML under `src/ml/` remains retired and is not a key feature. See [dapp-ml-pipeli
   - Synchronize code, documentation, and skill definitions within the same change/PR.
 
 ### 2. Architectural Boundary (Mandatory)
-- **DAPP owns**: private data lake (SeaweedFS locally / R2 or S3), dedicated pgvector memories Postgres (`dapp-db`), MotherDuck control plane (OLAP), file-based agent skills on the lake (`SKILLS_BACKEND=s3` default), Hermes lake planes under `hermes/{instance}/` (config/state/skills/backups), and the public HTTP API for those planes.
+- **DAPP owns**: private data lake (SeaweedFS locally / R2 or S3), dedicated pgvector memories Postgres (`dapp-db`), MotherDuck control plane (OLAP), file-based agent skills on the lake (`SKILLS_BACKEND=s3` default), Hermes lake planes under `hermes/{instance}/` (config/state/skills/ontology/backups), and the public HTTP API for those planes.
 - **Routing rules (locked)**:
   - Default analytics / CRM sync → MotherDuck via `/run/*`
   - PII / sensitive tabular → lake `raw/` → promote to `warehouse/`
   - Hermes memories + similarity search → dedicated pgvector Postgres only (`MEMORY_BACKEND=postgres`, `DATABASE_URL`)
-  - Hermes skills / state / soul / backups → lake `hermes/{instance}/…` only (not MotherDuck, not ops Postgres)
-  - No lake↔MotherDuck “backup” plane; clone via per-plane AI exports (`/memory/export`, `/state/export`, `/skills/download`, `/config/soul`) and park archives on `POST|GET /backup`
+  - Hermes skills / state / soul / ontology / backups → lake `hermes/{instance}/…` only (not MotherDuck, not ops Postgres)
+  - No lake↔MotherDuck “backup” plane; clone via per-plane AI exports (`/memory/export`, `/ontology` + export + mappings, `/state/export`, `/skills/download`, `/config/soul`) and park archives on `POST|GET /backup`
 - **DAPP does not own**: n8n orchestration, CDB CRM UI/API product surface, or caller application workflows.
 - Other apps interact **only via authenticated HTTP** (`X-API-Key` or `Authorization: Bearer`). No shared DB credentials with callers.
-- OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
+- OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/ontology/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 - Do **not** modify caller or deployment repos from DAPP work unless the user explicitly asks.
 - Memory is HTTP-only (`/memory/*`) on pgvector. MCP is **planned** on the product roadmap and remains retired in current code — see [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
 - Hermes memories are pgvector-backed — fresh re-ingest; do not migrate historical DB rows. See [dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md).
-- Memory `category` is optional free-form. Memory `taxonomy` is required CoALA: `episodic` | `semantic` | `procedural` | `sensory`. **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer, plus ontology support.
+- Memory `category` is optional free-form. Memory `taxonomy` is required CoALA: `episodic` | `semantic` | `procedural` | `sensory`. Optional `ontology_concepts` tags memories. **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer.
 
 ### 3. Secrets & Local Environment Discipline (Mandatory)
 - The [`.env`](.env.example) file at the workspace root is **strictly for local development only** and must never be committed.
@@ -67,11 +68,12 @@ ML under `src/ml/` remains retired and is not a key feature. See [dapp-ml-pipeli
 Operational procedures and deep runbooks live as progressive skills:
 
 - **[dapp-data-plane](.agents/skills/dapp-data-plane/SKILL.md)**: Overall architecture, ownership boundary, ports (`8000`, `5432`), env contract overview, and pointers to sibling skills.
-- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: Dedicated pgvector memories (`dapp-db`), `/memory` ingest/search/export, HNSW cosine search, `DATABASE_URL`, fresh re-ingest policy, CoALA `taxonomy`.
-- **[dapp-lake-memory](.agents/skills/dapp-lake-memory/SKILL.md)**: Lake Hermes `/state` KV and `/config/soul`. Live memories are pgvector.
+- **[dapp-vector-memory](.agents/skills/dapp-vector-memory/SKILL.md)**: Dedicated pgvector memories (`dapp-db`), `/memory` ingest/search/export, HNSW cosine search, `DATABASE_URL`, fresh re-ingest policy, CoALA `taxonomy`, optional `ontology_concepts`.
+- **[dapp-ontology](.agents/skills/dapp-ontology/SKILL.md)**: Operator RDF/OWL vocabulary on lake `hermes/{instance}/ontology/`, `/ontology` upload/resolve/mappings, query grounding, `ONTOLOGY_BACKEND`.
+- **[dapp-lake-memory](.agents/skills/dapp-lake-memory/SKILL.md)**: Lake Hermes `/state` KV and `/config/soul`. Live memories are pgvector. Ontology vocabulary is a sibling Hermes plane — see dapp-ontology.
 - **[dapp-mcp](.agents/skills/dapp-mcp/SKILL.md)**: MCP is **planned** on the product roadmap and still **retired** in current code (no `/mcp`); skill kept as a restore checklist.
 - **[dapp-motherduck-olap](.agents/skills/dapp-motherduck-olap/SKILL.md)**: dlt OLAP pipelines, transform engine, `SOURCE_DATABASE_URL`, `/run/ingest` + `/run/transform` + `/run/offload` (MD → lake).
-- **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` or Bearer auth, `/healthz` vs `/readyz` (lake + pgvector), protected routes (`/memory`, `/run`, `/skills`, `/state`, `/config`, `/lake`, `/backup`), caller contract for n8n/CDB and other HTTP clients.
+- **[dapp-api-auth](.agents/skills/dapp-api-auth/SKILL.md)**: `X-API-Key` or Bearer auth, `/healthz` vs `/readyz` (lake + pgvector), protected routes (`/memory`, `/ontology`, `/run`, `/skills`, `/state`, `/config`, `/lake`, `/backup`), caller contract for n8n/CDB and other HTTP clients.
 - **[dapp-skills](.agents/skills/dapp-skills/SKILL.md)**: File-based agent skills on lake `hermes/{instance}/skills/` (`SKILLS_BACKEND=s3` default) or local volume fallback, authenticated `/skills` CRUD + search/reindex.
 - **[dapp-private-lake](.agents/skills/dapp-private-lake/SKILL.md)**: Private lake zones (`warehouse/` / Hermes / `raw/`), `LAKE_S3_*`, `/lake` surface, DuckDB query; park uploads (`POST|GET /backup`) are OpenAPI **AI**.
 - **[dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md)**: ML under `src/ml/` is **retired** (no active use case; not a key feature); skill kept as a restore checklist.

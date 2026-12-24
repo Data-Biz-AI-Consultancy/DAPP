@@ -120,6 +120,7 @@ def test_ensure_schema_applies_ddl_and_caches(fake_engine):
         assert " ".join(statement.split()) in fake_engine.calls
     assert "DROP CONSTRAINT IF EXISTS agent_memories_category_check" in blob
     assert "ADD COLUMN IF NOT EXISTS taxonomy" in blob
+    assert "ADD COLUMN IF NOT EXISTS ontology_concepts" in blob
     fake_engine.calls.clear()
     bootstrap.ensure_schema()
     assert fake_engine.calls == []

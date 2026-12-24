@@ -6,7 +6,7 @@ title: Design
 
 ![DAPP Face](/img/dapp-face.svg)
 
-**DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the planned human window over the same authenticated API. The mascot is shipped. The Face UI is planned, not live.
+**DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the human window over the same authenticated API. The mascot is shipped. Face v0 Knowledge Explorer is live at `/face`.
 
 Derp Face is the branding idea because DAPP sounds like that. The drawings here are original DAPP Face marks.
 
@@ -117,7 +117,7 @@ UI notes:
 **Do**
 
 - Make the landing page playful: mascot, thick borders, sketch cards, one-liner copy.
-- Lead the landing with a primary row of private brain, private lake, and private analytics, then the 60-second loop. Put DAPP Face (planned) and managed analytics in a smaller secondary row. Keep the Face gallery below those cards.
+- Lead the landing with a primary row of private brain, private lake, and private analytics, then the 60-second loop. Put DAPP Face and managed analytics in a smaller secondary row. Keep the Face gallery below those cards.
 - Product pages lead with the outcome. Keep API and operator docs readable; procedures, tables, and env names belong there.
 - Keep getting started a short path: compose up, then one authenticated memory or lake call.
 - Keep agent skills as runbooks. Skills document how to operate DAPP.
@@ -130,12 +130,12 @@ UI notes:
 - Recolor the mascot, add gradients, or restyle the marks as generic SaaS illustration.
 - Swap the navbar, favicon, or default face for a variant.
 - Put dramatic mascot art in the middle of operator steps or API tables.
-- Document DAPP Face the UI as live. The mascot is shipped; the frontend is planned.
+- Document remaining Face screens as live. Knowledge Explorer is shipped; ingest, skills, lake, and the other Face pages stay planned.
 
 ## Next
 
 - [Intro](./intro.md) — private brain for any AI
 - [ICP](./icp.md) — who DAPP is for
 - [USP](./usp.md) — why DAPP wins
-- [Roadmap](./roadmap.md) — planned DAPP Face UI
+- [Roadmap](./roadmap.md) — remaining Face screens
 - [Operators](./operators.md) — image pins and deploy notes

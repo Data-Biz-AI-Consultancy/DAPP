@@ -99,6 +99,7 @@ def test_live_init_and_bootstrap(live_pg):
     assert columns["title"] == "NO"
     assert columns["taxonomy"] == "NO"
     assert columns["embedding"] == "NO"
+    assert "ontology_concepts" in columns
 
 
 def test_live_store_ingest_search_export(live_pg, monkeypatch):
@@ -155,3 +156,47 @@ def test_live_store_ingest_search_export(live_pg, monkeypatch):
     assert result["embedded"] == 1
     listed = store.list_staging()
     assert {row["taxonomy"] for row in listed} == {"semantic", "episodic"}
+
+
+def test_live_knowledge_map_and_neighbors(live_pg, monkeypatch):
+    first = str(uuid4())
+    second = str(uuid4())
+    store = get_memory_store()
+    store.put_staging(
+        {
+            "id": first,
+            "title": "Acme buyer",
+            "content": "Acme buys annually",
+            "category": "sales",
+            "taxonomy": "semantic",
+            "ontology_concepts": ["Customer"],
+            "metadata": {},
+            "ingested_by": "ricc",
+            "ingested_by_name": "Ricc",
+            "embedding": _vector(0),
+        }
+    )
+    store.put_staging(
+        {
+            "id": second,
+            "title": "Acme renewal",
+            "content": "Acme renews in March",
+            "category": "sales",
+            "taxonomy": "semantic",
+            "ontology_concepts": ["Customer"],
+            "metadata": {},
+            "ingested_by": "ricc",
+            "ingested_by_name": "Ricc",
+            "embedding": _vector(0),
+        }
+    )
+    from src.ai.memory.explore import knowledge_map, memory_neighbors
+
+    payload = knowledge_map()
+    assert payload["memory_count"] == 2
+    assert "embedding" not in str(payload)
+    related = memory_neighbors(first)
+    neighbor_ids = {item["id"] for item in related["neighbors"]}
+    assert second in neighbor_ids
+    mapped = store.list_for_map()
+    assert {row["id"] for row in mapped} == {first, second}

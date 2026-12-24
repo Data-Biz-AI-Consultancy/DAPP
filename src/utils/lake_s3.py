@@ -17,13 +17,13 @@ logger = logging.getLogger(__name__)
 # Object-layout prefixes (s3://$LAKE_S3_BUCKET/...)
 # Zones: warehouse/ | hermes/{instance_id}/… | raw/
 # Live skills are a Hermes subset: hermes/{instance}/skills/ — not a top-level skills/ zone.
-# Other Hermes planes: config/, state/, memories/, backups/.
+# Other Hermes planes: config/, state/, ontology/, memories/, backups/.
 PREFIX_WAREHOUSE = "warehouse/"
 PREFIX_HERMES = "hermes/"
 PREFIX_RAW = "raw/"
 # Live Hermes subsets + park-only backup uploads.
 HERMES_KINDS = frozenset(
-    {"backups", "memories", "skills", "config", "state"}
+    {"backups", "memories", "skills", "config", "state", "ontology"}
 )
 DEFAULT_HERMES_INSTANCE_ID = "default"
 
