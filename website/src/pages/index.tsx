@@ -63,9 +63,9 @@ const CARDS: Card[] = [
     cta: 'Roadmap',
   },
   {
-    title: 'Optional MotherDuck',
+    title: 'Optional warehouse attach',
     status: 'Shipped',
-    body: 'Plug in managed warehouse scale when a job needs it. Results come home to the lake.',
+    body: 'Day-to-day work stays on the lake plus DuckDB. Bring your warehouse when a job needs managed scale. Results come home to the lake.',
     to: '/docs/features/motherduck',
     cta: 'Optional warehouse',
   },
@@ -109,8 +109,8 @@ function HomepageHeader() {
               <span>Planned</span>
             </li>
             <li>
-              <strong>MotherDuck</strong>
-              <span>Optional attach</span>
+              <strong>Warehouse attach</strong>
+              <span>Optional</span>
             </li>
           </ul>
           <div className="dapp-hero__actions">
@@ -144,7 +144,7 @@ function FeatureCards() {
         <Heading as="h2">Killer features</Heading>
         <p className={styles.lead}>
           The private brain is the product. The lake is what makes it useful.
-          Face stays planned. MotherDuck is an optional warehouse attach.
+          Face stays planned. A warehouse attach is optional.
         </p>
         <div className={`row ${styles.cards}`}>
           {CARDS.map((card) => (
