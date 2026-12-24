@@ -1,8 +1,27 @@
-.cards {
-  margin-top: 0.5rem;
+.leadGrid,
+.secondaryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.secondaryGrid {
+  gap: 1rem;
 }
 
 .lead {
   max-width: 42rem;
   margin-bottom: 1.5rem;
+}
+
+.secondaryLead {
+  max-width: 42rem;
+  margin-bottom: 1rem;
+}
+
+@media screen and (max-width: 996px) {
+  .leadGrid,
+  .secondaryGrid {
+    grid-template-columns: 1fr;
+  }
 }

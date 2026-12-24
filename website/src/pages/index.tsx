@@ -38,7 +38,7 @@ const LOOP: {step: string; title: string; body: string}[] = [
   },
 ];
 
-const CARDS: Card[] = [
+const KILLER: Card[] = [
   {
     title: 'Private brain',
     status: 'Shipped',
@@ -55,6 +55,9 @@ const CARDS: Card[] = [
     to: '/docs/features/private-lake',
     cta: 'See the lake',
   },
+];
+
+const SECONDARY: Card[] = [
   {
     title: 'DAPP Face',
     status: 'Planned',
@@ -82,6 +85,36 @@ const FACES: {label: string; src: string}[] = [
   {label: 'Lol', src: '/img/dapp-face/lol.svg'},
 ];
 
+function FeatureCard({
+  card,
+  variant,
+}: {
+  card: Card;
+  variant: 'lead' | 'secondary';
+}) {
+  return (
+    <article
+      className={`dapp-card${
+        variant === 'lead' ? ' dapp-card--lead' : ' dapp-card--secondary'
+      }`}>
+      {card.kicker ? (
+        <span className="dapp-card__kicker">{card.kicker}</span>
+      ) : null}
+      <h3>
+        {card.title}
+        <span
+          className={`chip ${
+            card.status === 'Shipped' ? 'chip--shipped' : 'chip--planned'
+          }`}>
+          {card.status}
+        </span>
+      </h3>
+      <p>{card.body}</p>
+      <Link to={card.to}>{card.cta}</Link>
+    </article>
+  );
+}
+
 function HomepageHeader() {
   const heroSvg = useBaseUrl('/img/dapp-face.svg');
   const heroPng = useBaseUrl('/img/dapp-face.png');
@@ -103,14 +136,6 @@ function HomepageHeader() {
             <li>
               <strong>Private lake</strong>
               <span>Value multiplier</span>
-            </li>
-            <li>
-              <strong>DAPP Face</strong>
-              <span>Planned</span>
-            </li>
-            <li>
-              <strong>Managed analytics</strong>
-              <span>When you need scale</span>
             </li>
           </ul>
           <div className="dapp-hero__actions">
@@ -137,45 +162,42 @@ function HomepageHeader() {
   );
 }
 
-function FeatureCards() {
+function KillerFeatures() {
   return (
     <main className="dapp-cards">
       <div className="container">
         <Heading as="h2">Killer features</Heading>
         <p className={styles.lead}>
           The private brain is the product. The lake is what makes it useful.
-          Face stays planned. Managed analytics is optional, when you need
-          scale.
         </p>
-        <div className={`row ${styles.cards}`}>
-          {CARDS.map((card) => (
-            <div
-              key={card.title}
-              className="col col--6 margin-bottom--lg">
-              <article
-                className={`dapp-card${card.kicker ? ' dapp-card--lead' : ''}`}>
-                {card.kicker ? (
-                  <span className="dapp-card__kicker">{card.kicker}</span>
-                ) : null}
-                <h3>
-                  {card.title}
-                  <span
-                    className={`chip ${
-                      card.status === 'Shipped'
-                        ? 'chip--shipped'
-                        : 'chip--planned'
-                    }`}>
-                    {card.status}
-                  </span>
-                </h3>
-                <p>{card.body}</p>
-                <Link to={card.to}>{card.cta}</Link>
-              </article>
-            </div>
+        <div className={styles.leadGrid}>
+          {KILLER.map((card) => (
+            <FeatureCard key={card.title} card={card} variant="lead" />
           ))}
         </div>
       </div>
     </main>
+  );
+}
+
+function SecondaryFeatures() {
+  return (
+    <section className="dapp-secondary">
+      <div className="container">
+        <Heading as="h2" className="dapp-secondary__title">
+          Also
+        </Heading>
+        <p className={styles.secondaryLead}>
+          Face stays planned. HTTP is how you attach today. Managed analytics
+          is optional, when you need scale.
+        </p>
+        <div className={styles.secondaryGrid}>
+          {SECONDARY.map((card) => (
+            <FeatureCard key={card.title} card={card} variant="secondary" />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -234,8 +256,9 @@ export default function Home(): ReactNode {
   return (
     <Layout title="Private brain for any AI" description={ONE_LINER}>
       <HomepageHeader />
-      <FeatureCards />
+      <KillerFeatures />
       <LoopSection />
+      <SecondaryFeatures />
       <FaceGallery />
       <section className="dapp-close">
         <div className="container">
