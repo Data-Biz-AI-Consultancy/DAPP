@@ -1,6 +1,6 @@
 # Security
 
-DAPP is an open-source, privately hostable, headless data plane for AI and data workloads.
+DAPP is the private brain for any AI. Open source. Runs on your machine.
 
 Do not report vulnerabilities in public GitHub issues, pull requests, or discussions.
 

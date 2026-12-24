@@ -1,5 +1,7 @@
 # Source connectors
 
+DAPP is the private brain for any AI. Open source. Runs on your machine. Live memories go through `/memory` HTTP onto pgvector. These CLIs are ops landing helpers beside that brain, not the live memory store.
+
 CLI scripts for ops Postgres / Notion landing. MotherDuck analytics ingest
 stays under [`../../olap/data_ingestion/`](../../olap/data_ingestion/).
 

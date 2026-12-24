@@ -1,8 +1,10 @@
 # Contributing
 
-Thanks for helping with DAPP — the open-source, privately hostable, headless data plane for modern AI and data work.
+Thanks for helping with DAPP — the private brain for any AI, plus the private lake that brain can see. Open source. Runs on your machine. Other apps still talk to DAPP only over authenticated HTTP.
 
 Product docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/)
+
+Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Positioning claims: [`docs/USP.md`](docs/USP.md). Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). When product positioning changes, keep those files, this repo’s docs, skills, and the public docs site in sync.
 
 ## Setup
 
@@ -12,7 +14,7 @@ pip install -r requirements.txt
 pytest
 ```
 
-Optional live pgvector tests: set `DAPP_TEST_DATABASE_URL` to a throwaway database on `pgvector/pgvector:1.0.0-pg15`. CI always sets that URL.
+`pytest` invokes Node for the pre-1.0 semantic-release plugin tests. Optional live pgvector tests: set `DAPP_TEST_DATABASE_URL` to a throwaway database on `pgvector/pgvector:1.0.0-pg15`. CI always sets that URL. The CI workflow also builds the Docusaurus site under [`website/`](website/).
 
 `.env` is local-only. Never commit it, and never put real secrets in issues, pull requests, or logs.
 
@@ -26,4 +28,4 @@ Optional live pgvector tests: set `DAPP_TEST_DATABASE_URL` to a throwaway databa
 
 ## Architecture
 
-DAPP owns pgvector memories, the private lake, MotherDuck OLAP control plane, Hermes lake planes (skills/state/soul), and the authenticated HTTP API. Other apps call DAPP over HTTP with `DAPP_API_KEY`. See [`AGENTS.md`](AGENTS.md).
+DAPP owns the private brain (pgvector memories, skills, soul, state), the private lake, optional MotherDuck DWH attach, Hermes lake planes, and the authenticated HTTP API. Other apps call DAPP over HTTP with `DAPP_API_KEY`. See [`AGENTS.md`](AGENTS.md).

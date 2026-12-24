@@ -1,8 +1,10 @@
 # OLAP data ingestion (dlt → MotherDuck)
 
+DAPP is the private brain for any AI. Open source. Runs on your machine. MotherDuck is an optional DWH attach; the private default is lake + DuckDB. Offload (`POST /run/offload`) brings warehouse results home to the lake.
+
 All MotherDuck **ingest** scripts live here. n8n / callers trigger them via authenticated DAPP HTTP (`POST /run/ingest` with a `source` id), not by importing this package directly.
 
-**Shipped:** first-class MotherDuck ingest through `/run/ingest`. **Planned:** deeper warehouse control plane work stays TBD and is not added here until it ships.
+**Shipped:** optional MotherDuck ingest through `/run/ingest`. **Planned:** deeper warehouse control plane work stays TBD and is not added here until it ships.
 
 | Script | MotherDuck dataset / role |
 |--------|---------------------------|

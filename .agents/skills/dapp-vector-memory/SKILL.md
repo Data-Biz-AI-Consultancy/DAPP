@@ -9,6 +9,8 @@ description: >-
 
 # DAPP Vector Memory (pgvector)
 
+DAPP is the private brain for any AI. This runbook covers that brain’s pgvector memory store.
+
 Hermes **memories** are centralized in dedicated pgvector Postgres (`dapp-db`,
 database `dapp`, schema `memories`). Skills, durable `/state` KV, and `/config/soul`
 stay on the lake — see [dapp-lake-memory](../dapp-lake-memory/SKILL.md). Callers use

@@ -8,6 +8,8 @@ description: >-
 
 # DAPP Lake Hermes (state + soul)
 
+DAPP is the private brain for any AI. This runbook covers lake Hermes state and soul that the brain uses. Live memories stay on pgvector.
+
 `/state` and `/config/soul` stay on the private lake under `hermes/{HERMES_INSTANCE_ID}/`.
 Live `/memory` storage is centralized in pgvector
 ([dapp-vector-memory](../dapp-vector-memory/SKILL.md)).

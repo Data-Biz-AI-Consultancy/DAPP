@@ -2,17 +2,21 @@
 
 ## Product positioning
 
-**DAPP (Data App)** is the one-stop shop for modern AI and data needs: open source, privately hostable, and headless. Derp Face is the branding idea; the mascot is **DAPP Face**. Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/).
+**DAPP** is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain: files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the planned human window over the same authenticated API. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
 
-Shipped today: pgvector memories with required CoALA `taxonomy`, authenticated HTTP API, 100% private lake with DuckDB processing, and MotherDuck OLAP via `/run/*`.
+**DAPP (Data App)** is the product name. Derp Face is the branding idea; the mascot is **DAPP Face**. Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Positioning claims: [`docs/USP.md`](docs/USP.md). Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). When positioning changes, keep ICP, USP, README, skills, and the public docs in sync.
+
+Shipped today: pgvector memories with required CoALA `taxonomy`, authenticated HTTP API, 100% private lake with DuckDB processing, and MotherDuck `/run/*` as an optional warehouse attach.
+
+Callers: Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach with authenticated HTTP and `DAPP_API_KEY`. MCP remains planned.
 
 **Planned (do not implement unless asked; do not document as live):**
 - Hierarchical taxonomy (domains, topics, tags) organizing memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`).
 - Ontology support.
 - MCP. Product roadmap lists MCP as planned. Current code still has MCP retired — no `/mcp`. See [dapp-mcp](.agents/skills/dapp-mcp/SKILL.md).
 - Artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
-- Deeper data warehouse control plane (TBD). MotherDuck `/run/*` is the shipped OLAP surface.
-- DAPP Face, a simple frontend over the same authenticated API.
+- Deeper data warehouse control plane (TBD). MotherDuck `/run/*` is the shipped optional DWH attach.
+- DAPP Face, the human window over the same authenticated API.
 
 ML under `src/ml/` remains retired and is not a key feature. See [dapp-ml-pipeline](.agents/skills/dapp-ml-pipeline/SKILL.md).
 
@@ -54,7 +58,7 @@ ML under `src/ml/` remains retired and is not a key feature. See [dapp-ml-pipeli
 - Ensure all files end with **exactly one single trailing newline**.
 - Run `pytest` (or the project’s documented test command) before finalizing substantive changes. CI pytest also runs live pgvector tests against `DAPP_TEST_DATABASE_URL`.
 - Keep Docker definitions at the repo root (`Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml`); update [`.github/workflows/ci.yml`](.github/workflows/ci.yml) when compose/Dockerfile contracts change.
-- DAPP CI publishes GHCR images only. Staging tags publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release → GHCR). Operators deploy a pinned `vX.Y.Z` image. Do not auto-release on push.
+- DAPP CI publishes GHCR images only. Staging tags publish on merge to `main`; production tags only via manual [Release](.github/workflows/release.yml) (semantic-release → GHCR). Production versions stay on the pre-1.0 `0.x` line (first 0.x release: `v0.1.0`). Operators deploy a pinned `vX.Y.Z` image. Do not auto-release on push.
 
 ---
 

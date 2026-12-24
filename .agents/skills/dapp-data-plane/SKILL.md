@@ -9,9 +9,9 @@ description: >-
 
 # DAPP Data Plane (Overview)
 
-DAPP (Data App) is the privately hostable, headless data plane; DAPP Face is the mascot. Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
+DAPP is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain. MotherDuck is an optional DWH attach. DAPP Face is the mascot; the Face UI is planned. Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
 
-Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/).
+Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). Positioning: [docs/ICP.md](../../../docs/ICP.md), [docs/USP.md](../../../docs/USP.md). Brand system: [docs/DESIGN.md](../../../docs/DESIGN.md).
 
 ## Ownership / routing (locked)
 
@@ -29,7 +29,7 @@ There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (
 1. **Private data lake** — SeaweedFS (local) / R2 or S3 (`LAKE_S3_*`): `warehouse/`, Hermes zone, landing `raw/`. See [dapp-private-lake](../dapp-private-lake/SKILL.md).
 2. **pgvector memories** — dedicated `dapp-db` (`MEMORY_BACKEND=postgres`). `/memory` ingest/search/export. See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
 3. **Hermes lake planes** — `config/`, `state/`, `skills/`, `backups/` under `hermes/{instance}/`. See [dapp-lake-memory](../dapp-lake-memory/SKILL.md).
-4. **MotherDuck control plane** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/). See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
+4. **MotherDuck (optional DWH attach)** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/). Private default is lake + DuckDB. See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
 5. **Agent skills** — lake `hermes/{instance}/skills/{name}/` (`SKILLS_BACKEND=s3` default) or local volume fallback (`SKILLS_ROOT` / `dapp_skills`). See [dapp-skills](../dapp-skills/SKILL.md).
 6. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`). Route `summary`/`description` are agent-oriented (auth, ownership, when-to-use). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
 7. **MCP** — planned on the product roadmap; still retired in current code (no `/mcp`). See [dapp-mcp](../dapp-mcp/SKILL.md).
@@ -38,7 +38,7 @@ There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (
 ## Shipped vs planned
 
 - **Shipped memories:** pgvector `/memory/ingest|search|export`; required CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`); optional free-form `category`.
-- **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; ontology; MCP; lake artifacts; deeper warehouse control plane; DAPP Face UI over the same authenticated API.
+- **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; ontology; MCP; lake artifacts; deeper warehouse control plane; DAPP Face, the human window over the same authenticated API.
 - Do not invent `/mcp` or artifact endpoints. Current HTTP remains the shipped `/memory`, `/skills`, `/state`, `/config`, `/lake`, `/run`, `/backup` surfaces.
 
 ## What DAPP does not own
@@ -66,8 +66,8 @@ Local and production compose attach to external **`jager_network`**. Create once
 
 ### Release / GHCR
 
-- **Staging** (merge to `main`): [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) → pytest (in-process + live pgvector) → `ghcr.io/.../dapp:staging`.
-- **Production** (manual): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → pytest (in-process + live pgvector) → semantic-release → GHCR `:vX.Y.Z` / `:X.Y.Z` / `:production` / `:latest`. DAPP publishes only; operators deploy the pinned image.
+- **Staging** (merge to `main`): [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) → pytest (in-process + live pgvector + Node pre-1.0 release-plugin tests) → compose validate → Docusaurus `website` build → `ghcr.io/.../dapp:staging`.
+- **Production** (manual): [`.github/workflows/release.yml`](../../../.github/workflows/release.yml) → pytest (in-process + live pgvector + Node pre-1.0 release-plugin tests) → leftover `v1+` git tag guard → semantic-release → GHCR `:vX.Y.Z` / `:X.Y.Z` / `:production` / `:latest`. Production versions stay on the pre-1.0 `0.x` line; the first 0.x Release is `v0.1.0`. Last-release detection uses git tags matching `vX.Y.Z` ([`.releaserc.json`](../../../.releaserc.json), [`.github/semantic-release-pre1.cjs`](../../../.github/semantic-release-pre1.cjs)), not `pyproject.toml` or GHCR. DAPP publishes only; operators deploy the pinned image.
 - Runtime compose artifact: [`docker-compose.production.yml`](../../../docker-compose.production.yml) (`ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}`).
 - Production secret **names**: `DAPP_API_KEY`, `POSTGRES_PASSWORD`, `MOTHERDUCK_TOKEN`, `LAKE_S3_ACCESS_KEY`, `LAKE_S3_SECRET_KEY`. See [`.env.production.example`](../../../.env.production.example).
 - Health: `/healthz` (liveness), `/readyz` (lake `LAKE_S3_*` + pgvector memories).

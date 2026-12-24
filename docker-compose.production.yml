@@ -5,7 +5,7 @@
 # already has the variables.
 #
 # Manual:
-#   export DAPP_IMAGE_TAG=v1.4.0 DAPP_API_KEY=... MOTHERDUCK_TOKEN=... ...
+#   export DAPP_IMAGE_TAG=v0.1.0 DAPP_API_KEY=... MOTHERDUCK_TOKEN=... ...
 #   docker network create jager_network || true
 #   docker compose -f docker-compose.production.yml -p dapp pull
 #   docker compose -f docker-compose.production.yml -p dapp up -d

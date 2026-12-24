@@ -40,6 +40,11 @@ jobs:
             pyproject.toml
           python-version: "3.11"
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - name: Install + pytest
         env:
           PYTHONPATH: .
@@ -69,6 +74,18 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: true
+
+      - name: Guard pre-1.0 git tags
+        run: |
+          git fetch --tags --force
+          leftover="$(git tag -l 'v1.*' 'v[2-9].*' 'v[1-9][0-9]*.*')"
+          if [ -n "$leftover" ]; then
+            echo "Refusing to release: leftover 1.x+ git tags would keep last-release detection on the old line."
+            echo "$leftover"
+            echo "semantic-release last-release detection uses git tags matching vX.Y.Z, not pyproject.toml or GHCR."
+            exit 1
+          fi
+          echo "No v1+ git tags. Next production version is resolved on the 0.x line (first release: 0.1.0)."
 
       - name: Semantic Release
         id: semantic

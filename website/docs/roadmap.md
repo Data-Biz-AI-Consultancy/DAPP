@@ -1,30 +1,44 @@
 ---
-sidebar_position: 6
+sidebar_position: 5
 title: Roadmap
 ---
 
 # Roadmap
 
-Shipped work is the current HTTP control plane. Items below are **planned** unless marked otherwise.
+DAPP is the private brain for any AI. Open source. Runs on your machine.
+
+What you can use today is shipped. Planned work is labeled NOW, NEXT, or LATER. Planned items are not live.
 
 ## Shipped today
 
-- Authenticated HTTP API for memories, skills, state, soul, backups, lake, and MotherDuck `/run/*`
-- pgvector memories with required CoALA `taxonomy` (`episodic` \| `semantic` \| `procedural` \| `sensory`)
-- Private lake (SeaweedFS / R2 / S3) and DuckDB query
-- GHCR image publish; operators deploy
+- Private brain: pgvector memories with required CoALA `taxonomy` (`episodic`, `semantic`, `procedural`, `sensory`), plus skills, soul, and state
+- Private lake: SeaweedFS, R2, or S3, with DuckDB query
+- Authenticated HTTP attach for memories, skills, state, soul, backups, lake, and optional MotherDuck `/run/*`
+- GHCR image publish; operators deploy a pinned tag
 
-## Planned
+See [getting started](./getting-started.md) to run the shipped stack.
 
-| Item | Status | Notes |
-|------|--------|--------|
-| Hierarchical taxonomy | Planned | Domains, topics, and tags for memories and artifacts. Distinct from the current CoALA `taxonomy` field. |
-| Ontology | Planned | Ontology support on memories / knowledge planes. |
-| MCP | Planned | Currently retired. HTTP `/memory/*` remains the live memory API. |
-| Artifacts | Planned | Inspired by [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts); store on the private lake. |
-| DAPP Face UI | Planned | Product UI. DAPP Face is also the mascot brand today. |
-| Deeper DWH control plane | TBD | Beyond `/run/ingest`, `/run/transform`, and `/run/offload`. |
+## NOW
 
-MCP is **planned** for the product and currently retired in code. ML routes under `src/ml/` remain retired and are not on this roadmap unless a product decision reopens them.
+No planned item is in active implementation. The current product is the shipped brain, lake, and HTTP attach.
 
-See [intro](./intro.md) and [architecture](./architecture.md).
+## NEXT
+
+These are the next planned ships. They are not live.
+
+- **Ontology** — planned support so the brain can use a shared model of what things mean.
+- **Artifacts** — planned working files on the private lake, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts). There is no artifacts API yet.
+
+## LATER
+
+These stay planned. They are not live.
+
+- **Hierarchical taxonomy** — domains, topics, and tags for memories and artifacts. This is a separate organizer from the shipped CoALA `taxonomy` field.
+- **MCP attach** — currently retired. Memory stays HTTP-only. A future MCP surface would reuse `DAPP_API_KEY`.
+- **DAPP Face UI** — the human window over the same authenticated API. The mascot is shipped; the frontend is planned.
+- **Analytics recipes** — richer lake processing so the brain can work more of what lands. Shipped today: object I/O plus DuckDB over tabular files.
+- **Deeper DWH control plane** — beyond `/run/ingest`, `/run/transform`, and `/run/offload`. MotherDuck `/run/*` is the shipped optional attach.
+
+ML routes remain retired and are not on this roadmap unless a product decision reopens them.
+
+See [intro](./intro.md), [who it is for](./icp.md), [why DAPP](./usp.md), and [changelog](./changelog.md).

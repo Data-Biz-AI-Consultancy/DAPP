@@ -4,7 +4,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'DAPP (Data App)',
-  tagline: 'One-stop shop for modern AI and data. DAPP Face says hi.',
+  tagline: 'DAPP is the private brain for any AI. Open source. Runs on your machine.',
   favicon: 'img/favicon.svg',
 
   future: {
@@ -86,6 +86,11 @@ const config: Config = {
           label: 'Docs',
         },
         {
+          to: '/docs/getting-started',
+          label: 'Get started',
+          position: 'left',
+        },
+        {
           href: 'https://github.com/Data-Biz-AI-Consultancy/DAPP',
           label: 'GitHub',
           position: 'right',
@@ -96,18 +101,21 @@ const config: Config = {
       style: 'dark',
       links: [
         {
-          title: 'Docs',
+          title: 'Product',
           items: [
             {label: 'Intro', to: '/docs/intro'},
+            {label: 'Who it is for', to: '/docs/icp'},
+            {label: 'Why DAPP', to: '/docs/usp'},
             {label: 'Getting started', to: '/docs/getting-started'},
-            {label: 'API overview', to: '/docs/api'},
+            {label: 'Roadmap', to: '/docs/roadmap'},
+            {label: 'Changelog', to: '/docs/changelog'},
           ],
         },
         {
-          title: 'Product',
+          title: 'Technical',
           items: [
             {label: 'Architecture', to: '/docs/architecture'},
-            {label: 'Roadmap', to: '/docs/roadmap'},
+            {label: 'API overview', to: '/docs/api'},
             {label: 'Operators', to: '/docs/operators'},
             {label: 'Design', to: '/docs/design'},
           ],

@@ -9,7 +9,9 @@ description: >-
 
 # DAPP Private Data Lake
 
-Privately owned object lake beside MotherDuck for sensitive tabular data, Hermes agent support (skills / state / soul / backups), and schema-free landing files. Callers use HTTP + `DAPP_API_KEY` only — no raw S3 credentials to Hermes, n8n, or CDB.
+DAPP is the private brain for any AI. The private lake is the value multiplier: files, tables, skills, and later artifacts the brain can see. The private default for query is lake + DuckDB. MotherDuck is an optional DWH attach.
+
+Privately owned object lake for sensitive tabular data, Hermes agent support (skills / state / soul / backups), and schema-free landing files. Callers use HTTP + `DAPP_API_KEY` only — no raw S3 credentials to Hermes, n8n, or CDB.
 
 **Shipped:** 100% private lake, DuckDB-powered `/lake/query`, and local structured/unstructured processing. **Planned:** artifacts on the lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)). Do not add artifact routes until they ship; live memories stay on pgvector (`POST /memory/ingest`).
 
@@ -142,8 +144,8 @@ Park-only uploads are on `/backup` (OpenAPI **AI**, not Lake). Object keys stay 
 
 ## MotherDuck + Iceberg (Zone 1)
 
-- MotherDuck stays the managed OLAP compute/control plane for existing [`/run/*`](../dapp-motherduck-olap/SKILL.md) pipelines (`src/olap/`).
-- **Offload** (`POST /run/offload`) copies MotherDuck tables into the lake landing zone `raw/olap-offload/{ts}/` (Parquet/JSONL). This is **not** Hermes park-upload (`POST /backup`) and **not** ops-Postgres reverse ETL.
+- MotherDuck is an optional DWH attach for existing [`/run/*`](../dapp-motherduck-olap/SKILL.md) pipelines (`src/olap/`). Private default remains lake + DuckDB.
+- **Offload** (`POST /run/offload`) copies MotherDuck tables into the lake landing zone `raw/olap-offload/{ts}/` (Parquet/JSONL), bringing warehouse results home to the lake. This is **not** Hermes park-upload (`POST /backup`) and **not** ops-Postgres reverse ETL.
 - Iceberg on `warehouse/` is the **owned storage extension** for private/portable tables.
 - **Locked bridge:** DAPP-mediated DuckDB (httpfs / optional iceberg extension) on `/lake/query`. Native MotherDuck Iceberg attach is a later option, not required for Phase 1.
 - Object store: **SeaweedFS** in local/production compose (`dapp-seaweed`, volume `dapp_seaweed_data`, endpoint `http://dapp-seaweed:9000`). Swap to Cloudflare R2 / AWS S3 by changing `LAKE_S3_*` only. App stays generic S3 (path-style boto3).

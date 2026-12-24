@@ -4,55 +4,46 @@ title: Private lake
 
 # Private lake
 
-The private lake is SeaweedFS in local/production compose, or Cloudflare R2 / AWS S3 via `LAKE_S3_*`. Callers never receive raw S3 credentials.
+The lake is what the brain can see. Drop a file you own. Query it on your machine.
 
-`/readyz` requires `LAKE_S3_*`. Lake routes return `503` when the store is missing or unreachable. The API process does not crash if the lake is down at boot.
+A brain that only stores sentences can recall. A brain that can open this lake can work on your actual stuff: files, tables, skills, soul, and state. Artifacts come later.
 
-## Zones
+Private default analytics is DuckDB over this lake. MotherDuck is optional. Offload brings warehouse results home so the brain can see them.
 
-| Zone | Prefix | Role |
-|------|--------|------|
-| Iceberg warehouse | `warehouse/` | Open tabular warehouse. Query via DAPP-mediated DuckDB on `POST /lake/query`. |
-| Hermes | `hermes/{instance_id}/…` | `config/`, `state/`, `skills/`, park-only `backups/{ts}/` (legacy park `memories/{ts}/`) |
-| Landing | `raw/` | Schema-free sensitive blobs, including OLAP offload under `raw/olap-offload/{ts}/` |
+## What you can do today
 
-Skills are a Hermes subset, not a top-level lake zone. Default instance id: `HERMES_INSTANCE_ID=default`.
+Put landing objects, list them, download them, and run read-only DuckDB SQL. Local compose also serves a DuckDB UI at `http://localhost:4213`.
 
-## Shipped: HTTP `/lake`
+Callers never receive raw S3 credentials. SeaweedFS runs in compose; R2 or S3 works when you point `LAKE_S3_*` at a store you control.
+
+Shipped lake routes:
 
 | Method | Path | Role |
 |--------|------|------|
 | `GET` | `/lake/health` | S3 / Lakekeeper readiness |
 | `PUT` | `/lake/objects` | Landing put under `raw/` |
 | `POST` | `/lake/objects/json` | Small JSON put |
-| `GET` | `/lake/objects` | List under `raw/` (+ optional `prefix`) |
+| `GET` | `/lake/objects` | List under `raw/` |
 | `GET` | `/lake/objects/{key}` | Download landing object |
 | `POST` | `/lake/query` | Read-only DuckDB SQL (`SELECT`/`WITH`) |
 
 `POST /lake/query` body: `sql`, optional `max_rows` (default 500, max 5000).
 
-## Shipped: local DuckDB UI
+Lake zones:
 
-Local compose only: open `http://localhost:4213` after `docker compose up`. Auth on that UI: **none** (local ops). Not included in production compose.
+| Zone | Prefix | Role |
+|------|--------|------|
+| Iceberg warehouse | `warehouse/` | Open tabular warehouse |
+| Hermes | `hermes/{instance_id}/…` | Skills, state, soul, park-only backups |
+| Landing | `raw/` | Schema-free sensitive blobs, including OLAP offload |
 
-## Shipped: Hermes skills, state, soul, backups
+Skills, state, soul, and backups are exposed as OpenAPI **AI**, not `/lake`. Live memories are pgvector. See [private brain](./memories.md).
 
-These stay on the lake under `hermes/{instance}/`, exposed as OpenAPI **AI** (not `/lake`):
+`/readyz` requires the lake. Lake routes return `503` when the store is missing or unreachable.
 
-| Surface | Lake path |
-|---------|-----------|
-| `/skills/*` | `hermes/{id}/skills/{name}/` (embeddings in `skills/_embeddings/`) |
-| `/state/*` | `hermes/{id}/state/{namespace}/{key}.json` |
-| `/config/soul` | `hermes/{id}/config/soul.json` |
-| `POST\|GET /backup` | Park-only under `hermes/{id}/backups/{ts}/` (legacy `vectordb` → `memories/{ts}/`) |
+## Planned
 
-Live memories are **not** lake files. They are pgvector. See [memories](./memories.md).
-
-MotherDuck → lake offload is `POST /run/offload` into `raw/olap-offload/{ts}/`. That is not Hermes park-upload.
-
-## Planned: artifacts on the lake
-
-**Planned.** Store artifacts on this lake. No artifacts API is shipped yet.
+Artifacts on this lake are planned. There is no artifacts API yet.
 
 ## Related
 

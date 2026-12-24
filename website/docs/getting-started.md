@@ -1,80 +1,74 @@
 ---
-sidebar_position: 2
+sidebar_position: 4
 title: Getting started
 ---
 
 # Getting started
 
-Local Docker Compose is the documented path. Docker files live at the repo root: `Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml`.
+Get the private brain running on your machine, then teach it one memory.
 
-## Prerequisites
+You need Docker, Docker Compose, and a clone of this repo. MotherDuck is optional. Skip it for this first loop.
 
-- Docker and Docker Compose
-- Copy `.env.example` to `.env` (local development only; never commit `.env`)
-- Set `DAPP_API_KEY`
-- `/readyz` needs `LAKE_S3_*` and `DATABASE_URL` (compose defaults point at `dapp-seaweed` and `dapp-db`)
-- OLAP Postgres → MotherDuck sync needs `SOURCE_DATABASE_URL` (no silent `@db` fallback)
-
-## Compose
+## Compose up
 
 ```bash
 cp .env.example .env
-# Set DAPP_API_KEY. For OLAP PG→MD sync, set SOURCE_DATABASE_URL.
+# Set DAPP_API_KEY in .env. Never commit .env.
 docker network create jager_network || true
 docker compose up -d --build
 ```
 
-Compose attaches `dapp-api`, `dapp-db`, and `dapp-seaweed` to the external Docker network `jager_network`. Create that network once, even for a standalone local stack. Sibling services on the same network can call `http://dapp-api:8000`.
+Create `jager_network` once. Compose attaches the API, pgvector memories, and the private lake to that network.
 
-| Service | Host port | Notes |
-|---------|-----------|--------|
-| `dapp-api` | `8000` | FastAPI. Bridge DNS `dapp-api:8000` |
-| `dapp-db` | `5432` | Dedicated pgvector memories Postgres |
-| `dapp-seaweed` | `9000` / `9333` / `8888` | Private lake S3 + ops UIs |
-| `dapp-duckdb-ui` | `4213` | Local-only DuckDB UI against `LAKE_S3_*` |
-
-Production compose does **not** publish `dapp-db` on the host and does **not** include `dapp-duckdb-ui`.
-
-## Auth
-
-All non-health routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorization: Bearer`. Swagger `/docs` exposes Authorize for both schemes. Missing or wrong key → `401`.
-
-Health probes take no key:
+When the stack is ready:
 
 ```bash
 curl http://localhost:8000/healthz
 curl http://localhost:8000/readyz
 ```
 
-| Probe | Meaning |
-|-------|---------|
-| `GET /healthz` | Process liveness. No lake, MotherDuck, or auth checks. |
-| `GET /readyz` | Lake `LAKE_S3_*` configured and pgvector memories reachable. `503` otherwise. Does not prove MotherDuck connectivity. |
+`/readyz` succeeding means the lake and memories are up.
 
-Authenticated smoke:
+## Remember something
+
+Send the same `DAPP_API_KEY` you set in `.env`.
 
 ```bash
-curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
+export DAPP_API_KEY=change-me-local-only
+
+curl -X POST http://localhost:8000/memory/ingest \
+  -H "X-API-Key: $DAPP_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ingested_by": "local",
+    "ingested_by_name": "Local builder",
+    "items": [
+      {
+        "title": "DAPP first memory",
+        "content": "DAPP is the private brain for any AI.",
+        "taxonomy": "semantic"
+      }
+    ]
+  }'
+
+curl -H "X-API-Key: $DAPP_API_KEY" \
+  "http://localhost:8000/memory/search?query=private%20brain"
 ```
 
-For authenticated lake detail, use `GET /lake/health`.
+Memory `taxonomy` is required: `episodic`, `semantic`, `procedural`, or `sensory`.
 
-## Optional: run beside another Compose stack
+## Or query the lake
 
-1. Create `jager_network` (once).
-2. Attach the other stack to that network.
-3. Start this DAPP stack.
-4. Set the **same** `DAPP_API_KEY` in both stacks.
-5. From the other stack: `wget -qO- http://dapp-api:8000/healthz`.
+```bash
+curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/lake/health
+```
 
-## Env that matters first
+Attach Hermes, Claude, or any HTTP client with that same key. Interactive API docs: `http://localhost:8000/docs`.
 
-| Variable | Role |
-|----------|------|
-| `DAPP_API_KEY` | Shared secret for callers |
-| `DATABASE_URL` | Dedicated pgvector memories DB (not ops Postgres) |
-| `LAKE_S3_ENDPOINT` / `LAKE_S3_ACCESS_KEY` / `LAKE_S3_SECRET_KEY` / `LAKE_S3_BUCKET` | Private lake |
-| `SOURCE_DATABASE_URL` | Ops Postgres for OLAP PG→MD sync |
-| `MOTHERDUCK_TOKEN` / `MOTHERDUCK_DATABASE` | MotherDuck destination |
+## Next
 
-See [operators](./operators.md) for GHCR and production compose. Feature details: [memories](./features/memories.md), [private lake](./features/private-lake.md), [MotherDuck](./features/motherduck.md).
+- [Who it is for](./icp.md)
+- [Why DAPP](./usp.md)
+- [Private brain](./features/memories.md)
+- [Private lake](./features/private-lake.md)
+- [Operators](./operators.md) for GHCR pins and production compose

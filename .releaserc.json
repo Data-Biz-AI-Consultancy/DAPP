@@ -1,11 +1,14 @@
 {
+  "tagFormat": "v${version}",
   "branches": ["main"],
   "plugins": [
+    "./.github/semantic-release-pre1.cjs",
     [
       "@semantic-release/commit-analyzer",
       {
         "preset": "angular",
         "releaseRules": [
+          { "breaking": true, "release": "minor" },
           { "type": "refactor", "release": "patch" },
           { "type": "perf", "release": "patch" },
           { "type": "docs", "release": false },

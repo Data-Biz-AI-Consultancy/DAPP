@@ -7,7 +7,9 @@ import Heading from '@theme/Heading';
 import styles from './index.module.css';
 
 const ONE_LINER =
-  'DAPP (Data App) is the one stop shop solution for all your modern AI & data needs. Open source and privately hostable.';
+  'DAPP is the private brain for any AI. Open source. Runs on your machine.';
+
+const GITHUB = 'https://github.com/Data-Biz-AI-Consultancy/DAPP';
 
 type Card = {
   title: string;
@@ -17,34 +19,52 @@ type Card = {
   cta: string;
 };
 
+const LOOP: {step: string; title: string; body: string}[] = [
+  {
+    step: '1',
+    title: 'Compose up',
+    body: 'Start the private brain and lake on your machine with Docker Compose.',
+  },
+  {
+    step: '2',
+    title: 'Attach an AI',
+    body: 'Give Hermes, Claude, or any HTTP client your DAPP_API_KEY. The model you already use can remember.',
+  },
+  {
+    step: '3',
+    title: 'Remember and query',
+    body: 'Teach a fact. Drop a private file. The brain recalls it and reads what lives on the lake.',
+  },
+];
+
 const CARDS: Card[] = [
   {
-    title: 'pgvector memories',
+    title: 'Private brain',
     status: 'Shipped',
-    body: 'Hermes memories live on dedicated pgvector Postgres. Ingest, cosine search, and export over authenticated HTTP.',
+    body: 'Teach a memory once. Any AI can recall it on your machine, with skills, soul, and state beside it.',
     to: '/docs/features/memories',
-    cta: 'Memory docs',
+    cta: 'See the brain',
   },
   {
     title: 'Private lake',
     status: 'Shipped',
-    body: 'SeaweedFS locally, or R2 / S3. Sensitive landing, DuckDB queries, and Hermes skills, state, soul, and backups.',
+    body: 'Files, tables, and skills the brain can see. Your storage, your queries, your machine.',
     to: '/docs/features/private-lake',
-    cta: 'Lake docs',
+    cta: 'See the lake',
   },
   {
-    title: 'MotherDuck OLAP',
-    status: 'Shipped',
-    body: 'Default analytics control plane: ingest, transform, and offload to the lake through /run/*.',
-    to: '/docs/features/motherduck',
-    cta: 'OLAP docs',
-  },
-  {
-    title: 'DAPP Face UI',
+    title: 'DAPP Face',
     status: 'Planned',
-    body: 'A mascot-forward UI for operators and agents. HTTP APIs stay the product surface until Face ships.',
+    body: 'The human window over the same authenticated API. HTTP is how you attach today.',
     to: '/docs/roadmap',
     cta: 'Roadmap',
+  },
+  {
+    title: 'Optional MotherDuck',
+    status: 'Shipped',
+    body: 'Plug in managed warehouse scale when a job needs it. Results come home to the lake.',
+    to: '/docs/features/motherduck',
+    cta: 'Optional warehouse',
   },
 ];
 
@@ -66,16 +86,31 @@ function HomepageHeader() {
     <header className="dapp-hero">
       <div className="container dapp-hero__grid">
         <div>
-          <Heading as="h1">DAPP (Data App)</Heading>
-          <p>{ONE_LINER}</p>
+          <div className="dapp-hero__kicker">DAPP (Data App)</div>
+          <Heading as="h1">{ONE_LINER}</Heading>
+          <p className="dapp-hero__who">
+            For open-source builders running Hermes, and for Claude, who want
+            that AI to remember, and to see files, on a machine they control.
+          </p>
+          <ol className="dapp-loop">
+            {LOOP.map((item) => (
+              <li key={item.step}>
+                <span className="dapp-loop__step">{item.step}</span>
+                <div>
+                  <strong>{item.title}</strong>
+                  <p>{item.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
           <div className="dapp-hero__actions">
-            <Link className="button button--primary button--lg" to="/docs/intro">
-              Read the docs
-            </Link>
             <Link
-              className="button button--secondary button--lg"
+              className="button button--primary button--lg"
               to="/docs/getting-started">
               Get started
+            </Link>
+            <Link className="button button--secondary button--lg" href={GITHUB}>
+              GitHub
             </Link>
           </div>
         </div>
@@ -106,8 +141,11 @@ function FaceGallery() {
   return (
     <section className="dapp-gallery">
       <div className="container">
-        <Heading as="h2">DAPP Face</Heading>
-        <p>Primary mark, then a few moods. The docs stay readable either way.</p>
+        <Heading as="h2">Meet DAPP Face</Heading>
+        <p>
+          Primary mark, then a few moods. The mascot is live. The Face UI is
+          planned.
+        </p>
         <ul className="dapp-gallery__list">
           {FACES.map((face) => (
             <FaceTile key={face.label} label={face.label} src={face.src} />
@@ -121,11 +159,15 @@ function FaceGallery() {
 
 export default function Home(): ReactNode {
   return (
-    <Layout title="DAPP (Data App)" description={ONE_LINER}>
+    <Layout title="Private brain for any AI" description={ONE_LINER}>
       <HomepageHeader />
-      <FaceGallery />
       <main className="dapp-cards">
         <div className="container">
+          <Heading as="h2">What you get</Heading>
+          <p className={styles.lead}>
+            A private brain. A lake that multiplies it. Face when you want a
+            human window. MotherDuck when a warehouse job needs the attach.
+          </p>
           <div className={`row ${styles.cards}`}>
             {CARDS.map((card) => (
               <div key={card.title} className="col col--3 margin-bottom--lg">
@@ -149,6 +191,30 @@ export default function Home(): ReactNode {
           </div>
         </div>
       </main>
+      <FaceGallery />
+      <section className="dapp-close">
+        <div className="container">
+          <Heading as="h2">Run it on your machine</Heading>
+          <p>
+            Open source. Compose the stack. Attach the AI you already use.{' '}
+            <Link to="/docs/icp">Who it is for</Link>
+            {' · '}
+            <Link to="/docs/usp">Why DAPP</Link>
+            {' · '}
+            <Link to="/docs/intro">The story</Link>
+          </p>
+          <div className="dapp-hero__actions">
+            <Link
+              className="button button--primary button--lg"
+              to="/docs/getting-started">
+              Get started
+            </Link>
+            <Link className="button button--secondary button--lg" href={GITHUB}>
+              GitHub
+            </Link>
+          </div>
+        </div>
+      </section>
     </Layout>
   );
 }

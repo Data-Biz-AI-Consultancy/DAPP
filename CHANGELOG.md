@@ -1,3 +1,9 @@
+# Version reset to 0.1.0 (pre-1.0)
+
+Published DAPP numbering is being reset to **0.1.0** because the product is still pre-1.0. Historical **1.x** notes below are kept as a record of what shipped under the previous tags (`v1.0.0` … `v1.4.0`). Those GitHub compare links refer to retired 1.x tags.
+
+The next production Release publishes **v0.1.0**. After that, semantic-release increments from the latest `v0.*` git tag. Last-release detection uses git tags matching `vX.Y.Z`; it does not read `pyproject.toml`, this changelog, or GHCR. See [`.releaserc.json`](.releaserc.json) and [`.github/semantic-release-pre1.cjs`](.github/semantic-release-pre1.cjs).
+
 # [1.4.0](https://github.com/Data-Biz-AI-Consultancy/DAPP/compare/v1.3.0...v1.4.0) (2026-12-23)
 
 
@@ -102,4 +108,4 @@
 
 All notable changes to this project will be documented in this file.
 
-This file is updated by semantic-release on manual production releases.
+This file is updated by semantic-release on manual production releases. The current published line is pre-1.0 (`0.x`).

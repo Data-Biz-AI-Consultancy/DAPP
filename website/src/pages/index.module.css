@@ -1,3 +1,8 @@
 .cards {
   margin-top: 0.5rem;
 }
+
+.lead {
+  max-width: 42rem;
+  margin-bottom: 1.5rem;
+}

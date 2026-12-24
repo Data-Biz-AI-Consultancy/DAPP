@@ -41,6 +41,11 @@ jobs:
             pyproject.toml
           python-version: "3.11"
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - name: Install dependencies
         # setup-uv already creates/activates .venv (VIRTUAL_ENV)
         run: uv pip install --torch-backend cpu -r requirements.txt
