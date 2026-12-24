@@ -7,7 +7,7 @@ title: Getting started
 
 Get the private brain running on your machine, then teach it one memory.
 
-You need Docker, Docker Compose, and a clone of this repo. MotherDuck is optional. Skip it for this first loop.
+You need Docker, Docker Compose, and a clone of this repo. Managed analytics is optional. Skip it for this first loop.
 
 ## Compose up
 

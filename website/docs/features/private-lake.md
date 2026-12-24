@@ -8,7 +8,7 @@ The lake is what the brain can see. Drop a file you own. Query it on your machin
 
 A brain that only stores sentences can recall. A brain that can open this lake can work on your actual stuff: files, tables, skills, soul, and state. Artifacts come later.
 
-Private default analytics is DuckDB over this lake. MotherDuck is optional. Offload brings warehouse results home so the brain can see them.
+Private default analytics is DuckDB over this lake. Managed analytics is optional. Offload brings warehouse results home so the brain can see them.
 
 ## What you can do today
 
@@ -49,4 +49,4 @@ Artifacts on this lake are planned. There is no artifacts API yet.
 
 - [Architecture](../architecture.md)
 - [API overview](../api.md)
-- [MotherDuck](./motherduck.md)
+- [Managed analytics](./motherduck.md)

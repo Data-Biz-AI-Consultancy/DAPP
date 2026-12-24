@@ -6,7 +6,7 @@ title: AI first
 
 Any AI can attach to the private brain. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Codex, Cursor, ChatGPT, n8n, local agents, and similar callers send `DAPP_API_KEY` and use memories plus the lake.
 
-Agents and orchestrators talk to one authenticated HTTP API. They do not receive Postgres, MotherDuck, or lake credentials.
+Agents and orchestrators talk to one authenticated HTTP API. They do not receive Postgres, warehouse, or lake credentials.
 
 HTTP is the live attach path today. MCP is planned.
 

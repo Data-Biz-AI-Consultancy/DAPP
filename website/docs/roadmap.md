@@ -13,7 +13,7 @@ What you can use today is shipped. Planned work is labeled NOW, NEXT, or LATER. 
 
 - Private brain: pgvector memories with required CoALA `taxonomy` (`episodic`, `semantic`, `procedural`, `sensory`), plus skills, soul, and state
 - Private lake: SeaweedFS, R2, or S3, with DuckDB query
-- Authenticated HTTP attach for memories, skills, state, soul, backups, lake, and optional MotherDuck `/run/*`
+- Authenticated HTTP attach for memories, skills, state, soul, backups, lake, and optional managed analytics `/run/*`
 - GHCR image publish; operators deploy a pinned tag
 
 See [getting started](./getting-started.md) to run the shipped stack.
@@ -37,7 +37,7 @@ These stay planned. They are not live.
 - **MCP attach** — currently retired. Memory stays HTTP-only. A future MCP surface would reuse `DAPP_API_KEY`.
 - **DAPP Face UI** — the human window over the same authenticated API. The mascot is shipped; the frontend is planned.
 - **Analytics recipes** — richer lake processing so the brain can work more of what lands. Shipped today: object I/O plus DuckDB over tabular files.
-- **Deeper DWH control plane** — beyond `/run/ingest`, `/run/transform`, and `/run/offload`. MotherDuck `/run/*` is the shipped optional attach.
+- **Deeper DWH control plane** — beyond `/run/ingest`, `/run/transform`, and `/run/offload`. Managed analytics `/run/*` is the shipped optional attach.
 
 ML routes remain retired and are not on this roadmap unless a product decision reopens them.
 

@@ -33,15 +33,15 @@ PII and sensitive tabular data stay on the lake. Memories stay on dedicated pgve
 
 ## Open source, credentials stay inside
 
-DAPP is MIT licensed and privately hostable. Callers send `DAPP_API_KEY`. They never receive Postgres, lake, or MotherDuck credentials.
+DAPP is MIT licensed and privately hostable. Callers send `DAPP_API_KEY`. They never receive Postgres, lake, or warehouse credentials.
 
 Health probes stay public. Every product route requires the API key.
 
-## MotherDuck when a warehouse job needs it
+## Managed analytics when a warehouse job needs scale
 
-Private default analytics is lake plus DuckDB. Attach MotherDuck for managed warehouse scale or CRM sync. Ingest, transform, and offload run through authenticated `/run/*`. Offload brings warehouse results home to the lake so the brain can see them.
+Private default analytics is lake plus DuckDB. Attach managed analytics for warehouse scale or CRM sync. Ingest, transform, and offload run through authenticated `/run/*`. Offload brings warehouse results home to the lake so the brain can see them.
 
-A deeper warehouse control plane remains planned. See [MotherDuck](./features/motherduck.md).
+A deeper warehouse control plane remains planned. See [managed analytics](./features/motherduck.md).
 
 ## Face is the planned human window
 
