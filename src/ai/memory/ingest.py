@@ -1,4 +1,4 @@
-"""HTTP agent memory ingest → lake staging (+ optional embed)."""
+"""HTTP agent memory ingest → pgvector memories (embed on ingest)."""
 
 from __future__ import annotations
 
@@ -6,11 +6,13 @@ import hashlib
 import logging
 import time
 from typing import Any, Mapping
+from uuid import UUID, uuid4
 
 from src.ai.memory.embeddings import encode_texts
-from src.ai.memory.errors import EmbeddingDimError, MemoryStoreError
+from src.ai.memory.errors import EmbeddingDimError, MemoryStoreError, UnknownTaxonomyError
 from src.ai.memory.lake_store import get_memory_store
 from src.ai.memory.sources import staging_metadata
+from src.ai.memory.taxonomy import normalize_category, normalize_taxonomy
 from src.lake.errors import LakeNotConfiguredError
 
 logger = logging.getLogger("dapp.memory.ingest")
@@ -21,7 +23,7 @@ _MAX_CONTENT_CHARS = 32_000
 
 
 def content_hash_for(content: str, ingested_by: str) -> str:
-    """Stable sha256 of actor + normalized content (staging PK; per-actor unique)."""
+    """Stable sha256 of actor + normalized content (batch de-dupe key)."""
     normalized = content.strip()
     actor = ingested_by.strip()
     return hashlib.sha256(f"{actor}\0{normalized}".encode("utf-8")).hexdigest()
@@ -34,7 +36,9 @@ def ingest_memories(
     ingested_by: str | None = None,
     ingested_by_name: str | None = None,
 ) -> dict:
-    """Upsert agent memories into lake staging; optionally embed immediately."""
+    """Upsert agent memories and write required embeddings."""
+    if not embed:
+        raise MemoryStoreError("embedding is required")
     prepared = _prepare_items(
         items,
         default_ingested_by=ingested_by,
@@ -48,20 +52,21 @@ def ingest_memories(
     ingested = 0
     embedded = 0
     try:
-        for item in prepared:
-            store.put_staging(item)
-            ingested += 1
-        if embed:
-            embedded = _embed_prepared(store, prepared)
+        embedded = _embed_prepared(store, prepared)
+        ingested = len(prepared)
         return {
             "status": "success",
-            "detail": f"Ingested {ingested} memories"
-            + (f", embedded {embedded}." if embed else "."),
+            "detail": f"Ingested {ingested} memories, embedded {embedded}.",
             "ingested": ingested,
-            "embedded": embedded if embed else 0,
+            "embedded": embedded,
             "duration_seconds": round(time.perf_counter() - started, 3),
         }
-    except (MemoryStoreError, EmbeddingDimError, LakeNotConfiguredError):
+    except (
+        MemoryStoreError,
+        EmbeddingDimError,
+        LakeNotConfiguredError,
+        UnknownTaxonomyError,
+    ):
         raise
     except Exception as exc:
         logger.warning("memory ingest failed: %s", type(exc).__name__)
@@ -97,9 +102,12 @@ def _prepare_items(
             raw.get("ingested_by_name") or default_ingested_by_name,
             field="ingested_by_name",
         )
-        title = _optional_str(raw.get("title"), max_len=1024)
-        category = _optional_str(raw.get("category"), max_len=255)
-        caller_id = _optional_str(raw.get("id"), max_len=255)
+        title = _require_actor_field(raw.get("title"), field="title")
+        if len(title) > 1024:
+            title = title[:1024]
+        category = normalize_category(raw.get("category"))
+        taxonomy = normalize_taxonomy(raw.get("taxonomy"), required=True)
+        row_id = _memory_id(raw.get("id"))
         metadata = raw.get("metadata")
         if metadata is None:
             metadata = {}
@@ -111,23 +119,31 @@ def _prepare_items(
         seen_hashes.add(digest)
         prepared.append(
             {
-                "id": caller_id or digest,
+                "id": row_id,
                 "title": title,
                 "content": content,
-                "cleaned_content": content,
                 "category": category,
+                "taxonomy": taxonomy,
                 "metadata": metadata,
                 "ingested_by": actor_id,
                 "ingested_by_name": actor_name,
                 "content_hash": digest,
-                "processed": 0,
             }
         )
     return prepared
 
 
+def _memory_id(value: Any) -> str:
+    if value is None or str(value).strip() == "":
+        return str(uuid4())
+    try:
+        return str(UUID(str(value).strip()))
+    except (TypeError, ValueError) as exc:
+        raise MemoryStoreError("id must be a UUID") from exc
+
+
 def _require_actor_field(value: Any, *, field: str) -> str:
-    text_value = _optional_str(value, max_len=255)
+    text_value = _optional_str(value, max_len=1024 if field == "title" else 255)
     if not text_value:
         raise MemoryStoreError(f"{field} is required")
     return text_value
@@ -145,7 +161,7 @@ def _optional_str(value: Any, *, max_len: int) -> str | None:
 def _embed_prepared(store, prepared: list[dict[str, Any]]) -> int:
     texts = []
     for item in prepared:
-        title = item.get("title") or ""
+        title = item["title"]
         body = item["content"]
         if title and body and body != title:
             texts.append(f"{title}\n\n{body}")
@@ -167,15 +183,21 @@ def _embed_prepared(store, prepared: list[dict[str, Any]]) -> int:
                     meta[key] = value
                 else:
                     meta[key] = str(value)
+        row = dict(item)
+        row["metadata"] = meta
+        row["embedding"] = vector
+        store.put_staging(row)
         store.put_embedding(
             AGENT_SOURCE,
             {
-                "id": item["content_hash"],
-                "content": content,
+                "id": item["id"],
+                "content": item["content"],
+                "category": item.get("category"),
+                "taxonomy": item.get("taxonomy"),
                 "metadata": meta,
                 "embedding": vector,
             },
         )
-        store.mark_staging_processed(item["content_hash"])
+        store.mark_staging_processed(item["id"])
         count += 1
     return count

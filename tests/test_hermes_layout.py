@@ -59,12 +59,15 @@ def test_assert_safe_segment():
 
 def test_memory_backend(monkeypatch):
     monkeypatch.delenv("MEMORY_BACKEND", raising=False)
-    assert layout.memory_backend() == "lake"
-    monkeypatch.setenv("MEMORY_BACKEND", "s3")
-    assert layout.memory_backend() == "lake"
+    assert layout.memory_backend() == "postgres"
+    monkeypatch.setenv("MEMORY_BACKEND", "pgvector")
+    assert layout.memory_backend() == "postgres"
+    monkeypatch.setenv("MEMORY_BACKEND", "lake")
+    with pytest.raises(RuntimeError, match="MEMORY_BACKEND"):
+        layout.memory_backend()
     monkeypatch.setenv("MEMORY_BACKEND", "memory")
     assert layout.memory_backend() == "memory"
-    monkeypatch.setenv("MEMORY_BACKEND", "postgres")
+    monkeypatch.setenv("MEMORY_BACKEND", "nope")
     with pytest.raises(RuntimeError, match="MEMORY_BACKEND"):
         layout.memory_backend()
 

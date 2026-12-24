@@ -9,14 +9,14 @@ description: >-
 
 # DAPP Private Data Lake
 
-Privately owned object lake beside MotherDuck for sensitive tabular data, Hermes agent support (memories / skills / backups), and schema-free landing files. Callers use HTTP + `DAPP_API_KEY` only — no raw S3 credentials to Hermes, n8n, or CDB.
+Privately owned object lake beside MotherDuck for sensitive tabular data, Hermes agent support (skills / state / soul / backups), and schema-free landing files. Callers use HTTP + `DAPP_API_KEY` only — no raw S3 credentials to Hermes, n8n, or CDB.
 
 ## Three zones
 
 | Zone | Prefix | Role |
 |------|--------|------|
 | **1 — Iceberg warehouse** | `warehouse/` | Open tabular warehouse that **extends** MotherDuck (durable Iceberg on SeaweedFS/R2/S3). Query via **DAPP-mediated DuckDB/PyIceberg** on `/lake/query` first (not native MotherDuck Iceberg attach yet). `LAKEKEEPER_URL` is optional catalog stub. |
-| **2 — Hermes agents** | `hermes/{instance_id}/…` | Live agent planes (`config/`, `state/`, `memories/`, `skills/`), park-only uploads (`backups/{ts}/`). HTTP stays on `/skills`, `/memory/*`, `/state`, `/config`, `/backup`. |
+| **2 — Hermes agents** | `hermes/{instance_id}/…` | Live lake planes (`config/`, `state/`, `skills/`), park-only uploads (`backups/{ts}/`, legacy `memories/{ts}/`). HTTP stays on `/skills`, `/memory/*`, `/state`, `/config`, `/backup`. Live `/memory` is pgvector — see [dapp-vector-memory](../dapp-vector-memory/SKILL.md). |
 | **3 — Landing** | `raw/` | Schema-free sensitive blobs before promotion (CSV/PDF/exports), including OLAP offload under `raw/olap-offload/{ts}/`. Not Hermes tarballs; not Iceberg tables. |
 
 ### Object layout
@@ -28,7 +28,7 @@ s3://dapp-private/
     {instance_id}/
       config/soul.json
       state/{namespace}/{key}.json
-      memories/{staging|embeddings|facts|events}/…
+      memories/{ts}/…                     # legacy park kind=vectordb only
       skills/{name}/…                     # live SkillsStore (SKILLS_BACKEND=s3 default)
       skills/_embeddings/{name}.json
       backups/{ts}/…                      # external park-only uploads
@@ -136,7 +136,7 @@ Park-only uploads are on `/backup` (OpenAPI **AI**, not Lake). Object keys stay 
 | `GET` | `/backup` | List prefixes; optional `instance_id`, `kind` |
 
 - External park-only uploads: `POST /backup` with `kind=hermes` or legacy `kind=vectordb` (dump parking only). **`kind=dapp` is rejected.**
-- Live memories/state/soul/skills are lake subsets under `hermes/{id}/…` — see [dapp-lake-memory](../dapp-lake-memory/SKILL.md).
+- Live state/soul/skills are lake subsets under `hermes/{id}/…` — see [dapp-lake-memory](../dapp-lake-memory/SKILL.md). Live memories are centralized in pgvector ([dapp-vector-memory](../dapp-vector-memory/SKILL.md)).
 
 ## MotherDuck + Iceberg (Zone 1)
 

@@ -25,30 +25,12 @@ def test_memory_export_jsonl_streams(client, auth_headers):
     lines = [
         json.dumps(
             {
-                "table": "facts",
-                "row": {
-                    "id": 1,
-                    "entity_name": "Acme",
-                    "entity_type": "org",
-                    "fact_details": "pays invoice",
-                    "source_table": "agent_memories",
-                    "source_id": "h1",
-                    "confidence": 0.9,
-                    "created_at": "2026-01-01T00:00:00+00:00",
-                    "updated_at": "2026-01-01T00:00:00+00:00",
-                },
-            }
-        )
-        + "\n",
-        json.dumps(
-            {
-                "table": "embeddings",
+                "table": "memories",
                 "row": {
                     "id": "e1",
                     "content": "hello",
                     "metadata": {"id": "h1"},
                     "embedding": [0.1, 0.2],
-                    "source_id": "h1",
                 },
             }
         )
@@ -65,17 +47,17 @@ def test_memory_export_jsonl_streams(client, auth_headers):
     assert response.headers["content-type"].startswith("application/x-ndjson")
     assert "memory-export.jsonl" in response.headers.get("content-disposition", "")
     body_lines = [ln for ln in response.text.splitlines() if ln.strip()]
-    assert len(body_lines) == 2
-    assert json.loads(body_lines[0])["table"] == "facts"
-    assert json.loads(body_lines[1])["row"]["embedding"] == [0.1, 0.2]
+    assert len(body_lines) == 1
+    assert json.loads(body_lines[0])["table"] == "memories"
+    assert json.loads(body_lines[0])["row"]["embedding"] == [0.1, 0.2]
     mocked.assert_called_once()
     args, _kwargs = mocked.call_args
-    assert args[0] == ["facts", "events", "staging", "embeddings"]
+    assert args[0] == ["memories"]
     assert args[1] == "jsonl"
 
 
 def test_memory_export_tables_and_csv(client, auth_headers):
-    lines = ["# table=facts\n", "id,entity_name\n", "1,Acme\n"]
+    lines = ["id,content\n", "1,hello\n"]
     with patch(
         "src.api.routes.memory.iter_memory_export",
         return_value=iter(lines),
@@ -83,23 +65,27 @@ def test_memory_export_tables_and_csv(client, auth_headers):
         response = client.get(
             "/memory/export",
             headers=auth_headers,
-            params={"format": "csv", "tables": "facts,events"},
+            params={"format": "csv", "tables": "memories"},
         )
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
     assert "memory-export.csv" in response.headers.get("content-disposition", "")
-    assert response.text.startswith("# table=facts")
-    mocked.assert_called_once_with(["facts", "events"], "csv")
+    assert "hello" in response.text
+    mocked.assert_called_once_with(["memories"], "csv")
 
 
-def test_memory_export_csv_rejects_embeddings(client, auth_headers):
-    response = client.get(
-        "/memory/export",
-        headers=auth_headers,
-        params={"format": "csv", "tables": "facts,embeddings"},
-    )
-    assert response.status_code == 400
-    assert "csv" in response.json()["detail"].lower()
+def test_memory_export_legacy_aliases_map_to_memories(client, auth_headers):
+    with patch(
+        "src.api.routes.memory.iter_memory_export",
+        return_value=iter([]),
+    ) as mocked:
+        response = client.get(
+            "/memory/export",
+            headers=auth_headers,
+            params={"tables": "staging,embeddings"},
+        )
+    assert response.status_code == 200
+    mocked.assert_called_once_with(["memories"], "jsonl")
 
 
 def test_memory_export_unknown_table(client, auth_headers):
@@ -122,27 +108,22 @@ def test_memory_export_bad_format(client, auth_headers):
 
 
 def test_parse_and_normalize_tables():
-    assert parse_tables_param(None) == [
-        "facts",
-        "events",
-        "staging",
-        "embeddings",
-    ]
-    assert parse_tables_param("facts, events, facts") == ["facts", "events"]
-    assert normalize_export_tables(["embeddings"]) == ["embeddings"]
+    assert parse_tables_param(None) == ["memories"]
+    assert parse_tables_param("staging, embeddings, staging") == ["memories"]
+    assert normalize_export_tables(["embeddings"]) == ["memories"]
     with pytest.raises(UnknownExportTableError):
         normalize_export_tables(["nope"])
+    with pytest.raises(UnknownExportTableError):
+        normalize_export_tables(["facts"])
 
 
 def test_validate_export_request_csv_rules():
-    assert validate_export_request(["facts", "events"], "csv") == (
-        ["facts", "events"],
+    assert validate_export_request(["memories"], "csv") == (
+        ["memories"],
         "csv",
     )
     with pytest.raises(ExportFormatError):
-        validate_export_request(["staging"], "csv")
-    with pytest.raises(ExportFormatError):
-        validate_export_request(["facts"], "xml")
+        validate_export_request(["memories"], "xml")
 
 
 def test_iter_memory_export_jsonl_from_memory_store():
@@ -150,15 +131,14 @@ def test_iter_memory_export_jsonl_from_memory_store():
 
     clear_memory_store_cache()
     store = get_memory_store()
-    store.put_fact(
+    store.put_staging(
         {
-            "id": "1",
-            "entity_name": "Acme",
-            "entity_type": "org",
-            "fact_details": "note",
-            "source_table": "agent_memories",
-            "source_id": "h1",
-            "confidence": 1.0,
+            "id": "e1",
+            "content_hash": "e1",
+            "content": "hi",
+            "ingested_by": "tester",
+            "ingested_by_name": "Tester",
+            "metadata": {"id": "h1"},
         }
     )
     store.put_embedding(
@@ -170,47 +150,30 @@ def test_iter_memory_export_jsonl_from_memory_store():
             "embedding": [0.1, 0.2],
         },
     )
-    chunks = list(iter_memory_export(tables=["facts", "embeddings"], fmt="jsonl"))
-    assert len(chunks) == 2
-    first = json.loads(chunks[0])
-    second = json.loads(chunks[1])
-    assert first["table"] == "facts"
-    assert first["row"]["entity_name"] == "Acme"
-    assert second["table"] == "embeddings"
-    assert second["row"]["embedding"] == [0.1, 0.2]
+    chunks = list(iter_memory_export(tables=["memories"], fmt="jsonl"))
+    assert len(chunks) == 1
+    payload = json.loads(chunks[0])
+    assert payload["table"] == "memories"
+    assert payload["row"]["embedding"] == [0.1, 0.2]
     clear_memory_store_cache()
+
 
 def test_iter_memory_export_csv_from_memory_store():
     from src.ai.memory.lake_store import clear_memory_store_cache, get_memory_store
 
     clear_memory_store_cache()
     store = get_memory_store()
-    store.put_fact(
+    store.put_staging(
         {
-            "id": "1",
-            "entity_name": "Acme",
-            "entity_type": "org",
-            "fact_details": "note",
-            "source_table": "agent_memories",
-            "source_id": "h1",
-            "confidence": 1.0,
+            "id": "e1",
+            "content_hash": "e1",
+            "content": "hello csv",
+            "ingested_by": "tester",
+            "ingested_by_name": "Tester",
         }
     )
-    store.put_event(
-        {
-            "id": "2",
-            "event_name": "sync",
-            "event_description": "standup",
-            "event_timestamp": None,
-            "actors": ["a"],
-            "source_table": "agent_memories",
-            "source_id": "h2",
-            "outcome": "ok",
-        }
-    )
-    chunks = list(iter_memory_export(tables=["facts", "events"], fmt="csv"))
+    chunks = list(iter_memory_export(tables=["memories"], fmt="csv"))
     body = "".join(chunks)
-    assert "Acme" in body
-    assert "sync" in body
-    assert "entity_name" in body
+    assert "hello csv" in body
+    assert "content" in body
     clear_memory_store_cache()

@@ -2,7 +2,7 @@
 name: dapp-api-auth
 description: >-
   Use this skill when wiring or debugging DAPP HTTP auth: DAPP_API_KEY via X-API-Key
-  and/or Authorization Bearer, public /healthz vs /readyz (lake), protected routers
+  and/or Authorization Bearer, public /healthz vs /readyz (lake + pgvector), protected routers
   (/memory, /run, /skills, /state, /config, /lake, /backup), and the caller contract for
   n8n / CDB and other HTTP clients (API-only, no shared DB credentials).
 ---
@@ -25,8 +25,8 @@ App entry: [`src/api/main.py`](../../../src/api/main.py).
 | Surface | Auth | Notes |
 |---------|------|--------|
 | `GET /healthz` | **None** | Liveness |
-| `GET /readyz` | **None** | Lake `LAKE_S3_*` configured |
-| `/memory/*` | Required | Lake Hermes memories |
+| `GET /readyz` | **None** | Lake `LAKE_S3_*` configured and pgvector memories reachable |
+| `/memory/*` | Required | pgvector Hermes memories |
 | `/skills/*` | Required | Skill packages (default `SKILLS_BACKEND=s3`) |
 | `/state/*` | Required | Lake KV (`/state/export` included) |
 | `/config/*` | Required | Lake soul |

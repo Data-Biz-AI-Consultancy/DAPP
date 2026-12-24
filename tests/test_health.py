@@ -119,6 +119,40 @@ def test_readyz_without_lake(client, monkeypatch):
     assert response.json()["status"] == "not_ready"
 
 
+def test_readyz_postgres_ok_when_memories_ready(client, monkeypatch):
+    monkeypatch.setenv("MEMORY_BACKEND", "postgres")
+    monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://localhost:9000")
+    monkeypatch.setenv("LAKE_S3_ACCESS_KEY", "test-access")
+    monkeypatch.setenv("LAKE_S3_SECRET_KEY", "test-secret")
+    monkeypatch.setenv("LAKE_S3_BUCKET", "dapp-private")
+    from src.utils.lake_s3 import clear_lake_s3_cache
+
+    monkeypatch.setattr("src.ai.memory.health.memory_ready", lambda: (True, None))
+    clear_lake_s3_cache()
+    response = client.get("/readyz")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["memory"] == "pgvector"
+    clear_lake_s3_cache()
+
+
+def test_lifespan_bootstraps_postgres_schema(monkeypatch):
+    called = {}
+
+    def _ensure():
+        called["ok"] = True
+
+    monkeypatch.setenv("MEMORY_BACKEND", "postgres")
+    monkeypatch.setattr("src.ai.vectordb.bootstrap.ensure_schema", _ensure)
+    from fastapi.testclient import TestClient
+    from src.api.main import app
+
+    with TestClient(app):
+        pass
+    assert called["ok"] is True
+
+
 def test_readyz_with_lake_configured(client, monkeypatch):
     monkeypatch.setenv("LAKE_S3_ENDPOINT", "http://localhost:9000")
     monkeypatch.setenv("LAKE_S3_ACCESS_KEY", "test-access")
@@ -160,9 +194,17 @@ def test_lake_first_docs_contract():
         root / ".agents" / "skills" / "dapp-lake-memory" / "SKILL.md"
     ).read_text(encoding="utf-8")
     assert "hermes_layout.py" in lake_memory
-    assert "/memory/embed" in lake_memory  # documented as removed
-    assert "removed" in lake_memory.lower()
-    assert "cosine.py" in lake_memory
+    assert "/config/soul" in lake_memory
+    assert "/state" in lake_memory
+
+    vector_memory = (
+        root / ".agents" / "skills" / "dapp-vector-memory" / "SKILL.md"
+    ).read_text(encoding="utf-8")
+    assert "DATABASE_URL" in vector_memory
+    assert "pgvector" in vector_memory.lower()
+    assert "/memory/search" in vector_memory
+    assert "/memory/embed" in vector_memory  # documented as removed
+    assert "removed" in vector_memory.lower()
 
     olap = (
         root / ".agents" / "skills" / "dapp-motherduck-olap" / "SKILL.md"

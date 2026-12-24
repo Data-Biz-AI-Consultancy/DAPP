@@ -1,7 +1,18 @@
-# Retired path — do not restore this tree as-is
+# DAPP pgvector memories (`src/ai/vectordb/`)
 
-Former dedicated memories Postgres / Alembic tree. Removed.
-Hermes agent durable data currently lives on the private lake under `hermes/{instance}/`.
-See [.agents/skills/dapp-lake-memory/SKILL.md](../../.agents/skills/dapp-lake-memory/SKILL.md).
+Dedicated pgvector Postgres (`dapp-db`, database `dapp`) for `/memory` ingest,
+search, and export. This is **new** schema for the current HTTP contract — not a
+revival of the retired Alembic tree (skills / state / soul stay on the lake).
+`public` is dropped; `vector` lives in schema `memories`.
 
-**Planned:** restore PG Vector for memories and similarity search as new work, not by reviving this retired tree unchanged.
+| Path | Role |
+|------|------|
+| [`schema.py`](schema.py) | Idempotent DDL: schema `memories`, table `memories.agent_memories` with UUID `id`, required `title` / `taxonomy` / `embedding`, free-form `category`, and CoALA `taxonomy` CHECK; drops `public` |
+| [`bootstrap.py`](bootstrap.py) | `ensure_schema()` on API start / first store use; recreates the table when `id`/`title`/`taxonomy`/`embedding` are stale; drops leftover staging/embeddings/fact/episodic/`public` |
+| [`init/00_create_memories_db.sh`](init/00_create_memories_db.sh) | Docker first-boot: schema `memories` + `vector` on database `dapp`; drops `public` |
+
+Connection: `DATABASE_URL` or `VECTOR_DATABASE_URL` — **not** `SOURCE_DATABASE_URL`.
+
+Tests: default pytest is in-process (`MEMORY_BACKEND=memory`). Live bootstrap/store tests need `DAPP_TEST_DATABASE_URL`; CI sets that against `pgvector/pgvector:1.0.0-pg15`.
+
+See [.agents/skills/dapp-vector-memory/SKILL.md](../../.agents/skills/dapp-vector-memory/SKILL.md).

@@ -2,21 +2,22 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Open-source headless data control plane: private lake, MotherDuck OLAP, and an authenticated HTTP API.
+Open-source headless data control plane: pgvector memories, private lake, MotherDuck OLAP, and an authenticated HTTP API.
 
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
 
-DAPP stores Hermes agent durable data on a private lake, syncs analytics into MotherDuck, and exposes those planes over HTTP. Callers authenticate with `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
+DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/soul on a private lake, syncs analytics into MotherDuck, and exposes those planes over HTTP. Callers authenticate with `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
 
 ## Responsibilities
 
-1. **Private lake** — SeaweedFS / R2 / S3 for PII landing (`raw/`), Iceberg (`warehouse/`), and **all Hermes agent durable data** under `hermes/{instance}/`
-2. **MotherDuck control plane** — default analytics via dlt ingest, OLAP transformation, lake offload (`/run/*`)
-3. **API** — the only way other apps interact with (1) and (2)
+1. **pgvector memories** — dedicated `dapp-db` for `/memory` ingest, search, and export (`MEMORY_BACKEND=postgres`)
+2. **Private lake** — SeaweedFS / R2 / S3 for PII landing (`raw/`), Iceberg (`warehouse/`), and Hermes **skills / state / soul / backups** under `hermes/{instance}/`
+3. **MotherDuck control plane** — default analytics via dlt ingest, OLAP transformation, lake offload (`/run/*`)
+4. **API** — the only way other apps interact with (1)–(3)
 
-**Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes agents → lake `hermes/{instance}/` only. No lake↔MotherDuck backup plane. Hermes memories are lake-only (fresh re-ingest). No MCP; no ML in the active surface.
+**Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes memories → pgvector; skills/state/soul → lake `hermes/{instance}/`. No lake↔MotherDuck backup plane. Fresh re-ingest for memories. No MCP; no ML in the active surface.
 
-**Planned:** restore **PG Vector** for memories and similarity search, and add **ontology / taxonomy** support.
+Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. **Planned:** **ontology** support.
 
 OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 
@@ -27,20 +28,21 @@ Docker definitions live at the repo root: [`Dockerfile`](Dockerfile), [`docker-c
 ```bash
 cp .env.example .env
 # Set DAPP_API_KEY. For OLAP PG→MD sync, set SOURCE_DATABASE_URL to a reachable Postgres.
-# Required for /readyz + agent planes: LAKE_S3_* (compose defaults point at dapp-seaweed)
+# Required for /readyz: LAKE_S3_* + DATABASE_URL (compose defaults point at dapp-seaweed / dapp-db)
 docker network create jager_network || true
 docker compose up -d --build
-# API: localhost:8000 ; SeaweedFS S3: localhost:9000 ; DuckDB UI (local): localhost:4213
+# API: localhost:8000 ; pgvector: localhost:5432 ; SeaweedFS S3: localhost:9000 ; DuckDB UI (local): localhost:4213
 curl http://localhost:8000/healthz
 curl http://localhost:8000/readyz
 curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
 ```
 
-Compose attaches `dapp-api` / `dapp-seaweed` to the external Docker network `jager_network`. Create that network once, even for a standalone local stack. Sibling services on the same network can call `http://dapp-api:8000`. No dedicated memories Postgres service.
+Compose attaches `dapp-api` / `dapp-db` / `dapp-seaweed` to the external Docker network `jager_network`. Create that network once, even for a standalone local stack. Sibling services on the same network can call `http://dapp-api:8000`.
 
 | Service | Host port | Notes |
 |---------|-----------|--------|
 | `dapp-api` | `8000` | FastAPI (`src/api`); bridge DNS `dapp-api:8000` |
+| `dapp-db` | `5432` | Dedicated pgvector memories Postgres |
 | `dapp-seaweed` | `9000` / `9333` / `8888` | Private lake S3 + ops UIs |
 | `dapp-duckdb-ui` | `4213` | Local-only DuckDB UI against `LAKE_S3_*` |
 
@@ -56,17 +58,17 @@ Compose attaches `dapp-api` / `dapp-seaweed` to the external Docker network `jag
 
 ## Auth
 
-All non-health routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorization: Bearer`. Swagger `/docs` exposes Authorize for both schemes. `/readyz` checks lake `LAKE_S3_*` configuration.
+All non-health routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorization: Bearer`. Swagger `/docs` exposes Authorize for both schemes. `/readyz` checks lake `LAKE_S3_*` and pgvector memories (`DATABASE_URL`).
 
-## Memory (lake Hermes)
+## Memory (pgvector)
 
-Persisted under `hermes/{instance}/memories/`. Search uses DuckDB cosine over embedding JSON objects. Planned: bring **PG Vector** back for memories and similarity search.
+Memories are centralized in dedicated pgvector Postgres (`DATABASE_URL`). Search uses pgvector cosine (HNSW).
 
 | Method | Path | Role |
 |--------|------|------|
-| `POST` | `/memory/ingest` | Agents write free-text → staging (+ optional embed via `embed: true`) |
-| `GET` | `/memory/search` | Cosine search over lake embeddings |
-| `GET` | `/memory/export` | Stream dump (`format=jsonl` default; `csv` for facts/events) |
+| `POST` | `/memory/ingest` | Agents write titled memories into `memories.agent_memories` with a required embedding |
+| `GET` | `/memory/search` | Cosine search over memory embeddings; optional `category` and `taxonomy` filters |
+| `GET` | `/memory/export` | Stream dump of `memories` (`format=jsonl` default, or `csv`) |
 
 ## Skills
 
@@ -147,7 +149,7 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 - `src/api/` — FastAPI control plane (`/memory`, `/skills`, `/state`, `/config`, `/lake`, `/run`)
 - `src/lake/` — private lake service helpers
 - `src/utils/lake_s3.py` — S3-compatible lake client (SeaweedFS locally, R2/S3 via `LAKE_S3_*`)
-- `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), skills store (`skills/`), soul config (`config/`)
+- `src/ai/` — CLI staging scripts (`connectors/`), memory jobs (`memory/`), pgvector schema (`vectordb/`), skills store (`skills/`), soul config (`config/`)
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml` — container definitions at repo root
 - [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/)
@@ -161,12 +163,14 @@ pip install -r requirements.txt
 pytest
 ```
 
+`MEMORY_BACKEND=memory` keeps unit tests in-process. Live pgvector coverage runs when `DAPP_TEST_DATABASE_URL` points at a throwaway `dapp` database (`pgvector/pgvector:1.0.0-pg15`). Do not point that variable at a durable memories volume — the live tests recreate schema and delete rows.
+
 GitHub Actions:
 
 | Workflow | Trigger | What it does |
 |----------|---------|----------------|
-| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest; compose config validate; **on merge** publish `:staging` (+ `sha-*`) to GHCR |
-| [Release](.github/workflows/release.yml) | **Manual** only | Pytest → semantic-release → publish GHCR `:production` / `:latest` / `:vX.Y.Z` / `:X.Y.Z` |
+| [CI](.github/workflows/ci.yml) | PR + push to `main` | Pytest (including live pgvector); compose config validate; **on merge** publish `:staging` (+ `sha-*`) to GHCR |
+| [Release](.github/workflows/release.yml) | **Manual** only | Pytest (including live pgvector) → semantic-release → publish GHCR `:production` / `:latest` / `:vX.Y.Z` / `:X.Y.Z` |
 
 Image: `ghcr.io/data-biz-ai-consultancy/dapp`.
 
@@ -180,7 +184,7 @@ Manual pull (export secret **names** into your shell; never commit values):
 docker network create jager_network || true
 export DAPP_IMAGE_TAG=v1.4.0
 export DAPP_API_KEY=... MOTHERDUCK_TOKEN=...
-export LAKE_S3_ACCESS_KEY=... LAKE_S3_SECRET_KEY=...
+export POSTGRES_PASSWORD=... LAKE_S3_ACCESS_KEY=... LAKE_S3_SECRET_KEY=...
 docker compose -f docker-compose.production.yml -p dapp pull
 docker compose -f docker-compose.production.yml -p dapp up -d
 curl -fsS http://localhost:8000/healthz
@@ -204,8 +208,7 @@ curl -fsS http://localhost:8000/readyz
 
 ## Planned
 
-- Restore **PG Vector** for Hermes memories and similarity search. Current `/memory/search` ranks lake embedding JSON with DuckDB cosine.
-- Add **ontology / taxonomy** support.
+- Add **ontology** support.
 
 ## License
 

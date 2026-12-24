@@ -5,9 +5,9 @@ Target layout::
     hermes/{instance}/
       config/soul.json
       state/{namespace}/{key}.json
-      memories/facts|events|staging|embeddings/…
       skills/{name}/…
       backups/{ts}/          # external park-only uploads (kind=hermes|vectordb)
+      memories/{ts}/…        # legacy park kind=vectordb only; live memories are pgvector
 """
 
 from __future__ import annotations
@@ -113,12 +113,13 @@ def assert_safe_segment(value: str, *, label: str = "segment") -> str:
 
 
 def memory_backend() -> str:
-    """``MEMORY_BACKEND``: ``lake`` (default) or ``memory`` (tests)."""
-    raw = (os.getenv("MEMORY_BACKEND") or "lake").strip().lower() or "lake"
-    if raw in {"lake", "s3"}:
-        return "lake"
+    """``MEMORY_BACKEND``: ``postgres`` (default) or ``memory`` (tests)."""
+    raw = (os.getenv("MEMORY_BACKEND") or "postgres").strip().lower() or "postgres"
+    if raw in {"postgres", "pg", "pgvector", "db"}:
+        return "postgres"
     if raw == "memory":
         return "memory"
     raise RuntimeError(
-        f"MEMORY_BACKEND must be 'lake' or 'memory', got {raw!r}"
+        "MEMORY_BACKEND must be 'postgres' or 'memory', "
+        f"got {raw!r}"
     )

@@ -8,6 +8,7 @@ from .db_clients import (
     get_http_headers,
     get_postgres_engine,
     get_source_db_engine,
+    get_vector_db_engine,
     setup_logging,
 )
 from .lake_s3 import (
@@ -28,6 +29,7 @@ from .lake_s3 import (
 __all__ = [
     "setup_logging",
     "get_source_db_engine",
+    "get_vector_db_engine",
     "create_motherduck_pipeline",
     "create_source_postgres_pipeline",
     # aliases

@@ -1,15 +1,17 @@
 import asyncio
-from typing import Any, Optional
+from typing import Any, Literal, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from src.ai.memory.errors import (
     ExportFormatError,
     MemoryStoreError,
     UnknownExportTableError,
     UnknownSourceError,
+    UnknownTaxonomyError,
 )
 from src.ai.memory.export import iter_memory_export, parse_tables_param, validate_export_request
 from src.ai.memory.ingest import ingest_memories
@@ -23,6 +25,8 @@ class MemorySearchHit(BaseModel):
     id: str
     source: str = Field(description="Embedding source bucket that produced the hit")
     content: Optional[str] = None
+    category: Optional[str] = None
+    taxonomy: Optional[str] = None
     metadata: dict = Field(default_factory=dict)
     score: float = Field(description="Cosine similarity score (higher is closer)")
 
@@ -35,10 +39,40 @@ class MemorySearchResponse(BaseModel):
 
 class MemoryIngestItem(BaseModel):
     content: str = Field(..., min_length=1, description="Memory text body")
-    title: Optional[str] = Field(default=None, description="Optional short title")
-    category: Optional[str] = Field(default=None, description="Optional category label")
-    id: Optional[str] = Field(
-        default=None, description="Optional stable id for upsert; generated if omitted"
+    title: str = Field(
+        ..., min_length=1, max_length=1024, description="Required short title"
+    )
+    category: Optional[str] = Field(
+        default=None,
+        max_length=255,
+        description="Optional free-form agent label",
+    )
+    taxonomy: Literal["episodic", "semantic", "procedural", "sensory"] = Field(
+        ...,
+        description=(
+            "Required CoALA cognitive type: episodic, semantic, "
+            "procedural, or sensory"
+        ),
+    )
+
+    @field_validator("category", mode="before")
+    @classmethod
+    def _normalize_category(cls, value: Any) -> Any:
+        if value is None:
+            return None
+        text = str(value).strip()
+        return text or None
+
+    @field_validator("taxonomy", mode="before")
+    @classmethod
+    def _normalize_taxonomy(cls, value: Any) -> Any:
+        if value is None:
+            return value
+        return str(value).strip().lower()
+
+    id: Optional[UUID] = Field(
+        default=None,
+        description="Optional UUID for upsert; generated when omitted",
     )
     metadata: dict[str, Any] = Field(
         default_factory=dict, description="Arbitrary JSON metadata stored with the item"
@@ -79,7 +113,7 @@ class MemoryIngestRequest(BaseModel):
     )
     embed: bool = Field(
         default=True,
-        description="When true, write embeddings for cosine search after staging upsert",
+        description="Must be true; every stored memory writes a 768-d embedding",
     )
 
 
@@ -97,20 +131,23 @@ class MemoryIngestResponse(BaseModel):
     summary="Ingest Hermes agent memories",
 )
 async def ingest_agent_memories(body: MemoryIngestRequest) -> MemoryIngestResponse:
-    """Upsert agent memories into lake Hermes staging; embed by default.
+    """Upsert agent memories into the pgvector memories table and embed them.
 
-    **Ownership:** AI (``hermes/{instance}/memories/``). **Auth:** API key.
+    **Ownership:** AI (dedicated memories Postgres). **Auth:** API key.
 
     **When to use:** Write new or updated memory items for later
-    ``GET /memory/search``. There is no separate embed/distill/episodic route —
-    set ``embed: true`` (default) here. For a durable dump use
+    ``GET /memory/search``. There is no separate embed/distill/episodic route.
+    Every stored row includes a 768-d embedding. For a durable dump use
     ``GET /memory/export``.
 
-    **Body:** ``ingested_by``, ``ingested_by_name``, ``items[]``, optional
-    ``embed``.
+    **Body:** ``ingested_by``, ``ingested_by_name``, ``items[]``. Each item
+    requires ``title`` and ``content``. Item ``id`` is an optional UUID.
+    Item ``category`` is optional free-form. Item ``taxonomy`` is required
+    and must be ``episodic``, ``semantic``, ``procedural``, or ``sensory``.
 
     **Success:** ``{status, detail, ingested, embedded, duration_seconds?}``.
-    **Errors:** 401; 503 memory store / lake unavailable.
+    **Errors:** 401; 400 embed disabled; 422 unknown / missing taxonomy or title;
+    503 memory store / lake unavailable.
     """
     try:
         payload = await asyncio.to_thread(
@@ -120,8 +157,11 @@ async def ingest_agent_memories(body: MemoryIngestRequest) -> MemoryIngestRespon
             ingested_by=body.ingested_by,
             ingested_by_name=body.ingested_by_name,
         )
+    except UnknownTaxonomyError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except MemoryStoreError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+        status = 400 if str(exc) in {"embedding is required", "id must be a UUID"} else 503
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
     return MemoryIngestResponse(**payload)
 
 
@@ -139,19 +179,32 @@ async def search_memory_route(
     limit: int = Query(
         default=8, ge=1, le=50, description="Max hits to return (1–50)"
     ),
+    category: str | None = Query(
+        default=None,
+        description="Optional free-form category filter",
+    ),
+    taxonomy: str | None = Query(
+        default=None,
+        description=(
+            "Optional CoALA taxonomy filter: episodic, semantic, "
+            "procedural, or sensory"
+        ),
+    ),
 ) -> MemorySearchResponse:
-    """Cosine similarity search over lake Hermes memory embeddings.
+    """Cosine similarity search over Hermes memory embeddings (pgvector).
 
     **Ownership:** AI. **Auth:** API key required.
 
     **When to use:** Retrieve relevant memories for an agent turn. Ingest first
-    with ``embed: true``. Not DuckDB lake SQL (``POST /lake/query``) and not
+    ``POST /memory/ingest``. Not DuckDB lake SQL (``POST /lake/query``) and not
     skill search (``GET /skills/search``).
 
-    **Query:** ``query`` (required), optional repeated ``sources``, ``limit``.
+    **Query:** ``query`` (required), optional repeated ``sources``, ``limit``,
+    optional free-form ``category``, optional ``taxonomy``
+    (``episodic`` | ``semantic`` | ``procedural`` | ``sensory``).
 
-    **Success:** ``{status, query, results[{id, source, content?, metadata, score}]}``.
-    **Errors:** 401; 400 unknown source; 503 store unavailable.
+    **Success:** ``{status, query, results[{id, source, content?, category?, taxonomy?, metadata, score}]}``.
+    **Errors:** 401; 400 unknown source/taxonomy; 503 store unavailable.
     """
     chosen = list(DEFAULT_SEARCH_SOURCES) if sources is None else sources
     try:
@@ -160,8 +213,10 @@ async def search_memory_route(
             query,
             chosen,
             limit,
+            category,
+            taxonomy,
         )
-    except UnknownSourceError as exc:
+    except (UnknownSourceError, UnknownTaxonomyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except MemoryStoreError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -176,17 +231,17 @@ async def export_memory_route(
     export_format: str = Query(
         default="jsonl",
         alias="format",
-        description="Export encoding: jsonl (default) or csv (facts/events only).",
+        description="Export encoding: jsonl (default) or csv.",
     ),
     tables: str | None = Query(
         default=None,
         description=(
-            "Comma-separated aliases: facts,events,staging,embeddings. "
-            "Default: all four."
+            "Comma-separated aliases: memories. "
+            "staging and embeddings are accepted as memories. Default: memories."
         ),
     ),
 ) -> StreamingResponse:
-    """Stream a lake Hermes memory dump (JSONL preferred for multi-table).
+    """Stream a Hermes memory dump from the single pgvector memories table.
 
     **Ownership:** AI. **Auth:** API key required.
 
@@ -197,7 +252,7 @@ async def export_memory_route(
     **Query:** ``format=jsonl|csv``, optional ``tables`` CSV of aliases.
 
     **Success:** streamed attachment (``memory-export.jsonl`` or ``.csv``).
-    JSONL lines: ``{"table":"<alias>","row":{...}}``. CSV is facts/events only.
+    JSONL lines: ``{"table":"memories","row":{...}}``. CSV flattens the same rows.
     **Errors:** 401; 400 bad format/table; store errors may abort the stream.
     """
     try:

@@ -1,6 +1,7 @@
 import logging
 import os
 import time
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.openapi.utils import get_openapi
@@ -18,7 +19,7 @@ logger = logging.getLogger("dapp")
 _OWNERSHIP_DESC = (
     "Ownership: MotherDuck analytics → `/run/*` (OLAP); "
     "private lake objects/ops → `/lake/*` (Lake); "
-    "Hermes AI planes → `/memory/*`, `/skills/*`, `/state/*`, `/config/*`, "
+    "Hermes AI planes → `/memory/*` (pgvector), `/skills/*`, `/state/*`, `/config/*`, "
     "`POST|GET /backup` (AI); "
     "probes → `/healthz`, `/readyz` (health). "
     "No lake↔MotherDuck backup plane. Clone Hermes via per-plane exports "
@@ -54,9 +55,9 @@ OPENAPI_TAGS = [
     {
         "name": "AI",
         "description": (
-            "Hermes agent planes on the lake under `hermes/{instance}/`: "
-            "`/memory/*` (ingest/search/export), `/skills/*`, `/state/*`, "
-            "`/config/soul`, and park-only `POST|GET /backup`. "
+            "Hermes agent planes: `/memory/*` (pgvector ingest/search/export), "
+            "`/skills/*`, `/state/*`, `/config/soul` on the lake under "
+            "`hermes/{instance}/`, and park-only `POST|GET /backup`. "
             "Requires API key. Clone durability via per-plane exports; "
             "do not use OLAP offload or lake object APIs for agent state. "
             "Common errors: 401; 404 missing resource; 503 store/lake unavailable."
@@ -66,7 +67,8 @@ OPENAPI_TAGS = [
         "name": "health",
         "description": (
             "Public probes (no API key): `GET /healthz` process liveness; "
-            "`GET /readyz` lake `LAKE_S3_*` configured (503 when not). "
+            "`GET /readyz` lake `LAKE_S3_*` configured and pgvector memories "
+            "reachable (503 when not). "
             "For authenticated lake connectivity detail use `GET /lake/health`."
         ),
     },
@@ -93,11 +95,26 @@ def _openapi_tag_for_path(path: str) -> str | None:
     return None
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    from src.ai.hermes_layout import memory_backend
+
+    if memory_backend() == "postgres":
+        try:
+            from src.ai.vectordb.bootstrap import ensure_schema
+
+            ensure_schema()
+        except Exception:
+            logger.warning("pgvector memories schema not ready at startup")
+    yield
+
+
 app = FastAPI(
     title="DAPP",
+    lifespan=lifespan,
     description=(
-        "Headless data control plane for agents and n8n: private lake "
-        "(Hermes agent data + PII landing) and MotherDuck OLAP.\n\n"
+        "Headless data control plane for agents and n8n: pgvector memories, "
+        "private lake (Hermes skills/state/soul + PII landing) and MotherDuck OLAP.\n\n"
         "**Auth:** send `X-API-Key` or `Authorization: Bearer` with `DAPP_API_KEY` "
         "on every route except `/healthz` and `/readyz` (401 otherwise).\n\n"
         f"{_OWNERSHIP_DESC}\n\n"
@@ -203,10 +220,11 @@ async def healthz():
 @app.get(
     "/readyz",
     tags=["health"],
-    summary="Readiness probe (lake configured)",
+    summary="Readiness probe (lake + memories configured)",
 )
 async def readyz():
-    """True when private lake `LAKE_S3_*` settings are present and loadable.
+    """True when private lake `LAKE_S3_*` settings are present and loadable,
+    and pgvector memories are reachable.
 
     **When to use:** Gate traffic before lake/AI/OLAP-offload work. Does not
     prove MotherDuck connectivity. For richer lake flags use `GET /lake/health`
@@ -214,9 +232,11 @@ async def readyz():
 
     **Auth:** none.
 
-    **Success:** `{status: ok, lake: configured, bucket}` · **503** when
-    `LAKE_S3_*` missing or lake settings unreachable.
+    **Success:** `{status: ok, lake: configured, bucket, memory?}` · **503** when
+    `LAKE_S3_*` missing, lake settings unreachable, or pgvector memories down.
     """
+    from src.ai.hermes_layout import memory_backend
+    from src.ai.memory.health import memory_ready
     from src.utils import lake_s3
 
     if not lake_s3.lake_configured():
@@ -231,7 +251,7 @@ async def readyz():
         # Lightweight check: settings load + optional head/list is expensive;
         # configuration completeness is enough for readiness (ops probe lake/health).
         settings = lake_s3.get_lake_settings()
-        return {
+        body = {
             "status": "ok",
             "service": "dapp",
             "lake": "configured",
@@ -243,6 +263,21 @@ async def readyz():
             status_code=503,
             content={"status": "not_ready", "reason": "lake unreachable"},
         )
+
+    if memory_backend() == "postgres":
+        ready, reason = memory_ready()
+        body["memory"] = "pgvector" if ready else "not_ready"
+        if not ready:
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "status": "not_ready",
+                    "reason": reason or "pgvector memories not ready",
+                    "lake": "configured",
+                    "memory": "not_ready",
+                },
+            )
+    return body
 
 
 app.include_router(

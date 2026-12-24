@@ -72,6 +72,29 @@ def apply_thread_caps() -> int:
     return threads
 
 
+def to_pgvector(values: list[float]) -> str:
+    """Format a 768-d vector as a pgvector literal."""
+    if len(values) != EMBEDDING_DIM:
+        raise EmbeddingDimError(
+            f"Expected {EMBEDDING_DIM}-d embeddings, got {len(values)}"
+        )
+    return "[" + ",".join(repr(float(item)) for item in values) + "]"
+
+
+def parse_pgvector(raw: object) -> list[float]:
+    """Parse a pgvector value (list, tuple, or ``[…]`` text) into floats."""
+    if raw is None:
+        return []
+    if isinstance(raw, (list, tuple)):
+        return [float(item) for item in raw]
+    text = str(raw).strip()
+    if text.startswith("[") and text.endswith("]"):
+        text = text[1:-1]
+    if not text:
+        return []
+    return [float(part) for part in text.split(",")]
+
+
 def encode_texts(texts: list[str]) -> list[list[float]]:
     """Encode texts on CPU. Returns one 768-d unit vector per input."""
     if not texts:

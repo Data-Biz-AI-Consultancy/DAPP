@@ -1,4 +1,4 @@
-"""Allowlisted memory sources (staging + embedding pairs on the lake)."""
+"""Allowlisted memory sources (staging + embedding pairs)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Mapping
 
 from src.ai.memory.errors import UnknownSourceError
 
-# Logical source name under hermes/.../memories/embeddings/{source}/
+# Logical embedding source (pgvector table / lake prefix).
 MEMORY_SOURCES: tuple[str, ...] = ("agent_memories",)
 
 DEFAULT_SEARCH_SOURCES: list[str] = list(MEMORY_SOURCES)
@@ -51,6 +51,7 @@ def staging_metadata(source: str, row: Mapping) -> dict:
     for key in (
         "title",
         "category",
+        "taxonomy",
         "author",
         "database_id",
         "feed_name",

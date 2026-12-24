@@ -1,4 +1,4 @@
-"""Streaming lake memory export (facts / events / staging / embeddings)."""
+"""Streaming memory export from the single memories table."""
 
 from __future__ import annotations
 
@@ -20,42 +20,42 @@ from src.lake.errors import LakeNotConfiguredError
 
 logger = logging.getLogger("dapp.memory.export")
 
-# Alias → csv allowed.
-_EXPORT_TABLES: dict[str, bool] = {
-    "facts": True,
-    "events": True,
-    "staging": False,
-    "embeddings": False,
+# Canonical alias plus leftover staging/embeddings names from the two-phase store.
+_EXPORT_ALIASES: dict[str, str] = {
+    "memories": "memories",
+    "staging": "memories",
+    "embeddings": "memories",
 }
 
-DEFAULT_EXPORT_TABLES: tuple[str, ...] = tuple(_EXPORT_TABLES.keys())
+DEFAULT_EXPORT_TABLES: tuple[str, ...] = ("memories",)
 EXPORT_FORMATS = frozenset({"jsonl", "csv"})
 
 
 def normalize_export_tables(tables: Sequence[str] | None) -> list[str]:
-    """Return a de-duplicated allowlisted export alias list (default: all four)."""
+    """Return a de-duplicated allowlisted export alias list (default: memories)."""
     if tables is None:
         return list(DEFAULT_EXPORT_TABLES)
     chosen = [str(name).strip() for name in tables if str(name).strip()]
     if not chosen:
         return list(DEFAULT_EXPORT_TABLES)
-    unknown = [name for name in chosen if name not in _EXPORT_TABLES]
+    unknown = [name for name in chosen if name not in _EXPORT_ALIASES]
     if unknown:
-        allowed = ", ".join(DEFAULT_EXPORT_TABLES)
+        allowed = ", ".join(sorted(_EXPORT_ALIASES))
         raise UnknownExportTableError(
             f"Unknown export table(s): {', '.join(unknown)}. Allowed: {allowed}"
         )
     seen: set[str] = set()
     ordered: list[str] = []
     for name in chosen:
-        if name not in seen:
-            seen.add(name)
-            ordered.append(name)
+        canonical = _EXPORT_ALIASES[name]
+        if canonical not in seen:
+            seen.add(canonical)
+            ordered.append(canonical)
     return ordered
 
 
 def parse_tables_param(raw: str | None) -> list[str]:
-    """Parse ``tables=facts,events,...`` into normalized aliases."""
+    """Parse ``tables=memories`` into normalized aliases."""
     if raw is None or not str(raw).strip():
         return list(DEFAULT_EXPORT_TABLES)
     parts = [part.strip() for part in str(raw).split(",")]
@@ -75,16 +75,9 @@ def validate_export_request(
     tables: Sequence[str] | None,
     fmt: str | None,
 ) -> tuple[list[str], str]:
-    """Validate tables + format. CSV is only allowed for facts/events."""
+    """Validate tables + format."""
     chosen = normalize_export_tables(tables)
     export_format = normalize_export_format(fmt)
-    if export_format == "csv":
-        blocked = [name for name in chosen if not _EXPORT_TABLES[name]]
-        if blocked:
-            raise ExportFormatError(
-                "format=csv only supports facts and events; "
-                f"got {', '.join(blocked)}. Use format=jsonl for staging/embeddings."
-            )
     return chosen, export_format
 
 
@@ -94,7 +87,7 @@ def iter_memory_export(
 ) -> Iterator[str]:
     """Yield NDJSON or CSV chunks for the selected memory tables.
 
-    JSONL (preferred, multi-table): one object per line::
+    JSONL (preferred): one object per line::
 
         {"table":"<alias>","row":{...}}
     """
