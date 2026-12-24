@@ -112,10 +112,20 @@ function dryRunVersion({ patchFirstRelease }) {
       process.exit(1);
     });
   `;
+  const env = { ...process.env, DAPP_PRE1_VERSION_SINK: sink };
+  for (const key of Object.keys(env)) {
+    if (
+      key === "CI" ||
+      key.startsWith("GITHUB_") ||
+      key.startsWith("RUNNER_")
+    ) {
+      delete env[key];
+    }
+  }
   const ran = spawnSync(process.execPath, ["-e", child], {
     cwd: work,
     encoding: "utf8",
-    env: { ...process.env, DAPP_PRE1_VERSION_SINK: sink },
+    env,
   });
   return {
     status: ran.status,
