@@ -1,12 +1,12 @@
 ---
-title: Memories, taxonomy, ontology
+title: Private brain
 ---
 
-# Memories, taxonomy, and ontology
+# Private brain
 
-Hermes **memories** are centralized in dedicated pgvector Postgres (`dapp-db`, database `dapp`, schema `memories`). Callers use HTTP + `DAPP_API_KEY` only. Never share `DATABASE_URL`.
+The private brain is what any AI attaches to. **Memories** are the recall layer: dedicated pgvector Postgres (`dapp-db`, database `dapp`, schema `memories`). Callers use HTTP + `DAPP_API_KEY` only. Never share `DATABASE_URL`.
 
-Skills, durable `/state` KV, and `/config/soul` stay on the lake. See [private lake](./private-lake.md).
+Skills, durable `/state` KV, and `/config/soul` are brain citizens too. They live on the lake so the brain can keep procedures, working state, and identity beside the memories. See [private lake](./private-lake.md). The lake is the multiplier: files and tables the brain can see.
 
 ## Shipped: pgvector `/memory`
 
@@ -23,6 +23,19 @@ Search query: required `query`; optional `limit` (1–50, default 8), `sources`,
 Policy: fresh re-ingest. Do not migrate historical DB rows. Embedder is local (`all-mpnet-base-v2`, 768-d).
 
 `MEMORY_BACKEND` defaults to `postgres`. `memory` is for unit tests only.
+
+## Shipped: brain citizens on the lake
+
+These stay on the lake under `hermes/{instance}/` and are part of the brain any AI can use:
+
+| Surface | Role |
+|---------|------|
+| `/skills/*` | File-based procedures (`SKILLS_BACKEND=s3` default) |
+| `/state/*` | Durable KV working state |
+| `/config/soul` | Identity / soul document |
+| `POST\|GET /backup` | Park-only archives |
+
+Live memories stay on pgvector. They are not lake files.
 
 ## Shipped: CoALA field (API detail)
 
@@ -50,5 +63,6 @@ This field is the current API contract, not the planned hierarchical taxonomy.
 ## Related
 
 - [AI first](./ai-first.md)
+- [Private lake](./private-lake.md)
 - [API overview](../api.md)
 - [Roadmap](../roadmap.md)

@@ -1,5 +1,7 @@
 # Memory plane (pgvector Hermes)
 
+DAPP is the private brain for any AI. Open source. Runs on your machine. This plane is that brain’s memory: dedicated pgvector Postgres behind `/memory`. Callers use authenticated HTTP only.
+
 Memories are centralized in dedicated pgvector Postgres (`DATABASE_URL`) as
 `memories.agent_memories` on database `dapp`, aligned with `/memory/ingest`
 (UUID `id`, required `title`, `content`, `category`, required `taxonomy`,

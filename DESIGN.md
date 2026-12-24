@@ -2,7 +2,7 @@
 
 ![DAPP Face](assets/dapp-face.svg)
 
-**DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the planned simple frontend over the same authenticated API.
+**DAPP** is the private brain for any AI. Open source. Runs on your machine. **DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the planned human window over the same authenticated API.
 
 Derp Face is the branding idea because DAPP sounds like that. The drawings in this repo are original DAPP Face marks.
 

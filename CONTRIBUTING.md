@@ -1,8 +1,10 @@
 # Contributing
 
-Thanks for helping with DAPP — the open-source, privately hostable, headless data plane for modern AI and data work.
+Thanks for helping with DAPP — the private brain for any AI, plus the private lake that brain can see. Open source. Runs on your machine. Other apps still talk to DAPP only over authenticated HTTP.
 
 Product docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/)
+
+Who DAPP is for: [`ICP.md`](ICP.md). Positioning claims: [`USP.md`](USP.md). When product positioning changes, keep those files, this repo’s docs, skills, and the public docs site in sync.
 
 ## Setup
 
@@ -26,4 +28,4 @@ Optional live pgvector tests: set `DAPP_TEST_DATABASE_URL` to a throwaway databa
 
 ## Architecture
 
-DAPP owns pgvector memories, the private lake, MotherDuck OLAP control plane, Hermes lake planes (skills/state/soul), and the authenticated HTTP API. Other apps call DAPP over HTTP with `DAPP_API_KEY`. See [`AGENTS.md`](AGENTS.md).
+DAPP owns the private brain (pgvector memories, skills, soul, state), the private lake, optional MotherDuck DWH attach, Hermes lake planes, and the authenticated HTTP API. Other apps call DAPP over HTTP with `DAPP_API_KEY`. See [`AGENTS.md`](AGENTS.md).

@@ -4,14 +4,14 @@ description: >-
   Use this skill when adding or operating DAPP MotherDuck work: dlt under
   src/olap/data_ingestion, transforms under src/olap/dbt (OLAP-only), SOURCE_DATABASE_URL,
   lake offload (MD → private lake), CDB ingest, and authenticated /run FastAPI triggers
-  (default analytics plane).
+  (optional DWH attach; analytics via /run/*).
 ---
 
 # DAPP MotherDuck OLAP
 
-DAPP owns the MotherDuck control plane: **data ingestion** (dlt), **transforms** (internal engine under `src/olap/dbt/`), and **offload** (MotherDuck → private lake). Triggered only via authenticated `/run/*` HTTP (or local scripts with the same env).
+DAPP is the private brain for any AI. MotherDuck is an optional DWH attach. The private default is lake + DuckDB. When operators attach MotherDuck, DAPP owns **data ingestion** (dlt), **transforms** (internal engine under `src/olap/dbt/`), and **offload** (MotherDuck → private lake). Offload brings warehouse results home to the lake. Triggered only via authenticated `/run/*` HTTP (or local scripts with the same env).
 
-**Shipped:** MotherDuck first-class OLAP via `/run/*`. **Planned:** deeper data warehouse control plane (TBD). Keep using the current `/run/ingest`, `/run/transform`, and `/run/offload` routes.
+**Shipped:** optional MotherDuck DWH attach via `/run/*`. **Planned:** deeper data warehouse control plane (TBD). Keep using the current `/run/ingest`, `/run/transform`, and `/run/offload` routes.
 
 Layout:
 
@@ -97,7 +97,7 @@ Optional `table` / `options` are passed to the subprocess as `DAPP_INGEST_TABLE`
 
 ## Private lake Iceberg extension (not `/run` offload destination for Phase 1)
 
-MotherDuck remains the OLAP control plane for ingest/transform/offload. Offload Phase 1 writes landing files under `raw/olap-offload/`; the private lake `warehouse/` prefix is an **owned Iceberg extension** on SeaweedFS/R2/S3 (see [dapp-private-lake](../dapp-private-lake/SKILL.md)):
+When MotherDuck is attached, it remains the optional warehouse for ingest/transform/offload. Offload Phase 1 writes landing files under `raw/olap-offload/`, bringing warehouse results home to the lake; the private lake `warehouse/` prefix is an **owned Iceberg extension** on SeaweedFS/R2/S3 (see [dapp-private-lake](../dapp-private-lake/SKILL.md)):
 
 - Query path today: authenticated **`POST /lake/query`** (DuckDB against `LAKE_S3_*`; optional `LAKEKEEPER_URL`).
 - Do **not** route lake queries through `/run/*`; do not give callers raw lake credentials.

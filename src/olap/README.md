@@ -1,8 +1,10 @@
 # OLAP (MotherDuck)
 
+DAPP is the private brain for any AI. Open source. Runs on your machine. The private default is lake + DuckDB. MotherDuck is an optional DWH attach; this package is the `/run/*` ingest, transform, and offload surface. Offload brings warehouse results home to the lake.
+
 Owns analytical **ingest**, **data transformation**, and **offload** (MotherDuck → private lake).
 
-**Shipped:** MotherDuck is DAPP’s first-class OLAP plane via `/run/*`. **Planned:** deeper data warehouse control plane (TBD). This package is the current `/run` surface.
+**Shipped:** optional MotherDuck DWH attach via `/run/*`. **Planned:** deeper data warehouse control plane (TBD). This package is the current `/run` surface.
 
 ```
 src/olap/

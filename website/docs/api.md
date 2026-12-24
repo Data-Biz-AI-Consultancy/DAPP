@@ -5,9 +5,11 @@ title: API overview
 
 # API overview (HTTP today)
 
+DAPP is the private brain for any AI. Any caller attaches here with `DAPP_API_KEY` and uses memories, the lake, skills, soul, state, and optional MotherDuck jobs. Credentials for Postgres, the lake, and MotherDuck stay inside DAPP.
+
 Base URL (local): `http://localhost:8000`. Auth: `X-API-Key` or `Authorization: Bearer` with `DAPP_API_KEY`, except health probes. Interactive docs: `/docs` on the API process.
 
-This page lists the **shipped** HTTP surface. Planned items are on the [roadmap](./roadmap.md).
+This page lists the **shipped** HTTP surface. Planned items are on the [roadmap](./roadmap.md). MCP, artifacts, hierarchical taxonomy, ontology, and DAPP Face UI are not live.
 
 ## Health (no key)
 

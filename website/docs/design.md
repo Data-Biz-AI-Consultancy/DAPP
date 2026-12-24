@@ -6,7 +6,7 @@ title: Design
 
 ![DAPP Face](/img/dapp-face.svg)
 
-**DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the planned simple frontend over the same authenticated API.
+**DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the planned human window over the same authenticated API. The mascot is shipped. The Face UI is planned, not live.
 
 Derp Face is the branding idea because DAPP sounds like that. The drawings here are original DAPP Face marks.
 
@@ -132,6 +132,8 @@ UI notes:
 
 ## Next
 
-- [Intro](./intro.md) — product scope
+- [Intro](./intro.md) — private brain for any AI
+- [ICP](./icp.md) — who DAPP is for
+- [USP](./usp.md) — why DAPP wins
 - [Roadmap](./roadmap.md) — planned DAPP Face UI
 - [Operators](./operators.md) — image pins and deploy notes

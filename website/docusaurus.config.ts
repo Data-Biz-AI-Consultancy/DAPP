@@ -4,7 +4,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'DAPP (Data App)',
-  tagline: 'One-stop shop for modern AI and data. DAPP Face says hi.',
+  tagline: 'DAPP is the private brain for any AI. Open source. Runs on your machine.',
   favicon: 'img/favicon.svg',
 
   future: {
@@ -99,6 +99,8 @@ const config: Config = {
           title: 'Docs',
           items: [
             {label: 'Intro', to: '/docs/intro'},
+            {label: 'ICP', to: '/docs/icp'},
+            {label: 'USP', to: '/docs/usp'},
             {label: 'Getting started', to: '/docs/getting-started'},
             {label: 'API overview', to: '/docs/api'},
           ],

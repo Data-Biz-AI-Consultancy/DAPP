@@ -1,6 +1,6 @@
 # DAPP docs site
 
-Docusaurus 3 site for [DAPP (Data App)](https://github.com/Data-Biz-AI-Consultancy/DAPP).
+Docusaurus 3 site for [DAPP (Data App)](https://github.com/Data-Biz-AI-Consultancy/DAPP). DAPP is the private brain for any AI. Open source. Runs on your machine.
 
 Published at [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/).
 

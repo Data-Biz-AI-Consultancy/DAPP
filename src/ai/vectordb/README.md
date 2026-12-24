@@ -1,5 +1,7 @@
 # DAPP pgvector memories (`src/ai/vectordb/`)
 
+DAPP is the private brain for any AI. Open source. Runs on your machine. This directory holds the pgvector schema for that brain’s memories. Callers never share `DATABASE_URL`; they use `/memory` HTTP.
+
 Dedicated pgvector Postgres (`dapp-db`, database `dapp`) for `/memory` ingest,
 search, and export. This is **new** schema for the current HTTP contract — not a
 revival of the retired Alembic tree (skills / state / soul stay on the lake).

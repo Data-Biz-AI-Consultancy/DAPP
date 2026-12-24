@@ -4,7 +4,9 @@ title: Private lake
 
 # Private lake
 
-The private lake is SeaweedFS in local/production compose, or Cloudflare R2 / AWS S3 via `LAKE_S3_*`. Callers never receive raw S3 credentials.
+The private lake is what the brain can see. Files, tables, skills, soul, state, and later artifacts live here. SeaweedFS in local/production compose, or Cloudflare R2 / AWS S3 via `LAKE_S3_*`. Callers never receive raw S3 credentials.
+
+A brain that only stores sentences can recall. A brain that can open this lake can work on your actual stuff. Private default analytics is DuckDB over this lake. MotherDuck is optional; offload brings warehouse results home to `raw/`.
 
 `/readyz` requires `LAKE_S3_*`. Lake routes return `503` when the store is missing or unreachable. The API process does not crash if the lake is down at boot.
 
@@ -48,7 +50,7 @@ These stay on the lake under `hermes/{instance}/`, exposed as OpenAPI **AI** (no
 
 Live memories are **not** lake files. They are pgvector. See [memories](./memories.md).
 
-MotherDuck → lake offload is `POST /run/offload` into `raw/olap-offload/{ts}/`. That is not Hermes park-upload.
+MotherDuck → lake offload is `POST /run/offload` into `raw/olap-offload/{ts}/`. That is not Hermes park-upload. After offload, the brain queries those objects on the lake.
 
 ## Planned: artifacts on the lake
 

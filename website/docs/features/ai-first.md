@@ -4,7 +4,9 @@ title: AI first
 
 # AI first
 
-DAPP is built so agents and orchestrators talk to one authenticated HTTP API. They do not receive Postgres, MotherDuck, or `LAKE_S3_*` credentials.
+AI-first means any AI can attach to the private brain. Claude, Cursor, Hermes, n8n, or a local agent sends `DAPP_API_KEY` and uses memories plus the lake. Agents and orchestrators talk to one authenticated HTTP API. They do not receive Postgres, MotherDuck, or `LAKE_S3_*` credentials.
+
+HTTP is the live attach path today. MCP is planned.
 
 ## Shipped: authenticated HTTP
 
@@ -37,7 +39,7 @@ MCP is **not** mounted. There is no `/mcp` on the FastAPI app. Memory remains HT
 
 ## Planned: MCP
 
-**Planned.** A future MCP surface would reuse the same `DAPP_API_KEY` auth. It is not part of the shipped product.
+**Planned.** A future MCP surface would reuse the same `DAPP_API_KEY` auth so more AIs can attach to the same private brain. It is not part of the shipped product.
 
 ## Planned: artifacts
 

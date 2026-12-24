@@ -7,7 +7,7 @@ import Heading from '@theme/Heading';
 import styles from './index.module.css';
 
 const ONE_LINER =
-  'DAPP (Data App) is the one stop shop solution for all your modern AI & data needs. Open source and privately hostable.';
+  'DAPP is the private brain for any AI. Open source. Runs on your machine.';
 
 type Card = {
   title: string;
@@ -19,32 +19,32 @@ type Card = {
 
 const CARDS: Card[] = [
   {
-    title: 'pgvector memories',
+    title: 'Private brain',
     status: 'Shipped',
-    body: 'Hermes memories live on dedicated pgvector Postgres. Ingest, cosine search, and export over authenticated HTTP.',
+    body: 'Memories on pgvector, plus skills, soul, and state. Teach a fact once. Any AI can recall it on your machine.',
     to: '/docs/features/memories',
-    cta: 'Memory docs',
+    cta: 'Brain docs',
   },
   {
     title: 'Private lake',
     status: 'Shipped',
-    body: 'SeaweedFS locally, or R2 / S3. Sensitive landing, DuckDB queries, and Hermes skills, state, soul, and backups.',
+    body: 'Files, tables, and skills the brain can see. SeaweedFS locally, or R2 / S3. DuckDB queries stay on the lake you own.',
     to: '/docs/features/private-lake',
     cta: 'Lake docs',
   },
   {
-    title: 'MotherDuck OLAP',
-    status: 'Shipped',
-    body: 'Default analytics control plane: ingest, transform, and offload to the lake through /run/*.',
-    to: '/docs/features/motherduck',
-    cta: 'OLAP docs',
-  },
-  {
-    title: 'DAPP Face UI',
+    title: 'DAPP Face',
     status: 'Planned',
-    body: 'A mascot-forward UI for operators and agents. HTTP APIs stay the product surface until Face ships.',
+    body: 'The human window over the same authenticated API. HTTP is the caller surface until Face ships.',
     to: '/docs/roadmap',
     cta: 'Roadmap',
+  },
+  {
+    title: 'Optional MotherDuck',
+    status: 'Shipped',
+    body: 'Plug in managed warehouse scale when you want it. Offload lands results back on the private lake.',
+    to: '/docs/features/motherduck',
+    cta: 'DWH docs',
   },
 ];
 
@@ -76,6 +76,12 @@ function HomepageHeader() {
               className="button button--secondary button--lg"
               to="/docs/getting-started">
               Get started
+            </Link>
+            <Link className="button button--secondary button--lg" to="/docs/icp">
+              Who it is for
+            </Link>
+            <Link className="button button--secondary button--lg" to="/docs/usp">
+              Why DAPP
             </Link>
           </div>
         </div>

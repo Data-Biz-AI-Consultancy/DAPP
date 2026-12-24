@@ -4,46 +4,51 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**DAPP (Data App)** is the one stop shop solution for all your modern AI & data needs. Open source, privately hostable, and headless. Derp Face is the branding idea — DAPP sounds like that. The mascot is **DAPP Face**. Brand system: [`DESIGN.md`](DESIGN.md). Expression gallery: primary, happy, unimpressed, yell, sleepy, smug, troll, and lol.
+**DAPP** is the private brain for any AI. Open source. Runs on your machine.
 
-DAPP is the data plane: pgvector memories, a private lake, MotherDuck OLAP, and an authenticated HTTP API. Callers send `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
+**DAPP (Data App)** is the product name. Who DAPP is for: [`ICP.md`](ICP.md). Why DAPP: [`USP.md`](USP.md). Derp Face is the branding idea — DAPP sounds like that. The mascot is **DAPP Face**. Brand system: [`DESIGN.md`](DESIGN.md). Expression gallery: primary, happy, unimpressed, yell, sleepy, smug, troll, and lol.
+
+The brain holds memories, skills, soul, and state. The private lake multiplies that value with files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the planned human window over the same authenticated API. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
+
+Callers send `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
 
 **Docs:** [data-biz-ai-consultancy.github.io/DAPP](https://data-biz-ai-consultancy.github.io/DAPP/)  
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
 
-DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/soul on a private lake, syncs analytics into MotherDuck, and exposes those planes over HTTP.
+DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/soul on a private lake, queries that lake with DuckDB, and can attach MotherDuck when a warehouse job needs it. Those planes stay on the authenticated HTTP API.
 
 ## Key features
 
-### 1. Memories, taxonomy, ontology
+### 1. Private brain
 
 - **Shipped:** pgvector memories (`POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`), private hosting, and a required CoALA `taxonomy` field (`episodic` | `semantic` | `procedural` | `sensory`) as an API detail. `category` is optional free-form.
+- **Shipped:** authenticated HTTP API for Claude, ChatGPT, Hermes, n8n, and other HTTP clients. Skills, soul, and durable state sit on this same contract.
 - **Planned:** hierarchical taxonomy (domains, topics, tags) that organizes memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field.
 - **Planned:** ontology support.
-
-### 2. AI first
-
-- **Shipped:** authenticated HTTP API for Claude, ChatGPT, Hermes, n8n, and other HTTP clients.
 - **Planned:** MCP. Current code still has MCP retired; there is no `/mcp` route.
+
+### 2. Private lake
+
+The lake is the value multiplier: files, tables, skills, and later artifacts the brain can see.
+
+- **Shipped:** 100% private lake, DuckDB-powered, with local structured and unstructured processing (`/lake/*`, local DuckDB UI). File-based agent skills live on the lake.
 - **Planned:** artifacts, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), stored on the private lake.
 
-### 3. Private lake
+### 3. DAPP Face
 
-- **Shipped:** 100% private lake, DuckDB-powered, with local structured and unstructured processing (`/lake/*`, local DuckDB UI).
-- **Planned:** artifacts on the lake.
+- **Planned UI:** DAPP Face, the human window over the same authenticated API. The mascot is shipped; the frontend is planned.
 
-### 4. Proprietary data platform integration
+### 4. Optional DWH
 
-- **Shipped:** MotherDuck first-class OLAP via `/run/*` (ingest, transform, offload to the lake).
+- **Private default:** lake + DuckDB.
+- **Optional attach:** MotherDuck via `/run/*` (ingest, transform, offload to the lake). Offload brings warehouse results home to the lake.
 - **Planned:** deeper data warehouse control plane (TBD).
-
-**Planned UI:** DAPP Face, a simple frontend over the same authenticated API.
 
 ## Responsibilities
 
 1. **pgvector memories** — dedicated `dapp-db` for `/memory` ingest, search, and export (`MEMORY_BACKEND=postgres`)
 2. **Private lake** — SeaweedFS / R2 / S3 for PII landing (`raw/`), Iceberg (`warehouse/`), and Hermes **skills / state / soul / backups** under `hermes/{instance}/`
-3. **MotherDuck control plane** — default analytics via dlt ingest, OLAP transformation, lake offload (`/run/*`)
+3. **MotherDuck (optional DWH attach)** — analytics via dlt ingest, OLAP transformation, lake offload (`/run/*`); private default stays lake + DuckDB
 4. **API** — the only way other apps interact with (1)–(3)
 
 **Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes memories → pgvector; skills/state/soul → lake `hermes/{instance}/`. No lake↔MotherDuck backup plane. Fresh re-ingest for memories. MCP is **planned** on the product roadmap and remains retired in current code. ML is retired from the active surface.
@@ -184,6 +189,8 @@ ML routes (`src/ml/`) are **retired** for now — no active use case.
 - `src/olap/data_ingestion/`, `src/olap/dbt/` — MotherDuck ingest + transforms
 - `Dockerfile`, `docker-compose.yml`, `docker-compose.production.yml` — container definitions at repo root
 - [`AGENTS.md`](AGENTS.md) — core rules + skills index; runbooks under [`.agents/skills/`](.agents/skills/)
+- [`ICP.md`](ICP.md) — who DAPP is for
+- [`USP.md`](USP.md) — positioning claims
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — local setup and pull-request notes
 - [`SECURITY.md`](SECURITY.md) — vulnerability reporting
 
@@ -213,7 +220,7 @@ Manual pull (export secret **names** into your shell; never commit values):
 
 ```bash
 docker network create jager_network || true
-export DAPP_IMAGE_TAG=v1.4.0
+export DAPP_IMAGE_TAG=v0.1.0
 export DAPP_API_KEY=... MOTHERDUCK_TOKEN=...
 export POSTGRES_PASSWORD=... LAKE_S3_ACCESS_KEY=... LAKE_S3_SECRET_KEY=...
 docker compose -f docker-compose.production.yml -p dapp pull
@@ -226,11 +233,13 @@ curl -fsS http://localhost:8000/readyz
 
 1. CI green on `main` (pytest + compose validate + staging publish).
 2. GHCR package `dapp` linked to this repository so Actions can push.
-3. Run **Actions → Release (production) → Run workflow** (use Conventional Commits: `feat:` / `fix:`).
+3. Run **Actions → Release (production) → Run workflow** (use Conventional Commits: `feat:` / `fix:`). The production line is pre-1.0 (`0.x`). The first 0.x Release publishes **`v0.1.0`**.
 4. Confirm GHCR tags `vX.Y.Z`, `X.Y.Z`, `production`, and `latest`.
-5. Deploy with `DAPP_IMAGE_TAG=vX.Y.Z` (`:production` is a floating alias only).
+5. Deploy with `DAPP_IMAGE_TAG=vX.Y.Z` (`:production` is a floating alias only). Until `v0.1.0` is published, leftover GHCR tags from the retired 1.x line may still exist (`v1.4.0`, `latest`, `production`).
 
-**Tag policy:** merge to `main` → GHCR `:staging` (float); production release → publish pin `vX.Y.Z`.
+**Tag policy:** merge to `main` → GHCR `:staging` (float); production release → publish pin `vX.Y.Z` on the `0.x` line.
+
+**Last-release detection:** semantic-release reads git tags matching `vX.Y.Z` on `main`. It does not read `pyproject.toml`, [`CHANGELOG.md`](CHANGELOG.md), or GHCR. After the retired `v1.*` tags are gone, [`.github/semantic-release-pre1.cjs`](.github/semantic-release-pre1.cjs) forces the first 0.x release to `0.1.0` (core semantic-release would otherwise publish `1.0.0`). Later 0.x releases increment from the latest `v0.*` tag.
 
 | Tag | When |
 |-----|------|
