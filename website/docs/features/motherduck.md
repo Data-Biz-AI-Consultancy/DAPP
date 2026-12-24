@@ -4,11 +4,15 @@ title: MotherDuck
 
 # MotherDuck
 
-MotherDuck is the optional proprietary DWH attach. Private default analytics is the lake plus DuckDB (`POST /lake/query`). Attach MotherDuck when you want managed warehouse scale or CRM sync. Trigger jobs only through authenticated `/run/*` HTTP (or local scripts with the same env). Offload brings warehouse results home to the lake so the brain can see them. The AI never receives `MOTHERDUCK_TOKEN`.
+When a job needs managed warehouse scale, attach MotherDuck. Results come home to the lake so the brain can see them.
 
-Locked routing still sends default analytics / CRM sync through MotherDuck via `/run/*` when that attach is in use. PII / sensitive tabular stays on the lake.
+Day-to-day private work stays on the lake plus DuckDB. MotherDuck is optional. The AI never receives `MOTHERDUCK_TOKEN`.
 
-## Shipped: `/run`
+Use MotherDuck for CRM sync or warehouse jobs. Keep PII and sensitive tabular data on the lake.
+
+## What you can do today
+
+Trigger ingest, transform, and offload through authenticated `/run/*`. Offload writes warehouse results under `raw/olap-offload/{ts}/`. Lake SQL stays on `POST /lake/query`.
 
 | Method | Path | Role |
 |--------|------|------|
@@ -17,13 +21,9 @@ Locked routing still sends default analytics / CRM sync through MotherDuck via `
 | `POST` | `/run/transform` | OLAP data transformation |
 | `POST` | `/run/offload` | MotherDuck → private lake (`raw/olap-offload/{ts}/`) |
 
-Ingest sources: `buffer`, `zernio`, `linkedin`, `nager`, `cdb`, `reddit`, `meetup`, `eurostat`, `yahoo_finance`, `manual`. `cdb` covers CDB/CDP; there is no separate `cdp` source.
+Ingest sources: `buffer`, `zernio`, `linkedin`, `nager`, `cdb`, `reddit`, `meetup`, `eurostat`, `yahoo_finance`, `manual`.
 
-`POST /run/export` is removed. Offload is **not** Hermes park-upload (`POST /backup`) and **not** ops-Postgres reverse ETL. `LAKE_S3_*` is required for offload (`503` when missing).
-
-`SOURCE_DATABASE_URL` is required for ops Postgres PG→MD sync.
-
-`MOTHERDUCK_TOKEN` is optional for the private-machine core (memories, lake, skills, state, soul). It is required to run ingest, transform, and offload jobs. `GET /run/ingest/sources` is a catalog and does not call MotherDuck.
+`MOTHERDUCK_TOKEN` is optional for the private-machine core. It is required to run ingest, transform, and offload. `GET /run/ingest/sources` is a catalog and does not call MotherDuck. Ops Postgres sync needs `SOURCE_DATABASE_URL`. Offload needs `LAKE_S3_*`.
 
 Example:
 
@@ -40,11 +40,9 @@ curl -X POST http://localhost:8000/run/offload \
   -d '{"tables":["public_holidays"],"format":"parquet"}'
 ```
 
-Lake SQL does **not** go through `/run/*`. Use `POST /lake/query`.
+## Planned
 
-## Planned: deeper DWH control plane
-
-**TBD.** Ingest, transform, and offload are the shipped HTTP control plane. A broader DWH surface is not specified yet.
+A deeper warehouse control plane is TBD. Ingest, transform, and offload are the shipped HTTP surface.
 
 ## Related
 

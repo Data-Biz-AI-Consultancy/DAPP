@@ -7,56 +7,51 @@ title: Intro
 
 DAPP is the private brain for any AI. Open source. Runs on your machine.
 
-Teach a memory, drop a file on the private lake, and attach Claude, Cursor, or any HTTP client. The brain remembers. The lake is what that brain can see: files, tables, skills, and later artifacts. Callers talk to DAPP only over authenticated HTTP.
+## The problem
 
-Who DAPP is for: [ICP](./icp.md). Why it wins: [USP](./usp.md).
+You already have a model. Claude, Cursor, or a local agent can reason. What it cannot do, on hardware you control, is remember what you taught it and see the files you actually work with.
 
-## The demo loop
+Vendor memory and vendor file stores keep that brain in someone else's account. A hosted chat app keeps the conversation. A BI suite keeps the dashboard. Neither one is a private brain.
 
-This is the loop DAPP is built for. Today a human or an AI drives it over HTTP. DAPP Face is the planned human window over the same API.
+## The promise
 
-1. Drop a CSV, Parquet, or export onto the private lake (`PUT /lake/objects` under `raw/`).
-2. Teach a fact (`POST /memory/ingest`) and, if you want, save a skill or soul.
-3. Attach any AI with `DAPP_API_KEY`. HTTP is live today. MCP is planned.
-4. The AI searches memories (`GET /memory/search`) and queries the lake (`POST /lake/query`).
-5. Optional: attach MotherDuck, run `/run/*`, and offload warehouse results home to `raw/olap-offload/{ts}/` so the brain can see them.
+Give any AI a private brain. Teach a fact once. Drop a file on a lake you own. Attach the model you already use. The brain remembers. The lake multiplies what that brain can see: files, tables, skills, and later artifacts.
 
-Unplug the network. The private-machine core is lake + pgvector. MotherDuck is an optional DWH attach.
+DAPP Face is the planned human window over the same authenticated API. MotherDuck is an optional warehouse attach. Day-to-day work stays on the lake plus DuckDB.
 
-## Shipped surfaces today
+## Who it is for
 
-- **Private brain** — dedicated pgvector Postgres (`dapp-db`) for `/memory` ingest, search, and export. Skills, soul, and state live on the lake as brain citizens.
-- **Private lake** — SeaweedFS, R2, or S3 for PII landing (`raw/`), Iceberg (`warehouse/`), Hermes **skills / state / soul / backups**, and DuckDB query (`POST /lake/query`).
-- **Authenticated HTTP API** — `X-API-Key` or `Authorization: Bearer` with `DAPP_API_KEY`. Callers never receive DB or lake credentials.
-- **Optional MotherDuck attach** — ingest, transform, and lake offload (`/run/*`) when you want managed warehouse scale.
+Builders running Claude, Cursor, or a local agent who want that AI to remember, and to see files, on a machine they control. A small team can host the same brain and lake on one private box.
 
-**Planned:** MCP attach, deeper lake demo processing, DAPP Face UI, lake artifacts, hierarchical taxonomy, ontology, and a deeper DWH control plane. See the [roadmap](./roadmap.md).
+See [who DAPP is for](./icp.md) and [why DAPP](./usp.md).
 
-DAPP Face is the brand mascot. The product name is DAPP. See the [design gallery](./design.md) for the primary mark and expression variants.
+## What you get
 
-## Key features
+Shipped today:
 
-| Plane | Status | Notes |
-|-------|--------|--------|
-| Private brain (memories, CoALA taxonomy field) | Shipped | Required `taxonomy`: `episodic` \| `semantic` \| `procedural` \| `sensory`. Optional free-form `category`. Skills / soul / state are brain citizens on the lake. |
-| Hierarchical taxonomy / ontology | Planned | Domains, topics, and tags for memories and artifacts; ontology later. |
-| AI-first HTTP attach | Shipped | Any AI can attach with `DAPP_API_KEY`. Callers never receive DB or lake credentials. |
-| MCP | Planned | Currently retired. Memory stays HTTP-only. |
-| Lake artifacts | Planned | Inspired by [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), stored on the private lake. |
-| Private lake + DuckDB | Shipped | What the brain can see. `POST /lake/query`; local DuckDB UI on port `4213`. |
-| MotherDuck `/run/*` | Shipped | Optional DWH attach: `/run/ingest`, `/run/transform`, `/run/offload`. Private default analytics is lake + DuckDB. |
-| DAPP Face UI | Planned | Human window over the same authenticated API. Not in the current tree. |
+- A private brain: memories any AI can recall, plus skills, soul, and state
+- A private lake: files and tables the brain can query
+- Authenticated HTTP attach: callers send `DAPP_API_KEY` and never receive database or lake credentials
+- Optional MotherDuck: warehouse jobs when you want managed scale; offload brings results home to the lake
 
-## What DAPP does not own
+Planned, labeled as such:
 
-- n8n orchestration and caller workflows
-- CDB CRM UI/API (DAPP only syncs CDB → MotherDuck via `source=cdb`)
-- Shared database credentials with callers
+- DAPP Face, the human window
+- MCP attach
+- Artifacts on the lake
+- Hierarchical taxonomy and ontology
+- A deeper warehouse control plane
 
-## Next
+The mascot is live. The Face UI is planned. See the [roadmap](./roadmap.md), the [changelog](./changelog.md), and the [design gallery](./design.md).
 
-- [Getting started](./getting-started.md) — compose, auth, health
-- [ICP](./icp.md) — who DAPP is for
-- [USP](./usp.md) — why DAPP wins
-- [Architecture](./architecture.md) — locked routing rules and the product loop
-- [API overview](./api.md) — HTTP surface today
+## The 60-second loop
+
+1. Compose up. The private brain and lake start on your machine.
+2. Attach an AI with `DAPP_API_KEY`. HTTP is live today.
+3. Teach a memory and query a private file. The brain recalls what you stored and reads what lives on the lake.
+
+## Start
+
+[Getting started](./getting-started.md) is the short path: Docker Compose, then one authenticated memory or lake call.
+
+When you want the machinery later: [private brain](./features/memories.md), [private lake](./features/private-lake.md), [API overview](./api.md), [operators](./operators.md).

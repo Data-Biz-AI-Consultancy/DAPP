@@ -86,6 +86,11 @@ const config: Config = {
           label: 'Docs',
         },
         {
+          to: '/docs/getting-started',
+          label: 'Get started',
+          position: 'left',
+        },
+        {
           href: 'https://github.com/Data-Biz-AI-Consultancy/DAPP',
           label: 'GitHub',
           position: 'right',
@@ -96,20 +101,21 @@ const config: Config = {
       style: 'dark',
       links: [
         {
-          title: 'Docs',
+          title: 'Product',
           items: [
             {label: 'Intro', to: '/docs/intro'},
-            {label: 'ICP', to: '/docs/icp'},
-            {label: 'USP', to: '/docs/usp'},
+            {label: 'Who it is for', to: '/docs/icp'},
+            {label: 'Why DAPP', to: '/docs/usp'},
             {label: 'Getting started', to: '/docs/getting-started'},
-            {label: 'API overview', to: '/docs/api'},
+            {label: 'Roadmap', to: '/docs/roadmap'},
+            {label: 'Changelog', to: '/docs/changelog'},
           ],
         },
         {
-          title: 'Product',
+          title: 'Technical',
           items: [
             {label: 'Architecture', to: '/docs/architecture'},
-            {label: 'Roadmap', to: '/docs/roadmap'},
+            {label: 'API overview', to: '/docs/api'},
             {label: 'Operators', to: '/docs/operators'},
             {label: 'Design', to: '/docs/design'},
           ],

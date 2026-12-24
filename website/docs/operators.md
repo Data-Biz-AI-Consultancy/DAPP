@@ -1,5 +1,5 @@
 ---
-sidebar_position: 7
+sidebar_position: 22
 title: Operator notes
 ---
 
@@ -49,4 +49,4 @@ Production `dapp-db` is internal-only (no host publish). `dapp-duckdb-ui` is loc
 
 Product docs publish to [GitHub Pages](https://data-biz-ai-consultancy.github.io/DAPP/) from this repo. Local preview: `cd website && npm ci && npm start`.
 
-See [getting started](./getting-started.md) for the local stack.
+See [getting started](./getting-started.md) for the local stack and the [changelog](./changelog.md) for the 0.1.0 version story.

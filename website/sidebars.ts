@@ -17,11 +17,15 @@ const sidebars: SidebarsConfig = {
         'features/motherduck',
       ],
     },
-    'architecture',
-    'api',
     'roadmap',
-    'operators',
+    'changelog',
     'design',
+    {
+      type: 'category',
+      label: 'Technical',
+      collapsed: true,
+      items: ['architecture', 'api', 'operators'],
+    },
   ],
 };
 

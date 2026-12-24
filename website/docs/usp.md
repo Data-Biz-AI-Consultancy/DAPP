@@ -7,8 +7,6 @@ title: Why DAPP
 
 DAPP is the private brain for any AI. Open source. Runs on your machine.
 
-This page is the public copy of the repo USP. The source of truth is [`docs/USP.md`](https://github.com/Data-Biz-AI-Consultancy/DAPP/blob/main/docs/USP.md).
-
 You keep the model you already use. DAPP gives that model memory, files, and a place to work, on hardware you control.
 
 ## A private brain any AI can attach to

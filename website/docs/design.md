@@ -10,7 +10,7 @@ title: Design
 
 Derp Face is the branding idea because DAPP sounds like that. The drawings here are original DAPP Face marks.
 
-This page is the public copy of the repo brand guide. The source of truth is [`docs/DESIGN.md`](https://github.com/Data-Biz-AI-Consultancy/DAPP/blob/main/docs/DESIGN.md). Expression variants live in the repo at `assets/dapp-face/` and on this site under `/img/dapp-face/`. Those drawings may still be updated; keep the rules here, and treat the SVGs as the current source.
+This page is the public copy of the repo brand guide. The source of truth is `docs/DESIGN.md`. Expression variants live in the repo at `assets/dapp-face/` and on this site under `/img/dapp-face/`. Those drawings may still be updated; keep the rules here, and treat the SVGs as the current source.
 
 ## Originality
 

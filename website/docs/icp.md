@@ -7,8 +7,6 @@ title: Who it is for
 
 DAPP is the private brain for any AI. Open source. Runs on your machine.
 
-This page is the public copy of the repo ICP. The source of truth is [`docs/ICP.md`](https://github.com/Data-Biz-AI-Consultancy/DAPP/blob/main/docs/ICP.md).
-
 If you already have a model and you want that model to remember, follow skills, keep a soul, and see your files on hardware you control, DAPP is for you.
 
 ## Builders with a model they already trust
