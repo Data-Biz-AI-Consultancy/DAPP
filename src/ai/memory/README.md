@@ -14,15 +14,18 @@ local `sentence-transformers/all-mpnet-base-v2`.
 
 **Shipped:** `POST /memory/ingest`, `GET /memory/search`, `GET /memory/export`,
 `GET /memory/knowledge-map`, `GET /memory/{id}`, and `GET /memory/{id}/neighbors`
-against this pgvector store, with private hosting. Ontology vocabulary lives on
-the lake via `/ontology/*` — see
-[dapp-ontology](../../../.agents/skills/dapp-ontology/SKILL.md). DAPP Face stays
-planned.
+against this pgvector store, with private hosting. Face Knowledge Explorer at
+`/face` reads that map. Ontology vocabulary lives on the lake via `/ontology/*` — see
+[dapp-ontology](../../../.agents/skills/dapp-ontology/SKILL.md).
 
 `MEMORY_BACKEND=memory` is the in-process test store.
 
 See [dapp-vector-memory](../../../.agents/skills/dapp-vector-memory/SKILL.md) and
 [dapp-lake-memory](../../../.agents/skills/dapp-lake-memory/SKILL.md).
 
-**Planned:** hierarchical taxonomy (domains, topics, tags) organizing memories and
+**Planned NEXT:** DIKW Private Brain. Lake files and tables are Data.
+Memories are Information. Knowledge is skills, ontology, and the knowledge
+graph. Wisdom is curated Knowledge. There is no DIKW HTTP surface yet.
+
+**Planned LATER:** hierarchical taxonomy (domains, topics, tags) organizing memories and
 artifacts — a new organizer, separate from the shipped CoALA `taxonomy` field.

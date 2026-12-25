@@ -34,7 +34,7 @@ def require_source_database_url(env_var: str = "SOURCE_DATABASE_URL") -> str:
         raise RuntimeError(
             f"{env_var} is required for ops/source Postgres "
             "(OLAP PG→MD sync / legacy reverse ETL CLI). Set it to a reachable host "
-            "(e.g. service `db` on jager_network, or host.docker.internal)."
+            "(e.g. host.docker.internal, or a published host port)."
         )
     return pg_url
 

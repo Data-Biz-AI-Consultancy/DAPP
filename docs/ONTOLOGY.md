@@ -18,6 +18,7 @@ Hermes is first-class for open-source and self-hosted users. Claude is also firs
 |-----------|------|--------|
 | CoALA `taxonomy` | Cognitive type: `episodic`, `semantic`, `procedural`, `sensory` | Shipped on `/memory` |
 | Hierarchical taxonomy | Domains, topics, tags | Planned, later |
+| DIKW | Data, Information, Knowledge, Wisdom refinement | Planned NEXT |
 | Ontology | Classes, individuals, relationships, IRIs | This spec |
 
 Codice architecture ontology is a different product. It models repos and systems. DAPP ontology models the operator’s domain.
@@ -37,7 +38,7 @@ Ships with this spec’s implementation:
 Out of v1:
 
 - LLM entity extraction, knowledge graph, SPARQL, OWL-RL reasoning, strict drop mode
-- Hierarchical taxonomy, lake artifacts, MCP, remaining DAPP Face screens
+- DIKW Private Brain, hierarchical taxonomy, lake artifacts, MCP, remaining DAPP Face screens
 - Auto-discovery of warehouse tables
 - Cognee runtime, Neo4j, extra graph store
 
@@ -212,5 +213,5 @@ Clone ontology with `GET /ontology` plus `GET /ontology/{key}/export`, and `GET 
 - Cognee as a DAPP dependency
 - Codice architecture ontology inside DAPP
 - Shared lake or database credentials with callers
-- Ontology authoring UI (DAPP Face stays planned; knowledge-map HTTP can use memory concept tags as types)
+- Ontology authoring UI (remaining Face screens are NOW and are not live; Knowledge Explorer reads memory tags)
 - Changing `/readyz` to require an ontology

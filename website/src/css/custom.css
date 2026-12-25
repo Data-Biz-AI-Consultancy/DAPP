@@ -143,6 +143,74 @@ article h1,
   background: transparent;
 }
 
+.dikw-pyramid {
+  margin: 1.15rem 0 1.5rem;
+  max-width: 42rem;
+}
+
+.dikw-pyramid__caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin: 0 0 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.dikw-pyramid__layers {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dikw-pyramid__layer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  box-sizing: border-box;
+  padding: 0.55rem 0.9rem 0.65rem;
+  border: var(--dapp-border);
+  background: var(--dapp-paper);
+  color: var(--dapp-ink);
+  text-align: center;
+  box-shadow: 4px 4px 0 var(--dapp-ink);
+}
+
+.dikw-pyramid__layer--wisdom {
+  width: 62%;
+}
+
+.dikw-pyramid__layer--knowledge {
+  width: 78%;
+}
+
+.dikw-pyramid__layer--information {
+  width: 88%;
+}
+
+.dikw-pyramid__layer--data {
+  width: 100%;
+}
+
+.dikw-pyramid__name {
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dikw-pyramid__note {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 .dapp-hero {
   background: var(--dapp-paper);
   color: var(--dapp-ink);
@@ -420,5 +488,17 @@ article h1,
 
   .dapp-gallery__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dikw-pyramid__layer--wisdom {
+    width: 78%;
+  }
+
+  .dikw-pyramid__layer--knowledge {
+    width: 86%;
+  }
+
+  .dikw-pyramid__layer--information {
+    width: 93%;
   }
 }

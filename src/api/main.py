@@ -2,10 +2,12 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.api.auth import require_api_key
 from src.api.routes import backup, config, lake, memory, olap, ontology, skills, state
@@ -118,7 +120,8 @@ app = FastAPI(
         "Headless data control plane for agents and n8n: pgvector memories, "
         "private lake (Hermes skills/state/soul + PII landing) and MotherDuck OLAP.\n\n"
         "**Auth:** send `X-API-Key` or `Authorization: Bearer` with `DAPP_API_KEY` "
-        "on every route except `/healthz` and `/readyz` (401 otherwise).\n\n"
+        "on every route except `/healthz`, `/readyz`, and the Face shell at `/face` "
+        "(401 otherwise).\n\n"
         f"{_OWNERSHIP_DESC}\n\n"
         "Tags: **OLAP** `/run/*` · **Lake** `/lake/*` · **AI** "
         "`/memory/*` `/ontology/*` `/skills/*` `/state/*` `/config/*` `/backup` · "
@@ -330,3 +333,19 @@ app.include_router(
     tags=["OLAP"],
     dependencies=[Depends(require_api_key)],
 )
+
+_FACE_DIST = Path(__file__).resolve().parents[2] / "face" / "dist"
+
+
+@app.get("/face", include_in_schema=False)
+async def face_redirect():
+    """Send `/face` to the Knowledge Explorer shell."""
+    return RedirectResponse(url="/face/")
+
+
+if (_FACE_DIST / "index.html").is_file():
+    app.mount(
+        "/face",
+        StaticFiles(directory=_FACE_DIST, html=True),
+        name="face",
+    )

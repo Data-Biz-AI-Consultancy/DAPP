@@ -1,4 +1,4 @@
-"""Knowledge-map routes over pgvector memories."""
+"""Knowledge Explorer routes over pgvector memories."""
 
 from __future__ import annotations
 
@@ -59,13 +59,13 @@ async def knowledge_map_route(
         ),
     ),
 ) -> KnowledgeMapResponse:
-    """Cluster stored memory embeddings into a knowledge map.
+    """Cluster stored memory embeddings into an explorer map.
 
     **Ownership:** AI. **Auth:** API key required.
 
-    **When to use:** Any caller that needs domains, types, and memory nodes.
-    Not cosine search (``GET /memory/search``) and not a clone dump
-    (``GET /memory/export``). HTTP never returns embeddings.
+    **When to use:** DAPP Face Knowledge Explorer, or any caller that needs
+    domains, types, and memory nodes. Not cosine search (``GET /memory/search``)
+    and not a clone dump (``GET /memory/export``). HTTP never returns embeddings.
 
     **Query:** optional ``taxonomy`` filter.
 
@@ -84,15 +84,15 @@ async def knowledge_map_route(
 @router.get(
     "/{memory_id:uuid}/neighbors",
     response_model=MemoryNeighborsResponse,
-    summary="Neighbor memories for the knowledge map",
+    summary="Neighbor memories for Knowledge Explorer",
 )
 async def memory_neighbors_route(memory_id: UUID) -> MemoryNeighborsResponse:
     """Return cosine neighbors and shared-concept memories for one row.
 
     **Ownership:** AI. **Auth:** API key required.
 
-    **When to use:** Draw connections for a selected memory. Uses the stored
-    embedding; the response does not include vectors.
+    **When to use:** Draw connections for a selected memory in Face Knowledge
+    Explorer. Uses the stored embedding; the response does not include vectors.
 
     **Success:** ``{status, id, neighbors, shared_concepts}``.
     **Errors:** 401; 404 missing memory; 503 store unavailable.
@@ -112,11 +112,11 @@ async def memory_neighbors_route(memory_id: UUID) -> MemoryNeighborsResponse:
     summary="Get one Hermes memory",
 )
 async def memory_detail_route(memory_id: UUID) -> MemoryDetailResponse:
-    """Return one memory by UUID.
+    """Return one memory for the Face side panel.
 
     **Ownership:** AI. **Auth:** API key required.
 
-    **When to use:** Open a memory from the knowledge map. Not search and not
+    **When to use:** Open a memory from Knowledge Explorer. Not search and not
     export. The response omits the embedding.
 
     **Success:** ``{status, id, title, content, category, taxonomy, ontology_concepts, metadata, primary_type, created_at, updated_at}``.

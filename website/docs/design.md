@@ -6,7 +6,7 @@ title: Design
 
 ![DAPP Face](/img/dapp-face.svg)
 
-**DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the planned human window over the same authenticated API. The mascot is shipped. The Face UI is planned, not live.
+**DAPP (Data App)** is the product name. The mascot is **DAPP Face**. **DAPP Face** is also the human window over the same authenticated API. The mascot is shipped. Face v0 Knowledge Explorer is live at `/face`.
 
 Derp Face is the branding idea because DAPP sounds like that. The drawings here are original DAPP Face marks.
 
@@ -66,7 +66,7 @@ Expression variants are a **gallery**. Use them for mood, empty states, landing 
 | **unimpressed** | `/img/dapp-face/unimpressed.svg`, `/img/dapp-face/unimpressed.png` | Dry “nope,” validation failure, empty result |
 | **yell** | `/img/dapp-face/yell.svg`, `/img/dapp-face/yell.png` | Alert, shout, operator warning |
 
-On API and operator pages, prefer the primary mark or no mascot at all. Save yell, troll, and lol for moments that need a reaction.
+On API pages and getting-started notes, prefer the primary mark or no mascot at all. Save yell, troll, and lol for moments that need a reaction.
 
 ## File locations
 
@@ -117,9 +117,9 @@ UI notes:
 **Do**
 
 - Make the landing page playful: mascot, thick borders, sketch cards, one-liner copy.
-- Lead the landing with a primary row of private brain, private lake, and private analytics, then the 60-second loop. Put DAPP Face (planned) and managed analytics in a smaller secondary row. Keep the Face gallery below those cards.
-- Product pages lead with the outcome. Keep API and operator docs readable; procedures, tables, and env names belong there.
-- Keep getting started a short path: compose up, then one authenticated memory or lake call.
+- Lead the landing with a primary row of private brain, private lake, and private analytics, then the 60-second loop. Put DAPP Face and MotherDuck in a smaller secondary row. Keep the Face gallery below those cards.
+- Product pages lead with the outcome. Keep feature route tables, getting-started, and production notes readable; procedures, tables, and env names belong there.
+- Keep getting started a short path: pull and deploy, then point any AI agent at OpenAPI with `DAPP_API_KEY` from the environment or a local uncommitted file.
 - Keep agent skills as runbooks. Skills document how to operate DAPP.
 - Use the primary mark wherever one face must stand for the product.
 - Use gallery variants when the page needs a mood.
@@ -130,12 +130,11 @@ UI notes:
 - Recolor the mascot, add gradients, or restyle the marks as generic SaaS illustration.
 - Swap the navbar, favicon, or default face for a variant.
 - Put dramatic mascot art in the middle of operator steps or API tables.
-- Document DAPP Face the UI as live. The mascot is shipped; the frontend is planned.
+- Document remaining Face screens as live. Knowledge Explorer is shipped; ingest, skills, lake, and the other Face pages are NOW and are not live.
 
 ## Next
 
-- [Intro](./intro.md) — private brain for any AI
-- [ICP](./icp.md) — who DAPP is for
-- [USP](./usp.md) — why DAPP wins
-- [Roadmap](./roadmap.md) — planned DAPP Face UI
-- [Operators](./operators.md) — image pins and deploy notes
+- [DAPP Face](./features/dapp-face.md) — human window and shipped Knowledge Explorer
+- [Who DAPP is for](./icp.md) — the story, the people it helps, and why DAPP
+- [Roadmap](./roadmap.md) — NOW is DAPP Face
+- [Getting started](./getting-started.md) — local stack and production pins

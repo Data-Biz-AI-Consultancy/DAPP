@@ -50,6 +50,32 @@ const config: Config = {
     },
   ],
 
+  plugins: [
+    [
+      '@docusaurus/plugin-client-redirects',
+      {
+        redirects: [
+          {
+            to: '/docs/icp',
+            from: ['/docs/intro', '/docs/usp'],
+          },
+          {
+            to: '/docs/managed-analytics',
+            from: ['/docs/features/managed-analytics', '/docs/dwh'],
+          },
+          {
+            to: '/docs/getting-started',
+            from: ['/docs/operators', '/docs/features/ai-first'],
+          },
+          {
+            to: '/docs/icp',
+            from: ['/docs/architecture'],
+          },
+        ],
+      },
+    ],
+  ],
+
   presets: [
     [
       'classic',
@@ -103,13 +129,8 @@ const config: Config = {
         {
           title: 'Product',
           items: [
-            {label: 'Intro', to: '/docs/intro'},
-            {label: 'Who it is for', to: '/docs/icp'},
-            {label: 'Why DAPP', to: '/docs/usp'},
+            {label: 'Who DAPP is for', to: '/docs/icp'},
             {label: 'Getting started', to: '/docs/getting-started'},
-            {label: 'Attach any AI', to: '/docs/features/ai-first'},
-            {label: 'Roadmap', to: '/docs/roadmap'},
-            {label: 'Changelog', to: '/docs/changelog'},
           ],
         },
         {
@@ -117,19 +138,30 @@ const config: Config = {
           items: [
             {label: 'Private brain', to: '/docs/features/private-brain'},
             {label: 'Ontology', to: '/docs/features/ontology'},
+            {label: 'DIKW', to: '/docs/features/dikw'},
             {label: 'Private lake', to: '/docs/features/private-lake'},
+            {label: 'Artifacts', to: '/docs/features/artifacts'},
             {label: 'Private analytics', to: '/docs/features/private-analytics'},
-            {label: 'DAPP Face (planned)', to: '/docs/features/dapp-face'},
-            {label: 'Managed analytics', to: '/docs/features/managed-analytics'},
+            {label: 'DAPP Face', to: '/docs/features/dapp-face'},
+            {label: 'Design', to: '/docs/design'},
           ],
         },
         {
-          title: 'Technical',
+          title: 'Integrations',
           items: [
-            {label: 'Architecture', to: '/docs/architecture'},
-            {label: 'API overview', to: '/docs/api'},
-            {label: 'Operators', to: '/docs/operators'},
-            {label: 'Design', to: '/docs/design'},
+            {label: 'Integrations', to: '/docs/integrations'},
+            {label: 'Authentication', to: '/docs/authentication'},
+            {label: 'API', to: '/docs/api'},
+            {label: 'Managed analytics', to: '/docs/managed-analytics'},
+            {label: 'MotherDuck', to: '/docs/motherduck'},
+            {label: 'MCP', to: '/docs/mcp'},
+          ],
+        },
+        {
+          title: 'Roadmap & changelog',
+          items: [
+            {label: 'Roadmap', to: '/docs/roadmap'},
+            {label: 'Changelog', to: '/docs/changelog'},
           ],
         },
         {

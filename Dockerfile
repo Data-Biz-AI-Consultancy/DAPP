@@ -1,3 +1,11 @@
+FROM node:20-alpine AS face
+
+WORKDIR /face
+COPY face/package.json face/package-lock.json ./
+RUN npm ci
+COPY face ./
+RUN npm run build
+
 FROM python:3.11-slim
 
 ARG DAPP_VERSION=0.0.0
@@ -41,6 +49,7 @@ RUN mkdir -p /models/huggingface \
     && uv pip install --system --no-cache --torch-backend cpu -r requirements.txt
 
 COPY src ./src
+COPY --from=face /face/dist ./face/dist
 
 EXPOSE 8000
 
