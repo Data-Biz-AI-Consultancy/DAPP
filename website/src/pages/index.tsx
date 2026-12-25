@@ -23,18 +23,18 @@ type Card = {
 const LOOP: {step: string; title: string; body: string}[] = [
   {
     step: '1',
-    title: 'Compose up',
-    body: 'Start the private brain and lake on your machine with Docker Compose.',
+    title: 'Pull and deploy',
+    body: 'Start the private brain and lake on your machine from the GHCR image.',
   },
   {
     step: '2',
-    title: 'Attach an AI',
-    body: 'Give Hermes, Claude, or any HTTP client your DAPP_API_KEY. The model you already use can remember.',
+    title: 'Point an AI at OpenAPI',
+    body: 'Give the agent the OpenAPI URL and DAPP_API_KEY from the environment or a local uncommitted file.',
   },
   {
     step: '3',
-    title: 'Remember and query',
-    body: 'Teach a fact. Drop a private file. The brain recalls it and reads what lives on the lake.',
+    title: 'Let the agent work',
+    body: 'It reads the spec, then remembers, queries the lake, and keeps going. A DAPP skill first is optional.',
   },
 ];
 
@@ -74,11 +74,11 @@ const SECONDARY: Card[] = [
     cta: 'DAPP Face',
   },
   {
-    title: 'Managed analytics, when you need scale',
+    title: 'MotherDuck, when you need scale',
     status: 'Shipped',
-    body: 'Day-to-day work stays on the lake plus DuckDB. Attach managed analytics when a job needs scale. Results come home to the lake.',
-    to: '/docs/features/managed-analytics',
-    cta: 'Managed analytics',
+    body: 'Day-to-day work stays on the lake plus DuckDB. Attach MotherDuck when a warehouse job needs scale. Results come home to the lake.',
+    to: '/docs/motherduck',
+    cta: 'MotherDuck',
   },
 ];
 
@@ -203,7 +203,7 @@ function SecondaryFeatures() {
         </Heading>
         <p className={styles.secondaryLead}>
           Knowledge Explorer is live. Remaining Face screens are NOW.
-          Managed analytics is optional, when you need scale.
+          MotherDuck is the optional warehouse attach, when you need scale.
         </p>
         <div className={styles.secondaryGrid}>
           {SECONDARY.map((card) => (
@@ -279,11 +279,7 @@ export default function Home(): ReactNode {
           <Heading as="h2">Run it on your machine</Heading>
           <p>
             Open source. Compose the stack. Attach the AI you already use.{' '}
-            <Link to="/docs/icp">Who it is for</Link>
-            {' · '}
-            <Link to="/docs/usp">Why DAPP</Link>
-            {' · '}
-            <Link to="/docs/intro">The story</Link>
+            <Link to="/docs/icp">Who DAPP is for</Link>
           </p>
           <div className="dapp-hero__actions">
             <Link

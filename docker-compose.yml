@@ -1,13 +1,8 @@
 # Run from repo root:
-#   docker network create jager_network || true
 #   docker compose up -d --build
 #
-# Joins external jager_network so sibling stacks can resolve http://dapp-api:8000
-# (same contract as docker-compose.production.yml).
-
-networks:
-  jager_network:
-    external: true
+# Services share the default Compose project network. Callers reach the API on
+# the published host port.
 
 services:
   dapp-db:
@@ -22,8 +17,6 @@ services:
     volumes:
       - dapp_pgdata:/var/lib/postgresql/data
       - ./src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
-    networks:
-      - jager_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dapp} -d ${POSTGRES_DB:-dapp}"]
       interval: 5s
@@ -87,8 +80,6 @@ services:
       - dapp_skills:/data/skills
     # Optional cap for an 8 GB DAPP-only host. Raise with DAPP_API_MEM_LIMIT.
     mem_limit: ${DAPP_API_MEM_LIMIT:-4g}
-    networks:
-      - jager_network
     depends_on:
       dapp-db:
         condition: service_healthy
@@ -112,8 +103,6 @@ services:
       # Must match published port — DuckDB /localToken checks Referer vs ui_local_port.
       DAPP_DUCKDB_UI_PORT: "4213"
       DAPP_DUCKDB_UI_INTERNAL_PORT: ${DAPP_DUCKDB_UI_INTERNAL_PORT:-4213}
-    networks:
-      - jager_network
     depends_on:
       dapp-seaweed:
         condition: service_started
@@ -142,8 +131,6 @@ services:
       - "${DAPP_SEAWEED_FILER_PORT:-8888}:8888"
     volumes:
       - dapp_seaweed_data:/data
-    networks:
-      - jager_network
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |

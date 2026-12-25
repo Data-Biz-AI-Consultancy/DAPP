@@ -1,58 +1,55 @@
 ---
-sidebar_position: 2
-title: Who it is for
+sidebar_position: 1
+title: Who DAPP is for
 ---
 
 # Who DAPP is for
 
-DAPP is the private brain for any AI. Open source. Runs on your machine.
+DAPP is the private brain for any AI. Open source. Runs on your machine. You already have a model that can reason. DAPP lets that model remember what you teach it and see the files you work with, on hardware you control.
 
-If you already have a model and you want that model to remember, follow skills, keep a soul, and see your files on hardware you control, DAPP is for you.
+## Principles
 
-## Caller ranking
+Ownership first, then any AI, then how people see the work.
 
-Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then other agents and clients attach: Codex, Cursor, ChatGPT, n8n, local agents, and similar HTTP callers.
+### Ownership
 
-You attach over authenticated HTTP with `DAPP_API_KEY`. Memories live on dedicated pgvector Postgres. Each memory carries the required CoALA `taxonomy` field: `episodic`, `semantic`, `procedural`, or `sensory`. Skills, soul, state, and the operator ontology live on a lake you own.
+- **Private by default.** The brain and lake run on a machine you control.
+- **Sovereign.** You keep authority over the data. AI tools get an API key, and the memories, files, and tables stay under your control, including for regulated teams that cannot leave that data with a vendor or US cloud.
+- **Open source / portability.** DAPP is open source and privately hostable from a GHCR image, so the brain and lake move with the operator.
 
-MCP is planned. HTTP is the live attach path today.
+### Any AI
 
-## Builders with a model they already trust
+- **AI first.** DAPP is built headless first for AI agents and HTTP callers. [Getting started](./getting-started.md) points any AI at OpenAPI.
+- **AI / tooling agnostic.** Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP callers attach the same way.
 
-You run Hermes on your own machine, or you run Claude. You want that AI to keep memories, skills, soul, state, and a shared vocabulary on hardware you control. You refuse vendor memory and vendor file stores.
+### Human window
 
-The brain is what you came for. The private lake multiplies it: files, tables, and skills the brain can see today. Artifacts on that lake are planned NEXT.
+- **Human window.** DAPP Face is the human window over the same API. Face v0 Knowledge Explorer is live at `/face`. Remaining Face screens are NOW.
 
-Codex, Cursor, ChatGPT, n8n, local agents, and similar callers use the same authenticated HTTP contract. They send `DAPP_API_KEY` and never receive database or lake credentials.
+## Who this helps
 
-## Small teams on one private box
+- **People running their own AI.** You host Hermes and want that assistant to keep memories, skills, and a shared vocabulary with you. Hermes is first-class for open-source and self-hosted users.
+- **People using Claude or other proprietary models.** Keep Claude, ChatGPT, Cursor, or another proprietary model, and keep your precious data on a machine you control so it is not locked in those providers. Claude is also first-class.
+- **Teams in healthcare, finance, and banking.** Keep sensitive memories, files, and tables under your own control on a laptop, lab machine, or privately hosted server, rather than placing that data with AWS or another US cloud provider and taking on geopolitical risk.
+- **Small teams sharing one workspace.** One DAPP instance can hold the same memories, skills, soul, working state, files, and tables for the whole team, on a machine the team hosts.
+- **Teams that already run n8n or CDB.** Those products keep their jobs. DAPP holds the private brain, files, and optional warehouse results those tools can call.
 
-A team can host the same brain and lake on a laptop, a lab machine, or a privately hosted server. Everyone shares one DAPP instance. Each caller still talks HTTP with the API key. Database, lake, and optional warehouse credentials stay inside DAPP.
+## Why DAPP
 
-Local compose uses SeaweedFS for the lake and DuckDB for query. Point the same stack at R2 or S3 when the team wants an object store they control.
+- **A private brain any AI can attach to.** Memories, skills, soul, working state, and a shared vocabulary sit on your machine, and Hermes, Claude, Codex, Cursor, ChatGPT, n8n, and similar tools attach with one API key.
+- **The lake multiplies the brain.** Files, tables, and skills live on storage you own, so the brain can work on your actual stuff.
+- **Private analytics on the machine.** Day-to-day queries run on the lake plus DuckDB, on hardware you control.
+- **Runs on a machine you control.** Laptop, lab machine, or privately hosted server; memories, files, and tables stay on infrastructure you host.
+- **Open source, credentials stay inside.** DAPP is open source, and callers send only the API key; database, lake, and warehouse passwords stay inside DAPP.
+- **Optional managed analytics when a warehouse job needs scale.** Private default analytics stays on the lake; attach a warehouse when the job needs one, then bring results home.
+- **DAPP Face is the human window.** Face starts with a map of memories over the same authenticated API.
 
-DAPP Face the mascot is shipped. Face v0 Knowledge Explorer is live at `/face`. Remaining Face screens are NOW on the roadmap and are not live. HTTP, Swagger `/docs`, and local tools such as the DuckDB UI stay available.
+## What is ready today
 
-## Callers already on the HTTP API
+The current product line includes memories, skills, soul, state, a private lake, private analytics, and authenticated attach. Ontology and Face v0 Knowledge Explorer are in newer builds. Pin **v0.1.0** includes the private brain, lake, analytics, and attach; it does not yet include ontology or Face v0 Knowledge Explorer.
 
-n8n and CDB already talk to DAPP. Those products keep their own jobs: n8n orchestrates, CDB runs the CRM surface. DAPP stores memories, ontology, skills, soul, state, lake objects, and optional managed analytics jobs.
+NOW, not live: remaining DAPP Face screens. NEXT, not live: DIKW Private Brain and artifacts on the lake. LATER, not live: MCP attach, hierarchical taxonomy, and a deeper warehouse control plane. See the [roadmap](./roadmap.md).
 
-That path is live today. MCP is planned.
+## Start
 
-## A different kind of product
-
-DAPP is for people who want a private brain and a private lake they can host.
-
-Look elsewhere if you want a hosted chat app or a generic BI suite. Hosted chat keeps the conversation in a vendor account. A BI suite is a dashboard product. DAPP keeps the brain, the files, and the tables on infrastructure you own, and it exposes that through authenticated HTTP so any AI or caller can use it.
-
-## Shipped vs planned
-
-Shipped today: pgvector memories with required CoALA `taxonomy`, ontology vocabulary and grounding, authenticated HTTP API, Face Knowledge Explorer, private lake plus DuckDB, and managed analytics `/run/*` as an optional warehouse attach.
-
-NOW: remaining DAPP Face screens. NEXT: DIKW Private Brain and lake artifacts. LATER: MCP and hierarchical taxonomy. See the [roadmap](./roadmap.md).
-
-## Next
-
-- [Why DAPP](./usp.md)
-- [Getting started](./getting-started.md)
-- [The story](./intro.md)
+[Getting started](./getting-started.md) is the short path: pull the GHCR image, deploy, then point any AI agent at the OpenAPI docs and start working.

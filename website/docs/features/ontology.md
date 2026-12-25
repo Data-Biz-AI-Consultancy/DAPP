@@ -4,7 +4,7 @@ title: Ontology
 
 # Ontology
 
-Upload a shared vocabulary. Any attached AI can resolve terms, tag memories, and map lake tables to the same concepts.
+Ontology is part of the [private brain](./private-brain.md). Upload a shared vocabulary. Any attached AI can resolve terms, tag memories, and map lake tables to the same concepts.
 
 DAPP stores and serves that meaning. The caller’s model still does the extraction. Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Other HTTP callers use the same `DAPP_API_KEY` contract.
 
@@ -49,7 +49,7 @@ Remaining Face screens are NOW. DIKW Private Brain and lake artifacts are NEXT. 
 ## Related
 
 - [Private brain](./private-brain.md)
+- [DIKW](./dikw.md)
 - [Private lake](./private-lake.md)
-- [AI first](./ai-first.md)
-- [API overview](../api.md)
+- [Getting started](../getting-started.md)
 - [Roadmap](../roadmap.md)

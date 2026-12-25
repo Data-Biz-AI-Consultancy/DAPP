@@ -2,32 +2,74 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 
 const sidebars: SidebarsConfig = {
   docsSidebar: [
-    'intro',
     'icp',
-    'usp',
     'getting-started',
-    'features/ai-first',
     {
       type: 'category',
       label: 'Features',
       collapsed: false,
       items: [
-        'features/private-brain',
-        'features/ontology',
-        'features/private-lake',
+        {
+          type: 'category',
+          label: 'Private brain',
+          collapsed: false,
+          link: {type: 'doc', id: 'features/private-brain'},
+          items: [
+            'features/ontology',
+            {
+              type: 'category',
+              label: 'DIKW',
+              collapsed: false,
+              link: {type: 'doc', id: 'features/dikw'},
+              items: [
+                'features/dikw/data',
+                'features/dikw/information',
+                'features/dikw/knowledge',
+                'features/dikw/wisdom',
+              ],
+            },
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Private lake',
+          collapsed: false,
+          link: {type: 'doc', id: 'features/private-lake'},
+          items: ['features/artifacts'],
+        },
         'features/private-analytics',
-        'features/dapp-face',
-        'features/managed-analytics',
+        {
+          type: 'category',
+          label: 'DAPP Face',
+          collapsed: false,
+          link: {type: 'doc', id: 'features/dapp-face'},
+          items: ['design'],
+        },
       ],
     },
-    'roadmap',
-    'changelog',
-    'design',
     {
       type: 'category',
-      label: 'Technical',
-      collapsed: true,
-      items: ['architecture', 'api', 'operators'],
+      label: 'Integrations',
+      collapsed: false,
+      link: {type: 'doc', id: 'integrations'},
+      items: [
+        'authentication',
+        'api',
+        {
+          type: 'category',
+          label: 'Managed analytics',
+          collapsed: false,
+          link: {type: 'doc', id: 'managed-analytics'},
+          items: ['motherduck'],
+        },
+        'mcp',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Roadmap & changelog',
+      collapsed: false,
+      items: ['roadmap', 'changelog'],
     },
   ],
 };

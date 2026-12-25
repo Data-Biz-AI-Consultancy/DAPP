@@ -1,23 +1,30 @@
 ---
-sidebar_position: 21
-title: API overview
+title: API
+sidebar_label: API
 ---
 
-# API overview (HTTP today)
+# API
 
-DAPP is the private brain for any AI. Any caller attaches here with `DAPP_API_KEY` and uses memories, ontology, the lake, skills, soul, state, and optional MotherDuck jobs. Credentials for Postgres, the lake, and MotherDuck stay inside DAPP.
+The HTTP API is the live integration path. Callers send `DAPP_API_KEY`. See [Authentication](./authentication.md).
 
-Base URL (local): `http://localhost:8000`. Auth: `X-API-Key` or `Authorization: Bearer` with `DAPP_API_KEY`, except health probes. Interactive docs: `/docs` on the API process.
+Base URL (local): `http://localhost:8000`. Machine-readable spec: `http://localhost:8000/openapi.json`. Interactive docs: `http://localhost:8000/docs`. ReDoc: `http://localhost:8000/redoc`. Those OpenAPI URLs are public. After deploy, point any AI agent at `/openapi.json` and give it `DAPP_API_KEY` from the environment or a local uncommitted file. See [getting started](./getting-started.md).
 
-This page lists the **shipped** HTTP surface. Planned items are on the [roadmap](./roadmap.md). Remaining Face screens are NOW. DIKW Private Brain and artifacts are NEXT. MCP and hierarchical taxonomy are LATER. Those planned items are not live. Face Knowledge Explorer is at `/face`.
+This page lists the shipped HTTP surface. Feature pages keep the product detail. Planned items stay on the [roadmap](./roadmap.md) and are not live. [MCP](./mcp.md) is planned LATER.
 
-## Health (no key)
+Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Codex, Cursor, ChatGPT, n8n, local agents, and similar callers use this same API.
+
+## Health, OpenAPI, and Face
 
 | Method | Path | Role |
 |--------|------|------|
-| `GET` | `/healthz` | Liveness |
-| `GET` | `/readyz` | Lake `LAKE_S3_*` + pgvector memories |
-| `GET` | `/face` | Face Knowledge Explorer shell (no key) |
+| `GET` | `/healthz` | Liveness. No key |
+| `GET` | `/readyz` | Lake `LAKE_S3_*` + pgvector memories. No key |
+| `GET` | `/openapi.json` | OpenAPI spec. No key |
+| `GET` | `/docs` | Swagger UI. No key |
+| `GET` | `/redoc` | ReDoc. No key |
+| `GET` | `/face` | DAPP Face shell. No key |
+
+Face map data still sends `DAPP_API_KEY`.
 
 ## AI — memories
 
@@ -26,9 +33,11 @@ This page lists the **shipped** HTTP surface. Planned items are on the [roadmap]
 | `POST` | `/memory/ingest` | Upsert memories + embedding; optional `ontology_concepts` |
 | `GET` | `/memory/search` | Cosine search; optional `category`, `taxonomy`, `concept`; response includes `grounding` |
 | `GET` | `/memory/export` | Stream dump (`format=jsonl\|csv`) |
-| `GET` | `/memory/knowledge-map` | Explorer map; no embeddings |
+| `GET` | `/memory/knowledge-map` | Face memory map; no embeddings |
 | `GET` | `/memory/{id}` | One memory; no embedding |
 | `GET` | `/memory/{id}/neighbors` | Cosine neighbors and shared-concept memories |
+
+See [private brain](./features/private-brain.md).
 
 ## AI — ontology
 
@@ -44,7 +53,7 @@ This page lists the **shipped** HTTP surface. Planned items are on the [roadmap]
 | `PUT` | `/ontology/mappings` | Upsert `{table, concept, owner?, authoritative?}` |
 | `DELETE` | `/ontology/mappings/{table}` | Remove one mapping |
 
-See [ontology](./features/ontology.md) for matching rules and clone notes.
+See [ontology](./features/ontology.md).
 
 ## AI — skills
 
@@ -94,6 +103,8 @@ See [ontology](./features/ontology.md) for matching rules and clone notes.
 | `GET` | `/lake/objects/{key}` | Download |
 | `POST` | `/lake/query` | Read-only DuckDB SQL |
 
+See [private lake](./features/private-lake.md) and [private analytics](./features/private-analytics.md).
+
 ## OLAP
 
 | Method | Path | Role |
@@ -101,8 +112,17 @@ See [ontology](./features/ontology.md) for matching rules and clone notes.
 | `GET` | `/run/ingest/sources` | Catalog of ingest `source` ids |
 | `POST` | `/run/ingest` | Run one ingest source |
 | `POST` | `/run/transform` | OLAP transform |
-| `POST` | `/run/offload` | MotherDuck → lake |
+| `POST` | `/run/offload` | Warehouse → lake |
 
-Not mounted today: `/mcp` (MCP is planned and currently retired), ML routes, `POST /run/export`.
+See [MotherDuck](./motherduck.md) under [Managed analytics](./managed-analytics.md).
 
-See [getting started](./getting-started.md) for auth smoke checks and [architecture](./architecture.md) for routing.
+Not mounted today: `/mcp`, ML routes, `POST /run/export`.
+
+## Related
+
+- [Integrations](./integrations.md)
+- [Authentication](./authentication.md)
+- [Managed analytics](./managed-analytics.md)
+- [MotherDuck](./motherduck.md)
+- [MCP](./mcp.md)
+- [Getting started](./getting-started.md)

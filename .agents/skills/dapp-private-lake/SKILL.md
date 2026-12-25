@@ -13,7 +13,7 @@ DAPP is the private brain for any AI. The private lake is the value multiplier: 
 
 Privately owned object lake for sensitive tabular data, Hermes agent support (skills / state / soul / ontology / backups), and schema-free landing files. Callers use HTTP + `DAPP_API_KEY` only — no raw S3 credentials to Hermes, n8n, or CDB.
 
-**Shipped:** 100% private lake, DuckDB-powered `/lake/query`, and local structured/unstructured processing. **Planned NEXT:** artifacts on the lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)). Do not add artifact routes until they ship; live memories stay on pgvector (`POST /memory/ingest`).
+**Shipped:** 100% private lake, DuckDB-powered `/lake/query`, and local structured/unstructured processing. **Planned NEXT:** artifacts on the lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)). Public docs: [website/docs/features/artifacts.md](../../../website/docs/features/artifacts.md) under Private lake. Do not add artifact routes until they ship; live memories stay on pgvector (`POST /memory/ingest`).
 
 ## Three zones
 
@@ -58,7 +58,7 @@ Skills are a **Hermes subset**, not a sibling top-level zone. Live packages unde
 | `ONTOLOGY_BACKEND` | Default `lake` under `hermes/{instance}/ontology/`; `memory` for tests — see [dapp-ontology](../dapp-ontology/SKILL.md) |
 | `LAKEKEEPER_URL` | Phase 1 Iceberg REST catalog (optional until Zone 1 is up) |
 
-Shared client helper: [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py) (generic S3/boto3 path-style; no SeaweedFS-specific SDK). The lake is **required** in the stack (`dapp-seaweed` on `jager_network`), but `dapp-api` has **no** `depends_on` seaweed — unreachable or misconfigured `LAKE_S3_*` → clear `/lake` `503`, not API crash.
+Shared client helper: [`src/utils/lake_s3.py`](../../../src/utils/lake_s3.py) (generic S3/boto3 path-style; no SeaweedFS-specific SDK). The lake is **required** in the stack (`dapp-seaweed` on the compose project network), but `dapp-api` has **no** `depends_on` seaweed — unreachable or misconfigured `LAKE_S3_*` → clear `/lake` `503`, not API crash.
 
 ### Local compose images
 
@@ -146,7 +146,7 @@ Park-only uploads are on `/backup` (OpenAPI **AI**, not Lake). Object keys stay 
 
 ## MotherDuck + Iceberg (Zone 1)
 
-- MotherDuck is an optional DWH attach for existing [`/run/*`](../dapp-motherduck-olap/SKILL.md) pipelines (`src/olap/`). Private default remains lake + DuckDB.
+- MotherDuck is an optional DWH attach for existing [`/run/*`](../dapp-motherduck-olap/SKILL.md) pipelines (`src/olap/`). Private default remains lake + DuckDB. Public docs: [website/docs/motherduck.md](../../../website/docs/motherduck.md) under [website/docs/managed-analytics.md](../../../website/docs/managed-analytics.md).
 - **Offload** (`POST /run/offload`) copies MotherDuck tables into the lake landing zone `raw/olap-offload/{ts}/` (Parquet/JSONL), bringing warehouse results home to the lake. This is **not** Hermes park-upload (`POST /backup`) and **not** ops-Postgres reverse ETL.
 - Iceberg on `warehouse/` is the **owned storage extension** for private/portable tables.
 - **Locked bridge:** DAPP-mediated DuckDB (httpfs / optional iceberg extension) on `/lake/query`. Native MotherDuck Iceberg attach is a later option, not required for Phase 1.

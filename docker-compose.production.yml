@@ -6,17 +6,14 @@
 #
 # Manual:
 #   export DAPP_IMAGE_TAG=v0.1.0 DAPP_API_KEY=... MOTHERDUCK_TOKEN=... ...
-#   docker network create jager_network || true
 #   docker compose -f docker-compose.production.yml -p dapp pull
 #   docker compose -f docker-compose.production.yml -p dapp up -d
 #
 # Image: ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}
+# Services share the default Compose project network. Callers reach the API on
+# the published host port.
 
 name: dapp
-
-networks:
-  jager_network:
-    external: true
 
 services:
   dapp-db:
@@ -29,8 +26,6 @@ services:
     volumes:
       - dapp_pgdata:/var/lib/postgresql/data
       - ./src/ai/vectordb/init:/docker-entrypoint-initdb.d:ro
-    networks:
-      - jager_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dapp} -d ${POSTGRES_DB:-dapp}"]
       interval: 5s
@@ -42,7 +37,7 @@ services:
     image: ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG:-production}
     restart: unless-stopped
     ports:
-      # Reachable on host for smoke tests; prefer jager_network DNS from callers.
+      # Reachable on host for smoke tests and HTTP callers.
       - "${DAPP_API_PORT:-8000}:8000"
     environment:
       DAPP_ENV: production
@@ -93,8 +88,6 @@ services:
       - dapp_skills:/data/skills
     # Optional cap for an 8 GB DAPP-only host. Raise with DAPP_API_MEM_LIMIT.
     mem_limit: ${DAPP_API_MEM_LIMIT:-4g}
-    networks:
-      - jager_network
     depends_on:
       dapp-db:
         condition: service_healthy
@@ -123,8 +116,6 @@ services:
       - "${DAPP_SEAWEED_FILER_PORT:-8888}:8888"
     volumes:
       - dapp_seaweed_data:/data
-    networks:
-      - jager_network
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |

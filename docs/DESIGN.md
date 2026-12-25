@@ -48,7 +48,7 @@ Expression variants are a **gallery**. Use them for mood, empty states, landing 
 | **unimpressed** | [`assets/dapp-face/unimpressed.svg`](../assets/dapp-face/unimpressed.svg), [`assets/dapp-face/unimpressed.png`](../assets/dapp-face/unimpressed.png) | Dry “nope,” validation failure, empty result. Low lids, flat mouth |
 | **yell** | [`assets/dapp-face/yell.svg`](../assets/dapp-face/yell.svg), [`assets/dapp-face/yell.png`](../assets/dapp-face/yell.png) | Alert, shout, operator warning. Wide eyes, huge shouting mouth |
 
-On API and operator pages, prefer the primary mark or no mascot at all. Save yell, troll, and lol for moments that need a reaction.
+On API pages and getting-started notes, prefer the primary mark or no mascot at all. Save yell, troll, and lol for moments that need a reaction.
 
 ## File locations
 
@@ -128,8 +128,8 @@ UI notes from that stylesheet:
 **Do**
 
 - Make the landing page playful: mascot, thick borders, sketch cards, one-liner copy.
-- Lead the landing with a primary row of private brain, private lake, and private analytics, then the 60-second loop. Put DAPP Face and managed analytics in a smaller secondary row. Keep the Face gallery below those cards.
-- Keep API, getting-started, architecture, and operator docs readable. Procedures, tables, and env names come first.
+- Lead the landing with a primary row of private brain, private lake, and private analytics, then the 60-second loop. Put DAPP Face and MotherDuck in a smaller secondary row. Keep the Face gallery below those cards.
+- Keep feature route tables, getting-started, and production notes readable. Procedures, tables, and env names come first.
 - Keep [`.agents/skills/`](../.agents/skills/) as runbooks. Skills document how to operate DAPP; they are not a brand gallery.
 - Use the primary mark wherever one face must stand for the product.
 - Use variants from [`assets/dapp-face/`](../assets/dapp-face/) when the page needs a mood.

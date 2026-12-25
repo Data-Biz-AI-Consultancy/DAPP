@@ -8,11 +8,11 @@
 
 **DAPP (Data App)** is the product name. Who DAPP is for: [`docs/ICP.md`](docs/ICP.md). Why DAPP: [`docs/USP.md`](docs/USP.md). Derp Face is the branding idea — DAPP sounds like that. The mascot is **DAPP Face**. Brand system: [`docs/DESIGN.md`](docs/DESIGN.md). Expression gallery: primary, happy, unimpressed, yell, sleepy, smug, troll, and lol.
 
-The brain holds memories, skills, soul, and state. The private lake multiplies that value with files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the human window over the same authenticated API. Face v0 ships Knowledge Explorer at `/face`. MotherDuck is an optional DWH attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
+The brain holds memories, skills, soul, and state. The private lake multiplies that value with files, tables, skills, and later artifacts the brain can see. **DAPP Face** is the human window over the same authenticated API. Face v0 ships Knowledge Explorer at `/face`. MotherDuck is the optional managed analytics attach; the private default is lake + DuckDB, and offload brings warehouse results home to the lake.
 
-Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach. Callers send `DAPP_API_KEY`. Other apps talk to DAPP only through this API.
+Hermes is first-class for open-source and self-hosted users. Claude is also first-class. Then Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients attach. Callers send `DAPP_API_KEY`. Other apps talk to DAPP only through this API. DAPP is also for people who use Claude or another proprietary model and want their precious data to stay on a machine they control, so it is not locked in those providers. Teams in healthcare, finance, and banking can host memories, files, and tables on a machine they control.
 
-**Docs:** [data-biz-ai-consultancy.github.io/DAPP](https://data-biz-ai-consultancy.github.io/DAPP/)  
+**Docs:** [data-biz-ai-consultancy.github.io/DAPP](https://data-biz-ai-consultancy.github.io/DAPP/). Public docs start at Who DAPP is for, then Getting started, Features, Integrations, and Roadmap & changelog. The footer uses those same groups.  
 **Repo:** [Data-Biz-AI-Consultancy/DAPP](https://github.com/Data-Biz-AI-Consultancy/DAPP)
 
 DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/soul on a private lake, queries that lake with DuckDB, and can attach MotherDuck when a warehouse job needs it. Those planes stay on the authenticated HTTP API.
@@ -25,7 +25,7 @@ DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/s
 - **Shipped:** authenticated HTTP API for Hermes, Claude, Codex, Cursor, ChatGPT, n8n, local agents, and other HTTP clients. Skills, soul, durable state, and ontology sit on this same contract.
 - **Shipped:** ontology — operator RDF/OWL vocabulary on the lake (`/ontology/*`), query resolve, optional memory `ontology_concepts`, and explicit lake-table mappings. See [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md).
 - **Shipped:** Knowledge Explorer map over pgvector memories (`GET /memory/knowledge-map`, `GET /memory/{id}`, `GET /memory/{id}/neighbors`).
-- **Planned NEXT:** DIKW Private Brain. Running memories start as Data. Curation or distillation writes derived Information, Knowledge, and Wisdom records that cite their sources. The knowledge graph shows Knowledge. CoALA `taxonomy` stays the shipped cognitive type. There is no DIKW HTTP surface yet.
+- **Planned NEXT:** DIKW Private Brain. Lake files and tables are Data. Memories are Information. Knowledge is skills, ontology, and the knowledge graph. Wisdom is curated Knowledge. CoALA `taxonomy` stays the shipped cognitive type. There is no DIKW HTTP surface yet.
 - **Planned LATER:** hierarchical taxonomy (domains, topics, tags) that organizes memories and artifacts. This is a new organizer, separate from the shipped CoALA `taxonomy` field.
 - **Planned LATER:** MCP. Current code still has MCP retired; there is no `/mcp` route.
 
@@ -34,14 +34,14 @@ DAPP stores Hermes memories on dedicated pgvector Postgres, keeps skills/state/s
 The lake is the value multiplier: files, tables, skills, and later artifacts the brain can see.
 
 - **Shipped:** 100% private lake, DuckDB-powered, with local structured and unstructured processing (`/lake/*`, local DuckDB UI). File-based agent skills live on the lake.
-- **Planned NEXT:** artifacts, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), stored on the private lake.
+- **Planned NEXT:** artifacts, DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts), stored on the private lake. Public docs: [Artifacts](website/docs/features/artifacts.md).
 
 ### 3. DAPP Face
 
 - **Shipped:** Knowledge Explorer at `/face`. Open the map, paste `DAPP_API_KEY`, and drill from embedding-cluster domains to memory types and individual memories.
 - **NOW, not live:** remaining Face screens for ingest, skills, soul, state, lake, and analytics.
 
-### 4. Optional DWH
+### 4. Optional managed analytics
 
 - **Private default:** lake + DuckDB.
 - **Optional attach:** MotherDuck via `/run/*` (ingest, transform, offload to the lake). Offload brings warehouse results home to the lake.
@@ -51,12 +51,12 @@ The lake is the value multiplier: files, tables, skills, and later artifacts the
 
 1. **pgvector memories** — dedicated `dapp-db` for `/memory` ingest, search, and export (`MEMORY_BACKEND=postgres`)
 2. **Private lake** — SeaweedFS / R2 / S3 for PII landing (`raw/`), Iceberg (`warehouse/`), and Hermes **skills / state / soul / ontology / backups** under `hermes/{instance}/`
-3. **MotherDuck (optional DWH attach)** — analytics via dlt ingest, OLAP transformation, lake offload (`/run/*`); private default stays lake + DuckDB
+3. **MotherDuck (optional managed analytics attach)** — analytics via dlt ingest, OLAP transformation, lake offload (`/run/*`); private default stays lake + DuckDB
 4. **API** — the only way other apps interact with (1)–(3)
 
 **Routing:** default analytics → `/run/*`; PII/sensitive → `/lake`; Hermes memories → pgvector; skills/state/soul/ontology → lake `hermes/{instance}/`. No lake↔MotherDuck backup plane. Fresh re-ingest for memories. MCP is **planned** on the product roadmap and remains retired in current code. ML is retired from the active surface.
 
-Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. Optional `ontology_concepts` tags memories. **Planned NEXT:** DIKW (Data, Information, Knowledge, Wisdom) as a refinement stage on memories. Hierarchical taxonomy (domains, topics, tags) is **planned LATER**.
+Memory `category` is optional free-form. Memory `taxonomy` is required: `episodic` | `semantic` | `procedural` | `sensory`. Optional `ontology_concepts` tags memories. **Planned NEXT:** DIKW (Data, Information, Knowledge, Wisdom). Lake files and tables are Data. Memories are Information. Knowledge is skills, ontology, and the knowledge graph. Wisdom is curated Knowledge. Hierarchical taxonomy (domains, topics, tags) is **planned LATER**.
 
 OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/ontology/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`).
 
@@ -68,16 +68,16 @@ Docker definitions live at the repo root: [`Dockerfile`](Dockerfile), [`docker-c
 cp .env.example .env
 # Set DAPP_API_KEY. For OLAP PG→MD sync, set SOURCE_DATABASE_URL to a reachable Postgres.
 # Required for /readyz: LAKE_S3_* + DATABASE_URL (compose defaults point at dapp-seaweed / dapp-db)
-docker network create jager_network || true
 docker compose up -d --build
 # API: localhost:8000 ; pgvector: localhost:5432 ; SeaweedFS S3: localhost:9000 ; DuckDB UI (local): localhost:4213
 curl http://localhost:8000/healthz
 curl http://localhost:8000/readyz
-curl -H "X-API-Key: $DAPP_API_KEY" http://localhost:8000/run/ingest/sources
+# OpenAPI (public): http://localhost:8000/openapi.json and http://localhost:8000/docs
+# Point any AI agent at /openapi.json. Give it DAPP_API_KEY from the environment or local .env.
 # Knowledge Explorer: http://localhost:8000/face
 ```
 
-Compose attaches `dapp-api` / `dapp-db` / `dapp-seaweed` to the external Docker network `jager_network`. Create that network once, even for a standalone local stack. Sibling services on the same network can call `http://dapp-api:8000`.
+Compose puts `dapp-api` / `dapp-db` / `dapp-seaweed` on the default project network. Callers reach the API on the published host port.
 
 | Service | Host port | Notes |
 |---------|-----------|--------|
@@ -90,15 +90,14 @@ Compose attaches `dapp-api` / `dapp-db` / `dapp-seaweed` to the external Docker 
 
 ### Optional: run beside another Compose stack
 
-1. Create `jager_network` (once).
-2. Attach the other stack to that network.
-3. Start this DAPP stack (above).
-4. Set the **same** `DAPP_API_KEY` in both stacks.
-5. From the other stack: `wget -qO- http://dapp-api:8000/healthz`.
+1. Start this DAPP stack (above).
+2. Set the **same** `DAPP_API_KEY` in both stacks.
+3. From the host: `curl http://localhost:8000/healthz`.
+4. From another container: `wget -qO- http://host.docker.internal:8000/healthz`. On Linux, use the host gateway or the published host address.
 
 ## Auth
 
-All non-health routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorization: Bearer`. Swagger `/docs` exposes Authorize for both schemes. `/readyz` checks lake `LAKE_S3_*` and pgvector memories (`DATABASE_URL`).
+All product routes require `DAPP_API_KEY` via `X-API-Key` and/or `Authorization: Bearer`. `/healthz`, `/readyz`, `/openapi.json`, `/docs`, and `/redoc` are public. Swagger `/docs` exposes Authorize for both schemes so a person can try routes in the browser. Agents should read `DAPP_API_KEY` from the environment or a local uncommitted file. `/readyz` checks lake `LAKE_S3_*` and pgvector memories (`DATABASE_URL`).
 
 ## Memory (pgvector)
 
@@ -244,7 +243,6 @@ The image pin stays `ghcr.io/data-biz-ai-consultancy/dapp:${DAPP_IMAGE_TAG}`.
 Manual pull (export secret **names** into your shell; never commit values):
 
 ```bash
-docker network create jager_network || true
 export DAPP_IMAGE_TAG=v0.1.0
 export DAPP_API_KEY=... MOTHERDUCK_TOKEN=...
 export POSTGRES_PASSWORD=... LAKE_S3_ACCESS_KEY=... LAKE_S3_SECRET_KEY=...
@@ -252,6 +250,8 @@ docker compose -f docker-compose.production.yml -p dapp pull
 docker compose -f docker-compose.production.yml -p dapp up -d
 curl -fsS http://localhost:8000/healthz
 curl -fsS http://localhost:8000/readyz
+# Then point any AI agent at http://localhost:8000/openapi.json
+# Give the agent DAPP_API_KEY from the environment or a local uncommitted file.
 ```
 
 ### Production checklist (before cutting a release)
@@ -276,7 +276,7 @@ curl -fsS http://localhost:8000/readyz
 Roadmap labels: NOW, NEXT, LATER. Planned items are not live. See [website/docs/roadmap.md](website/docs/roadmap.md).
 
 - **NOW:** remaining DAPP Face screens beyond Knowledge Explorer.
-- **NEXT:** DIKW Private Brain. Memories start as Data; curation or distillation writes derived Information, Knowledge, and Wisdom.
+- **NEXT:** DIKW Private Brain. Lake files and tables are Data; memories are Information; Knowledge is skills, ontology, and the knowledge graph; Wisdom is curated Knowledge.
 - **NEXT:** artifacts on the private lake (DAPP’s take on [LM-Artifacts](https://github.com/Data-Biz-AI-Consultancy/LM-Artifacts)).
 - **LATER:** hierarchical taxonomy (domains, topics, tags) for memories and artifacts — a new organizer, separate from the shipped CoALA `taxonomy` field.
 - **LATER:** MCP (product roadmap). Current code still has MCP retired; there is no `/mcp` route.
