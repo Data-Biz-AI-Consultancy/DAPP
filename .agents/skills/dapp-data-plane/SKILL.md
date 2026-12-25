@@ -9,7 +9,7 @@ description: >-
 
 # DAPP Data Plane (Overview)
 
-DAPP is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain. MotherDuck is an optional DWH attach. DAPP Face is the mascot. Face v0 Knowledge Explorer is live at `/face`. Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
+DAPP is the private brain for any AI. Open source. Runs on your machine. The private lake multiplies that brain. MotherDuck is an optional DWH attach. DAPP Face is the mascot. Face v0 Knowledge Explorer is live at `/face`. Who DAPP is for includes people who use Claude or another proprietary model and want their precious data to stay on a machine they control, so it is not locked in those providers. It also includes teams in healthcare, finance, and banking that need memories, files, and tables under operator control on a machine they host. Slim orientation skill. For actionable runbooks, open the sibling skills linked below.
 
 Public docs: [https://data-biz-ai-consultancy.github.io/DAPP/](https://data-biz-ai-consultancy.github.io/DAPP/). Positioning: [docs/ICP.md](../../../docs/ICP.md), [docs/USP.md](../../../docs/USP.md). Brand system: [docs/DESIGN.md](../../../docs/DESIGN.md).
 
@@ -29,7 +29,7 @@ There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (
 1. **Private data lake** — SeaweedFS (local) / R2 or S3 (`LAKE_S3_*`): `warehouse/`, Hermes zone, landing `raw/`. See [dapp-private-lake](../dapp-private-lake/SKILL.md).
 2. **pgvector memories** — dedicated `dapp-db` (`MEMORY_BACKEND=postgres`). `/memory` ingest/search/export plus knowledge-map. Face Knowledge Explorer reads that map. See [dapp-vector-memory](../dapp-vector-memory/SKILL.md).
 3. **Hermes lake planes** — `config/`, `state/`, `skills/`, `ontology/`, `backups/` under `hermes/{instance}/`. See [dapp-lake-memory](../dapp-lake-memory/SKILL.md) and [dapp-ontology](../dapp-ontology/SKILL.md).
-4. **MotherDuck (optional DWH attach)** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/). Private default is lake + DuckDB. See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md).
+4. **MotherDuck (optional DWH attach)** — dlt under [`src/olap/data_ingestion/`](../../../src/olap/data_ingestion/), transforms under [`src/olap/dbt/`](../../../src/olap/dbt/). Private default is lake + DuckDB. See [dapp-motherduck-olap](../dapp-motherduck-olap/SKILL.md). Public docs: [website/docs/managed-analytics.md](../../../website/docs/managed-analytics.md) and [website/docs/motherduck.md](../../../website/docs/motherduck.md).
 5. **Agent skills** — lake `hermes/{instance}/skills/{name}/` (`SKILLS_BACKEND=s3` default) or local volume fallback (`SKILLS_ROOT` / `dapp_skills`). See [dapp-skills](../dapp-skills/SKILL.md).
 6. **Authenticated HTTP API** — FastAPI in [`src/api/`](../../../src/api/). OpenAPI tags: **OLAP** (`/run/*`), **Lake** (`/lake/*`), **AI** (`/memory/*`, `/ontology/*`, `/skills/*`, `/state/*`, `/config/*`, `POST|GET /backup`), **health** (`/healthz`, `/readyz`). Route `summary`/`description` are agent-oriented (auth, ownership, when-to-use). See [dapp-api-auth](../dapp-api-auth/SKILL.md).
 7. **MCP** — planned on the product roadmap; still retired in current code (no `/mcp`). See [dapp-mcp](../dapp-mcp/SKILL.md).
@@ -40,8 +40,10 @@ There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (
 - **Shipped memories:** pgvector `/memory/ingest|search|export`; required CoALA `taxonomy` (`episodic` | `semantic` | `procedural` | `sensory`); optional free-form `category`; optional `ontology_concepts`.
 - **Shipped ontology:** lake RDF vocabulary, `/ontology` upload/resolve/mappings. Optional; missing vocab does not fail `/readyz`. See [dapp-ontology](../dapp-ontology/SKILL.md).
 - **Shipped Face v0:** Knowledge Explorer at `/face` over pgvector memories.
-- **Planned:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; MCP; lake artifacts; deeper warehouse control plane; remaining DAPP Face screens.
-- Do not invent `/mcp` or artifact endpoints. Current HTTP remains the shipped `/memory`, `/ontology`, `/skills`, `/state`, `/config`, `/lake`, `/run`, `/backup` surfaces.
+- **NOW, not live:** remaining DAPP Face screens (ingest, skills, soul, state, lake, analytics).
+- **NEXT, not live:** DIKW Private Brain (lake files and tables are Data; memories are Information; Knowledge is skills, ontology, and the knowledge graph; Wisdom is curated Knowledge); lake artifacts.
+- **LATER, not live:** hierarchical taxonomy (domains, topics, tags) as a separate organizer for memories and artifacts; MCP; deeper warehouse control plane.
+- Do not invent `/mcp`, artifact endpoints, or DIKW promote routes. Current HTTP remains the shipped `/memory`, `/ontology`, `/skills`, `/state`, `/config`, `/lake`, `/run`, `/backup` surfaces. Keep retired `/memory/distill` removed.
 
 ## What DAPP does not own
 
@@ -49,7 +51,7 @@ There is **no** lake↔MotherDuck backup plane. Clone via per-plane AI exports (
 - CDB CRM product (call CDB via its REST API; DAPP only syncs CDB → MotherDuck via `source=cdb`)
 - Shared DB credentials with callers
 
-Callers use **HTTP + `DAPP_API_KEY`** (`X-API-Key` and/or `Authorization: Bearer`).
+Callers use **HTTP + `DAPP_API_KEY`** (`X-API-Key` and/or `Authorization: Bearer`). First attach: point any AI agent at public `GET /openapi.json`, and give it `DAPP_API_KEY` from the environment or a local uncommitted file. See [dapp-api-auth](../dapp-api-auth/SKILL.md) and [website/docs/getting-started.md](../../../website/docs/getting-started.md).
 
 ## Ports (`docker compose` / production)
 
@@ -64,7 +66,7 @@ Callers use **HTTP + `DAPP_API_KEY`** (`X-API-Key` and/or `Authorization: Bearer
 
 Local compose adds **`dapp-duckdb-ui`**. Production `dapp-db` is internal-only (no host publish).
 
-Local and production compose attach to external **`jager_network`**. Create once: `docker network create jager_network || true`. Sibling stacks on that network can call `http://dapp-api:8000`.
+Local and production compose use the default project network. Callers reach the API on the published host port (`8000` by default). Other containers can use `http://host.docker.internal:8000`.
 
 ### Release / GHCR
 

@@ -9,7 +9,7 @@ import dlt
 # Ingest CDB Entities (formerly CDP) into MotherDuck OLAP (`s_cdp` schema)
 # ------------------------------------------------------------------------------
 # NOTE: This script ingests data directly from the standalone CDB REST API
-# (http://cdb-api:8000/api/v1/...) via service authentication.
+# (`CDB_SERVICE_URL`, default `http://cdb-api:8000/api/v1/...`) via service authentication.
 # The dataset name and filename are maintained as `cdp` / `s_cdp` to prevent breaking
 # downstream MotherDuck schemas and dbt analytical models.
 # ==============================================================================

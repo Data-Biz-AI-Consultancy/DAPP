@@ -8,7 +8,7 @@ description: >-
 
 # DAPP MCP — planned, retired in code
 
-**Product:** MCP is **planned**. Callers today use the authenticated HTTP API.
+**Product:** MCP is **planned**. Callers today read public `/openapi.json`, then use the authenticated HTTP API. Public docs: [website/docs/mcp.md](../../../website/docs/mcp.md), [website/docs/authentication.md](../../../website/docs/authentication.md), and [website/docs/getting-started.md](../../../website/docs/getting-started.md).
 
 **Code status:** `src/mcp/` is **not** in the tree. `/mcp` is not mounted on the FastAPI app. There is no `mcp` dependency. Do not document `/mcp` as live.
 

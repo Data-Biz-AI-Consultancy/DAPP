@@ -13,6 +13,8 @@ DAPP is the private brain for any AI. Skills are file packages the brain can loa
 
 Authenticated HTTP registry for Cursor-style skill packages (`SKILL.md` + optional companions such as `SOUL.md` / `DESIGN.md`). Agents ingest and download via API. Storage defaults to the private lake Hermes skills prefix — not repo `.agents/skills/`. Package bytes stay on the lake/volume; semantic discovery uses `skills/_embeddings/`.
 
+Optional first-run recommendation: after an agent reads `/openapi.json`, it can `POST /skills` with a DAPP `SKILL.md` that records the base URL, auth headers, and routes. Later sessions load that skill. Keep `DAPP_API_KEY` out of the skill files; tell later agents to read the key from the environment or a local uncommitted file. Public docs: [website/docs/getting-started.md](../../../website/docs/getting-started.md).
+
 **Planned** lake artifacts are a separate product feature; this runbook covers the shipped `/skills` registry only.
 
 ## Ownership

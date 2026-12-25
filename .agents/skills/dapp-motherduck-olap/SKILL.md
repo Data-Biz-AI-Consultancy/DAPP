@@ -11,7 +11,7 @@ description: >-
 
 DAPP is the private brain for any AI. MotherDuck is an optional DWH attach. The private default is lake + DuckDB. When operators attach MotherDuck, DAPP owns **data ingestion** (dlt), **transforms** (internal engine under `src/olap/dbt/`), and **offload** (MotherDuck → private lake). Offload brings warehouse results home to the lake. Triggered only via authenticated `/run/*` HTTP (or local scripts with the same env).
 
-**Shipped:** optional MotherDuck DWH attach via `/run/*`. **Planned:** deeper data warehouse control plane (TBD). Keep using the current `/run/ingest`, `/run/transform`, and `/run/offload` routes.
+**Shipped:** optional MotherDuck DWH attach via `/run/*`. **Planned:** deeper data warehouse control plane (TBD). Keep using the current `/run/ingest`, `/run/transform`, and `/run/offload` routes. Public docs: [website/docs/managed-analytics.md](../../../website/docs/managed-analytics.md) and [website/docs/motherduck.md](../../../website/docs/motherduck.md) under Integrations. The parent page is Managed analytics. Old `/docs/features/managed-analytics` and `/docs/dwh` redirect to `/docs/managed-analytics`.
 
 Layout:
 
